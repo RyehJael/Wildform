@@ -1,0 +1,154 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.PackageManager;
+using PackageInfo = UnityEditor.PackageManager.PackageInfo;
+using UnityEngine;
+
+namespace Wildform.EditorTools
+{
+    public static class DesignerBuild
+    {
+        const string StandaloneRoot = "Assets/Wildform.Designer";
+        static PackageInfo DesignerPackage => PackageInfo.FindForAssembly(typeof(DesignerBuild).Assembly);
+
+        // A local or embedded UPM package is editable. Leave package cache files untouched.
+        internal static string EditableResources
+        {
+            get
+            {
+                var package = DesignerPackage;
+                if (package != null && package.source != PackageSource.Local && package.source != PackageSource.Embedded)
+                    return null;
+                return Path.Combine(package?.resolvedPath ?? StandaloneRoot, "Resources", "Wildform");
+            }
+        }
+
+        [MenuItem("Wildform/Validate growth system")]
+        public static void Validate()
+        {
+            void Check(bool ok, string message)
+            {
+                if (!ok) throw new InvalidOperationException(message);
+            }
+            var traits = (Trait[])Enum.GetValues(typeof(Trait));
+            Check(traits.Length == Catalogue.Items.Length && Catalogue.Groups.Length==Catalogue.Pages.Length && Catalogue.Groups.Sum(g=>g.Length)==traits.Length, "Missing trait data");
+            Check(Catalogue.Groups.SelectMany(group=>group).Distinct().Count()==traits.Length,"Incomplete category layout");
+            Check(Genome.TryDecode("101000000100000000000000000000",out var legacy) && legacy.Has(Trait.Ears),"Legacy save");
+            Check(Genome.TryDecode(new string('0',83)+"5",out var earlier) && earlier[Trait.Countershade]==5,"84 trait save");
+            Check(Genome.TryDecode(new string('0',95)+"3",out var prior) && prior[Trait.FlushNeck]==3,"96 trait save");
+            Check(Form.All.Length==20 && Form.All.Select(f=>f.Name).Distinct().Count()==Form.All.Length,"Starting forms");
+            var portraits=Resources.Load<Texture2D>("Wildform/Portraits");
+            Check(portraits && portraits.width*Form.Rows*4==portraits.height*Form.Columns*5,
+                "Portrait grid size changed. Render the catalogue portraits.");
+            for(int tile=0;tile<Catalogue.PartCount;tile++)
+                Check(Catalogue.TileFor(Catalogue.PartAt(tile))==tile,"Illustration "+tile);
+            foreach (var example in Form.All)
+            {
+                Check(example.Genome.Equipped(Slot.Head).HasValue && example.Genome.Equipped(Slot.Neck).HasValue,example.Name+" anatomy");
+                if(example.Genome[Branch.HoverWings]>0)
+                    Check(example.Genome.MotionName(MotionSpeed.Fast)=="Hover","Hovering flight label");
+                if(example.Genome[Branch.Sprawl]>0)
+                    Check(example.Genome.MotionName(MotionSpeed.Fast)=="Rush","Sprawling gait label");
+                Check(Genome.TryDecode(example.Genome.Encode(),out var record) && record.Matches(example.Genome),example.Name);
+                // Follow the same links as the in-game guide, including any
+                // extras or conflicting slots left by a previous design.
+                foreach(var start in Form.All.Select(f=>f.Genome).Append(new Genome()))
+                {
+                    var current=start;
+                    int steps=0;
+                    while(example.NextPart(current) is Trait part)
+                    {
+                        current=example.Step(current,part);
+                        Check(++steps<=Catalogue.MaxRank*traits.Length,"Recipe stalled at "+part);
+                    }
+                    Check(current.Matches(example.Genome),example.Name+" recipe");
+                }
+            }
+            foreach (Trait a in traits)
+            {
+                Check(Catalogue.Groups[Catalogue.PageOf(a)][Catalogue.RowOf(a)]==a,"Unreachable menu option: "+a);
+                var g = new Genome();
+                for (int i=1; i<=Catalogue.MaxRank; i++)
+                {
+                    var before = g;
+                    g = g.With(a,i);
+                    var gene = Catalogue.Get(a);
+                    Check(g[a]==i && g.Stat(gene.Attribute)==before.Stat(gene.Attribute)+gene.Gain,"Rank "+a);
+                    Check(g.With(a,i-1).Encode()==before.Encode(),"Downgrade "+a);
+                }
+                Check(g.With(a,0).Empty && g.With(a,99)==g,"Bounds "+a);
+                foreach (Trait b in traits)
+                {
+                    if (a==b) continue;
+                    var both = g.With(b,2);
+                    var slot = Catalogue.Get(a).Slot;
+                    bool conflict = slot != Slot.Free && slot == Catalogue.Get(b).Slot;
+                    Check(both[b]==2 && both.Has(a)!=conflict, $"Conflict: {a} {b}");
+                    Check(Genome.TryDecode(both.Encode(),out var parsed) && parsed.Encode() == both.Encode(), "Save mismatch");
+                    if (!conflict) Check(both.Encode() == new Genome().With(b,2).With(a,5).Encode(),"Order");
+                }
+            }
+            BranchValidation.CheckRules();
+            AspectValidation.Rules();
+            var path = new Lineage();
+            foreach (var trait in new[]{Trait.Horn,Trait.Tail,Trait.Horn,Trait.Fire,Trait.Length,Trait.Fangs})
+                path.Record(path.Current.With(trait,path.Current[trait]+1));
+            Check(path.Current[Trait.Horn]==2 && path.Current.Growth==6,"Example path");
+            path.Record(path.Current.With(Trait.Trunk,1));
+            Check(!path.Current.Has(Trait.Fangs),"Mouth conflict");
+            path.Undo();
+            Check(path.Current.Has(Trait.Fangs) && !path.Current.Has(Trait.Trunk),"Undo swap");
+            path.Redo();
+            path.Undo();
+            path.Record(path.Current.With(Trait.Poison,4));
+            Check(!path.CanRedo, "History branch");
+            Check(!Genome.TryDecode("?!",out _) && !Genome.TryDecode(new string('1',traits.Length),out _),"Invalid data must be rejected");
+            var random = new System.Random(211);
+            for (int i=0; i<1024; i++)
+            {
+                var g = Genome.Surprise(random);
+                Check(Genome.TryDecode(g.Encode(),out _),"Randomization");
+            }
+            Debug.Log($"Wildform validation passed. {traits.Length} traits, all ranks, all ordered pairs, history and 1,024 random forms.");
+        }
+
+        [MenuItem("Wildform/Build Windows player",true)]
+        static bool Standalone() => DesignerPackage == null && File.Exists(StandaloneRoot + "/Editor/DesignerBuild.cs");
+
+        [MenuItem("Wildform/Build Windows player")]
+        public static void Windows()
+        {
+            if (!Standalone())
+                throw new InvalidOperationException("Open the standalone Wildform project to build its Windows player.");
+            Validate();
+            BranchValidation.CheckModels();
+            AspectValidation.Models();
+            ContactValidation.Run();
+            MotionValidation.Run();
+            SerpentineFlightValidation.Run();
+            GrowthValidation.Run();
+            AttachmentValidation.CheckForms();
+            string output = Environment.GetEnvironmentVariable("WILDFORM_OUTPUT");
+            if (string.IsNullOrEmpty(output)) output = "Builds/Windows/Wildform.exe";
+            var options = new BuildPlayerOptions {
+                scenes = EditorBuildSettings.scenes.Where(s=>s.enabled).Select(s=>s.path).ToArray(),
+                target = BuildTarget.StandaloneWindows64,
+                locationPathName = output,
+                options = BuildOptions.None
+            };
+            var result = BuildPipeline.BuildPlayer(options);
+            if (result.summary.result != BuildResult.Succeeded)
+                throw new Exception("Windows build failed. See Unity log.");
+            var directory=Path.GetDirectoryName(Path.GetFullPath(output));
+            File.Copy(Path.Combine(EditableResources,"Inter-LICENSE.txt"),
+                Path.Combine(directory,"Inter-LICENSE.txt"),true);
+            if(File.Exists("LICENSE"))File.Copy("LICENSE",Path.Combine(directory,"LICENSE"),true);
+            const string guide="Documentation/Quick start.txt";
+            if(File.Exists(guide))File.Copy(guide,Path.Combine(directory,"Quick start.txt"),true);
+            Debug.Log("Wildform Windows build successful: "+Path.GetFullPath(output));
+        }
+    }
+}

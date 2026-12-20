@@ -1,0 +1,514 @@
+// The same 3-D fields are evaluated in the whole animal's bind space. They
+// don't depend on UV islands, bone transforms, time, cameras, or textures.
+float Hash3(float3 p)
+{
+    p = frac(p*.1031);
+    p += dot(p,p.yzx+33.33);
+    return frac((p.x+p.y)*p.z);
+}
+
+float Grain(float3 p)
+{
+    float3 f = frac(p);
+    f = f*f*(3-2*f);
+    float3 c = floor(p);
+    float4 n;
+    n.x = lerp(Hash3(c),Hash3(c+float3(1,0,0)),f.x);
+    n.y = lerp(Hash3(c+float3(0,1,0)),Hash3(c+float3(1,1,0)),f.x);
+    n.z = lerp(Hash3(c+float3(0,0,1)),Hash3(c+float3(1,0,1)),f.x);
+    n.w = lerp(Hash3(c+float3(0,1,1)),Hash3(c+1),f.x);
+    return lerp(lerp(n.x,n.y,f.y),lerp(n.z,n.w,f.y),f.z);
+}
+
+float Cells(float3 p)
+{
+    return min(length(frac(p)-.5),length(frac(p+.5)-.5));
+}
+
+float HexEdge(float2 p)
+{
+    float2 stepSize = float2(1,1.73205);
+    float2 a = (frac(p/stepSize)-.5)*stepSize;
+    float2 b = (frac(p/stepSize+.5)-.5)*stepSize;
+    float2 q = abs(dot(a,a)<dot(b,b) ? a : b);
+    return max(q.x,dot(q,float2(.5,.8660254)));
+}
+
+float3 Relief(float3 n, float3 world, float h)
+{
+    float3 dx = ddx(world), dy = ddy(world);
+    float3 r1 = cross(dy,n), r2 = cross(n,dx);
+    float det = dot(dx,r1);
+    float3 gradient = sign(det)*(ddx(h)*r1+ddy(h)*r2);
+    return normalize(max(abs(det),.00000001)*n - gradient);
+}
+
+float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, inout float3 normalWS, float3 world, out float glow)
+{
+    glow = 0;
+    float3 p = float3(abs(pos.x),pos.y-_Form.z,pos.z);
+    float3 q = p / float3(_Form.x,_Form.y,_Magic.w);
+    p.z=pos.w;
+    float side = q.x;
+    float face = (1-smoothstep(-.83,-.49,q.z))*(1-smoothstep(.49,.86,side))*(1-smoothstep(.32,.72,abs(q.y)));
+    float belly = 1-smoothstep(-.58,-.26,q.y+side*.116);
+    float noise = Grain(p*3.7)-.5;
+    float3 field = p+float3(.093*sin(7*p.y+1.7*p.z),.071*cos(p.z*6+3*p.x),.074*cos(6*p.y-3*p.x))+.071*noise;
+    float along = field.z+.233*field.y;
+    float upper = smoothstep(-.72,.13,q.y+noise*.18);
+
+    if (kind == 1 || kind == 12)
+    {
+        float transition = kind==12 ? 1-smoothstep(.14,.48,uv.w) : 1;
+        // A hanging tail can sit well below the belly. Preserve its
+        // dorsal pigment and the dark brush right to the end.
+        if (kind==1) transition *= 1-_Feline*smoothstep(.012,.21,uv.w);
+        if (_Structure.y>0 && kind==1)
+            color=lerp(color,_Belly.rgb,1-smoothstep(-.07,.57,q.z-.21*q.y+.08*noise));
+        color = lerp(color,_Belly.rgb,belly*.73*transition*(1-.81*_Coat.w)*(1-.94*_Structure.y));
+        color = lerp(color,_Belly.rgb,face*.19);
+        if (kind==1 && _Reef.z>0)
+        {
+            float crown=smoothstep(.05,.86,q.y)*(1-smoothstep(-.52,.17,q.z));
+            color=lerp(color,_Glow.rgb,crown*_Reef.z*.94);
+            float bib=1-smoothstep(-.42,-.24,q.y+.051*noise);
+            color=lerp(color,_Belly.rgb,_Reef.y*bib*.97);
+        }
+        color *= 1+noise*.033;
+    }
+    if (kind == 6)
+    {
+        float d = HexEdge(p.xz*2.85);
+        float h = 1-smoothstep(.31,.51,d);
+        normalWS = Relief(normalWS,world,.034*h);
+        color = lerp(color,_Glow.rgb,.14+.13*h);
+        color = lerp(color,_Ink.rgb,smoothstep(.42,.46,d));
+        color = lerp(color,_Glow.rgb,smoothstep(.474,.497,d)*.85);
+    }
+
+    float3 original = color;
+    float covering = kind == 3 ? .42 : (kind == 4 || kind == 14 ? .28 : 1);
+    if(kind==1 && uv.w<0) covering *= 1-.7*smoothstep(.62,.75,-uv.w);
+    if(kind==5) covering *= 1-.92*smoothstep(.317,.814,uv.w);
+    if(kind==11) covering = 1-.91*smoothstep(.67,.83,uv.y)*smoothstep(.09,.26,uv.w)*(1-smoothstep(.61,.89,uv.w));
+    float allowed = lerp(1,upper*.75+.25,kind == 1 ? 1 : (kind==12 ? 1-smoothstep(.36,.96,uv.w) : 0))*(1-.88*face);
+    float affinity = _Magic.x, intensity = _Magic.y;
+    float flame = sin(7.5*along+2.2*field.y+sin(9*field.x))+.42*cos(15*along-2*p.y);
+    float cells = Cells(field*1.8+float3(.45,.1,.15));
+
+    if (intensity > 0)
+    {
+        float wave = q.y+.37*flame+.29*noise;
+        if (affinity == 2) wave = abs(wave-.22)*1.6+.24*cos(12*along);
+        if (affinity == 3) wave = q.y+.4*sin(7*field.z+6*q.y)+.32*cos(8*field.x+field.z);
+        if (affinity == 4) wave = .14+abs(frac(2.14*field.z+field.x)-.5)*1.6-abs(q.y-.05);
+        if (affinity == 5) wave = q.y+.4*cos(3*along-3*q.y)+.45*noise;
+        if (affinity == 6) wave = q.y+.46*sin(10*along-6*side);
+        float border = .84-.65*intensity;
+        float fill = smoothstep(border-.028,border+.036,wave);
+        float bright = 1-smoothstep(.013,.049,abs(wave-border+.082));
+        float3 tint = lerp(_Accent.rgb,_Ink.rgb,.16+.25*saturate(q.y));
+        color = lerp(color,tint,fill*allowed*(.62+.25*intensity));
+        color = lerp(color,_Glow.rgb,bright*allowed*.648);
+        glow += bright*allowed*.22;
+    }
+
+    // Derived markings use the fitted bind-space field, including across
+    // attachments. Motion affects the glow but never drags the pattern.
+    if(_Evolution.z>0)
+    {
+        float heat=_Evolution.z;
+        float gap=abs(Grain(field*3.9+noise*.37)-.5);
+        float lava=1-smoothstep(.018+.031*heat,.046+.056*heat,gap);
+        float3 rock=lerp(float3(.128,.046,.115),float3(1,.262,.027),lava);
+        rock=lerp(rock,float3(1,.919,.36),1-smoothstep(.002,.025,gap));
+        color=lerp(color,rock,allowed*(.5+.5*heat));
+        glow+=lava*allowed*(.13+.46*heat);
+    }
+    if(_Evolution.w>0)
+    {
+        float spark=Cells(field*(4+2*_Evolution.w));
+        float light=(1-smoothstep(.044,.105+.078*_Evolution.w,spark))*allowed;
+        color=lerp(color,float3(1,.941,.42),light);
+        glow+=light*(.4+.6*_Evolution.w)*(.8+.2*sin(4*_Time.y+along*8));
+    }
+    if(_Climates.x>0)
+    {
+        float aurora=field.y*10+along*4+2.1*sin(4*along+field.x*3);
+        float3 curtain=lerp(float3(.636,.256,.925),float3(.121,1,.727),.5+.5*sin(aurora));
+        color=lerp(color,curtain,allowed*(.38+.56*_Climates.x));
+        glow+=allowed*.19*smoothstep(.35,1,cos(aurora*1.85)) * _Climates.x;
+    }
+    if(_Climates.y>0)
+    {
+        float crystal=HexEdge(float2(p.z*4.4,p.y*4.9+p.x*3)+noise*.32);
+        float lace=smoothstep(.38-.126*_Climates.y,.455,crystal);
+        float ice=saturate(.34+.77*_Climates.y)*allowed;
+        color=lerp(color,lerp(float3(.37,.699,.95),float3(.945,1,1),lace),ice);
+        normalWS=Relief(normalWS,world,.029*lace*ice);
+    }
+
+    // Stalking stripes and forest camouflage can span feathers, toes and a tail tip.
+    if (_Hide.z>0)
+    {
+        float stripes = sin(12.7*along+1.51*p.x+1.56*noise);
+        float m = smoothstep(.95-.52*_Hide.z,.99-.52*_Hide.z,stripes+.21*q.y);
+        color = lerp(color,_Ink.rgb,m*allowed*(.58+.4*_Hide.z));
+    }
+    if (_Wild.x>0)
+    {
+        // A 3D Voronoi network wraps the entire rest surface. Distance to
+        // the runner-up site traces the narrow cream seams between patches.
+        float3 at=fitted*float3(2.18,1.95,1.91)+.099*noise;
+        float3 cell=floor(at);
+        float first=8,second=8,hue=0;
+        [loop] for(uint k=0u;k<27u;k++)
+        {
+            float3 site=cell+float3(k%3u,(k/3u)%3u,k/9u)-1;
+            float3 offset=float3(Hash3(site),Hash3(site+17),Hash3(site-11));
+            float3 delta=site+.21+.58*offset-at;
+            float d=dot(delta,delta);
+            if(d<first){second=first;first=d;hue=offset.x;}
+            else second=min(second,d);
+        }
+        float gap=sqrt(second)-sqrt(first);
+        float border=.16-.109*_Wild.x;
+        float fill=smoothstep(border,border+.053,gap+.012*noise);
+        float3 patch=lerp(_Ink.rgb,_Accent.rgb,.12+.78*hue);
+        float fade=smoothstep(-.68,-.25,q.z)*(1-smoothstep(_Form.w+.5,_Form.w+1.1,q.z));
+        if(kind==12 || kind==10)fade*=smoothstep(.86,2.1,fitted.y);
+        color=lerp(color,lerp(_Belly.rgb,patch,fill),fade*(.52+.47*_Wild.x));
+    }
+    else if (_Hide.w>0)
+    {
+        float cut = .145+_Hide.w*.129;
+        float fill = 1-smoothstep(cut-.016,cut+.012,cells);
+        float inner = 1-smoothstep(cut*.41,cut*.57,cells);
+        if (kind==1 && _Reef.y>0)
+        {
+            // Round dorsal flecks fade into a clean, pale underside.
+            float spots=Cells(lerp(p,field,.51)*float3(3.4,3.6,3.3));
+            float fleck=(1-smoothstep(cut-.02,cut+.012,spots))*smoothstep(-.36,.14,q.y);
+            fill=lerp(fill,fleck,_Reef.y);
+            inner*=1-_Reef.y;
+        }
+        color = lerp(color,lerp(_Ink.rgb,_Glow.rgb,inner*.76),allowed*fill*(.63+.29*_Hide.w));
+    }
+
+    if(_Marks.x>0)
+    {
+        float cut=.145+.147*_Marks.x;
+        float ring=(1-smoothstep(.027,.054,abs(cells-cut)))*smoothstep(-.29,.02,noise);
+        color=lerp(color,_Ink.rgb,ring*allowed);
+    }
+    if(_Marks.y>0)
+    {
+        float m=smoothstep(.65-.58*_Marks.y,.73-.58*_Marks.y,cos(9*p.z+.6*noise+.68*q.y));
+        if (kind==1 && _Reef.x>0)
+        {
+            // Narrow vertical bars cross both flanks, with a matching
+            // band through the eye. Their width follows Crossbands rank.
+            float wave=cos(8.42*p.z+.84+.36*q.y+.56*q.y*q.y+.13*noise);
+            float bar=smoothstep(.985-.52*_Marks.y,1.07-.52*_Marks.y,wave);
+            m=lerp(m,bar,_Reef.x);
+        }
+        color=lerp(color,_Ink.rgb,m*allowed*.85);
+    }
+    if(_Marks.z>0)
+    {
+        float orbit = lerp(.453,.755,_Structure.z);
+        float mask=length(float2((side-orbit)*1.31,(q.y-.143-(side-orbit)*.54)));
+        color=lerp(color,lerp(_Ink.rgb,float3(.69,.072,.115),.59),
+            (1-smoothstep(.073+.148*_Marks.z,.104+.163*_Marks.z,mask))*(1-smoothstep(-.68,-.41,q.z))*.84);
+        color=lerp(color,_Belly.rgb,smoothstep(.084,.21,-q.y)*face);
+        if(kind==1 && q.z<-.5)
+        {
+            float diamond=abs(q.x)*1.48+abs(q.y-.768)*.86;
+            float arc=abs(q.y+.08-.81*pow(max(0,q.x-.44),1.24));
+            float fleck=(1-smoothstep(.021,.047,arc))*smoothstep(.42,.57,q.x)*(1-smoothstep(.66,.83,q.x));
+            float detail=max(fleck,1-smoothstep(.105,.12,diamond));
+            color=lerp(color,float3(.855,.104,.128),detail*_Marks.z);
+        }
+    }
+    if(_Marks.w>0)
+    {
+        float edge=smoothstep(-.391,-.16,q.y+.21*noise+.043*sin(6*p.z));
+        float3 dorsal=lerp(_Ink.rgb,float3(.365,.523,.621),.64*smoothstep(-.1,1,q.y));
+        color=lerp(color,lerp(_Belly.rgb,dorsal,edge),.42+.48*_Marks.w);
+    }
+    if(kind==1 || kind==12 || kind==0 || kind==10)
+    {
+        if(_Coat.x>0)
+        {
+            float f=sin(48*p.z+10*cos(p.y*9)+7*p.x);
+            color*=1+.023*_Coat.x*f*(1-face)*(1-.96*_Structure.y);
+        }
+        if (_Coat.y>0)
+        {
+            float bumps=Cells(field*(12-5*_Coat.y));
+            color*=1-.25*smoothstep(.29,.43,bumps)*_Coat.y;
+            normalWS=Relief(normalWS,world,.016*_Coat.y*(1-smoothstep(.1,.44,bumps)));
+        }
+    }
+    if(_Coat.w>0 && (kind==1 || kind==12 || kind==0 || kind==10 || kind==11))
+    {
+        float folds=sin(p.y*59+noise*4.2+cos(p.z*10)+Grain(p*8)*3.14);
+        float wrinkles=Grain(p*float3(12,32,17))*.54+.33*Grain(p*float3(48,74,57))+.13*folds;
+        float crease=smoothstep(.718,.987,folds);
+        float value=(.54+.46*_Coat.w)*(wrinkles-.5);
+        float strength=kind==11?.73:1;
+        color*=(1+(.22*value-.054*crease*_Coat.w)*strength);
+        normalWS=Relief(normalWS,world,(.006*value-.00088*crease*_Coat.w)*strength);
+    }
+    // Adaptations have independent masks, so gaining a second one cannot
+    // erase all evidence of the first, even with a strong elemental affinity.
+    if (_Traits.x>0)
+    {
+        float frost = q.y+.31*side+.41*noise+.12*sin(14*along);
+        float fringe = smoothstep(1.13-.73*_Traits.x,1.35-.73*_Traits.x,frost);
+        float speck = 1-smoothstep(.084,.124,Cells(field*4.6));
+        color = lerp(color,float3(.842,.966,1),saturate(fringe*.54+speck*.453)*allowed);
+    }
+    if (_Traits.w>0)
+    {
+        float seam = abs(Grain(field*4.53)-.52);
+        float copper = (1-smoothstep(.013,.043+.024*_Traits.w,seam))*allowed;
+        color = lerp(color,float3(1,.551,.215),copper*(.53+.45*_Traits.w));
+    }
+    if (_Ecology.y>0)
+    {
+        float ripples = sin(17*field.y+6*field.z+2.53*noise);
+        color = lerp(color,float3(.24,.951,.912),smoothstep(.94-.24*_Ecology.y,1,ripples)*allowed*.81);
+    }
+    if (_Ecology.x>0)
+    {
+        float branch = abs(sin(field.z*12+abs(sin(field.y*9+p.x*5))*1.24+field.y*4.6));
+        color = lerp(color,float3(.64,.96,.38),allowed*(1-smoothstep(.041,.13+.144*_Ecology.x,branch))*.78);
+    }
+    if (_Traits.z>0)
+    {
+        float stars = 1-smoothstep(.062,.126,Cells(p*5.41+noise*.32));
+        stars *= (.19+_Dusk.x*1.42)*smoothstep(.49-.33*_Traits.z,.59-.33*_Traits.z,Grain(p*6.3))*allowed;
+        color = lerp(color,float3(.82,.83,1),stars);
+        glow += stars;
+        if(_Dusk.x>0)
+        {
+            float nebula=Grain(field*3+noise*.32);
+            color+=float3(.28,.157,.562)*smoothstep(.34,.69,nebula)*_Dusk.x*allowed;
+        }
+        if(_Dusk.y>0)
+        {
+            float2 led=float2(frac(p.z*5.7)-.5,frac(p.y*3+p.x+.27*sin(p.z*3.1))-.5);
+            float bulbs=(1-smoothstep(.083,.151+.064*_Dusk.y,length(led)))*allowed;
+            color=lerp(color,float3(.084,.934,.962),bulbs);
+            glow+=bulbs*(.41+.51*_Dusk.y);
+        }
+    }
+    if (_Traits.y>0)
+    {
+        float edge = abs(Cells(field*1.38+.077)-.201-.041*_Traits.y);
+        float ring = (1-smoothstep(.026,.049+.022*_Traits.y,edge))*allowed;
+        color = lerp(color,float3(.172,.088,.252),(1-smoothstep(.072,.097,edge))*allowed*.87);
+        color = lerp(color,float3(.742,1,.128),ring*(.176+.824*_Climates.z));
+        glow += ring*.38*_Climates.z;
+        if(_Climates.w>0)
+        {
+            float stripe=smoothstep(.04,.23,sin(14*along+noise*1.8+2.79*p.y));
+            color=lerp(color,lerp(float3(.058,.031,.106),float3(1,.79,.044),stripe),allowed*(.42+.57*_Climates.w));
+        }
+    }
+    color = lerp(original,color,covering);
+    if(_Structure.x>0 && (kind==1 || kind==0))
+    {
+        float cell = Cells((p+.043*noise)*float3(21,23,17));
+        float tone = Grain(p*float3(8,8,5));
+        float pigment = 1-smoothstep(.128,.219,cell+.148*noise);
+        float active = _Structure.x*smoothstep(-.66,.27,q.y+.381*noise);
+        color=lerp(color,_Ink.rgb,active*(.236*tone+.591*pigment));
+        color=lerp(color,_Glow.rgb,.47*active*smoothstep(.612,.788,tone));
+        color=lerp(color,_Belly.rgb,.37*_Structure.x*(1-active));
+        glow+=_Pulse*active*3;
+    }
+    if (kind==14)
+    {
+        float fold = sin(uv.x*22+uv.y*4+noise*1.51);
+        float vein = abs(Grain(field*7.74)-.49);
+        color *= .952+.043*fold+.114*noise;
+        color = lerp(color,_Ink.rgb,(1-smoothstep(.011,.058,vein))*.17);
+        normalWS=Relief(normalWS,world,.0021*fold+.00061*noise);
+    }
+    if (_Structure.w>0 && (kind==1 || kind==12))
+    {
+        // Pale short hair still carries warm and cool tones over the planes
+        // of the flank, shoulder and cheek. Keep the coronet and muzzle dark.
+        float coat=Grain(p*float3(71,86,29)+.92*noise);
+        float muscle=Grain(p*float3(3,4,2));
+        float bloom=smoothstep(-.53,.49,q.y);
+        float3 under=lerp(float3(.886,.866,.883),float3(1,.978,.944),bloom);
+        color*=lerp(1,under*(.947+.068*muscle+.066*coat),.73*_Structure.w);
+        normalWS=Relief(normalWS,world,.00039*coat*_Structure.w);
+    }
+    if (kind==13)
+    {
+        float fibre = sin(38*uv.x+4*uv.w+7*uv.y);
+        float streak = sin(76*uv.x-2*uv.w-11*uv.y);
+        color *= 1 + .028*fibre + .026*streak;
+        normalWS=Relief(normalWS,world,.000063*(fibre+streak));
+    }
+    if (kind==5)
+    {
+        float shaft = 1-smoothstep(.016,.08,abs(uv.x));
+        float rib = sin(uv.w*123-abs(uv.x)*9);
+        color *= 1+.04*rib-.134*smoothstep(.65,1,abs(uv.x));
+        color = lerp(color,_Belly.rgb,shaft*.216);
+        normalWS=Relief(normalWS,world,.00046*rib+.0012*shaft);
+        if(_Magic.x==1)
+        {
+            float hot=smoothstep(.721,.987,uv.w)*_Magic.y;
+            color=lerp(color,_Glow.rgb,.519*hot);
+            glow+=.437*hot;
+        }
+    }
+    if (_Hide.y>0 && (kind == 1 || kind == 0 || kind == 10 || kind == 12))
+    {
+        float longitude = atan2(q.y,abs(q.x)+.001);
+        float2 grid = float2(longitude*8.2,p.z*10.5)+.059*noise;
+        if (kind != 1 && kind != 12) grid = float2(p.y*5+p.z*3,p.z*5+p.x*4);
+        grid*=1-.623*_Evolution.x;
+        float d = HexEdge(grid);
+        if(_Evolution.y>0)
+        {
+            float edge=1-abs(dot(normalWS,GetWorldSpaceNormalizeViewDir(world)));
+            float3 film=.59+.40*cos(float3(.8,2.6,4.2)+10*edge+d*2.2+noise);
+            color=lerp(color,film,allowed*(.463+.47*_Evolution.y));
+        }
+        if(_Evolution.x>0)
+        {
+            color=lerp(color,float3(.096,.124,.23),smoothstep(.289,.452,d)*allowed*_Evolution.x);
+        }
+        float m = smoothstep(.56-.75*_Hide.y,.76-.75*_Hide.y,q.y+.47*side+.1*noise);
+        if (kind==1 && uv.w<0) m=max(m,.64*_Hide.y);
+        if(kind==12 || kind==10)
+        {
+            float phi=atan2(uv.y,uv.x);
+            grid=kind==12?float2(phi*3.03,uv.w*25):p.xz*13;
+            // Continue the body field across the proximal muscle. The scales
+            // turn with the limb beyond the shoulder and follow its own axis.
+            float local=kind==12?smoothstep(.184,.422,uv.w):1;
+            d=lerp(d,HexEdge(grid),local);
+            m=lerp(m,_Hide.y,local);
+        }
+        m *= (1-face);
+        color *= 1-.32*smoothstep(.395,.5,d)*m;
+        color = lerp(color,_Glow.rgb,.14*m*(1-smoothstep(.32,.41,d)));
+        normalWS = Relief(normalWS,world,.006*m*(1-smoothstep(.13,.51,d)));
+        if(kind==1 && _Structure.z>0)
+        {
+            // Rounded ventral scales wrap from the throat right down the
+            // belly. Slope the transverse overlap back towards either flank.
+            float throat=smoothstep(.25,.67,-q.y-.39*side)*smoothstep(-.93,-.44,q.z);
+            float ridge=p.z*6.8-1.42*side*side+.138*noise;
+            float groove=abs(frac(ridge)-.5);
+            float aa=min(.27,.5*fwidth(ridge));
+            float seamLine=1-smoothstep(.017,.078+aa,groove);
+        float strength=throat*_Hide.y;
+            color=lerp(color,lerp(_Belly.rgb,_Ink.rgb,.49*seamLine+.133*side),.816*strength);
+            normalWS=Relief(normalWS,world,.018*strength*smoothstep(.0,.37,groove));
+        }
+    }
+    if (_Hide.x>0 && (kind == 1 || kind == 0 || kind == 10 || kind==12))
+    {
+        float fuzz=Grain(p*float3(94,127,36)+noise*4);
+        float guard=Grain(p*float3(46,51,13)+noise*3);
+        color *= 1+(fuzz-.5)*(.076+.093*_Hide.x)+(guard-.5)*.111*_Hide.x;
+        normalWS=Relief(normalWS,world,.0013*_Hide.x*(fuzz+.61*guard));
+    }
+    if(_Coat.x>0 && kind==1)
+    {
+        // Small, staggered contour feathers beneath the longer breast plumes.
+        float plume=1-_Structure.y*smoothstep(.04,.602,q.z);
+        float2 feather=float2(atan2(q.y,q.x+.0001)*8,p.z*6.37);
+        feather.x+=.5*floor(feather.y);
+        float2 st=frac(feather)-.5;
+        float arc=st.y+.943*st.x*st.x;
+        float barbs=sin(st.y*29-7*abs(st.x));
+        float density=_Coat.x*plume*(1-face)*.453;
+        color*=1+density*(.04*barbs-.129*smoothstep(.207,.32,arc));
+        normalWS=Relief(normalWS,world,.006*density*(1-smoothstep(.117,.374,arc)));
+    }
+    if(_Wild.y>0 && (kind==1 || kind==5 || kind==0 || kind==11 || kind==12))
+    {
+        float glint=saturate(dot(normalWS,GetWorldSpaceNormalizeViewDir(world)));
+        float3 mantle=lerp(float3(.07,.27,.46),float3(.08,.71,.47),glint);
+        mantle=lerp(mantle,float3(.68,.88,.20),smoothstep(.77,.99,glint)*.45);
+        float3 bib=lerp(float3(.39,.025,.24),float3(1,.083,.14),glint);
+        float2 flecks=float2(atan2(q.y,q.x+.001)*7.5,p.z*14);
+        flecks.x+=.5*floor(flecks.y);
+        float accent=1-smoothstep(.23,.49,length(frac(flecks)-.5));
+        bib*=.79+.33*accent;
+        mantle*=.91+.14*accent;
+        float throat=smoothstep(-.86,-.53,q.z)*(1-smoothstep(-.19,.018,q.z))
+            *smoothstep(.16,.54,-q.y+.15*noise);
+        float3 plumage=lerp(_Belly.rgb,mantle,smoothstep(-.37,-.11,q.y+.19*noise));
+        plumage=lerp(plumage,bib,throat);
+        if(kind==5 && q.x>1)plumage=lerp(color,mantle,.21);
+        color=lerp(color,plumage,(.13+.73*_Wild.y)*(kind==12?.16:1));
+        glow+=.11*glint*throat*_Wild.y;
+    }
+    if (_Structure.z == 0 && kind == 1 && q.z<-.52 && _Vision.w<.5 && _Marks.z==0)
+    {
+        float2 delta = float2((side-.583)*1.04,(p.y+.126)*1.76);
+        float blush = 1-smoothstep(.045,.219,length(delta));
+        color = lerp(color,float3(1,.469,.458),blush*.49);
+        float freckles = min(length(delta+float2(.061,-.036)),length(delta-float2(.004,.064)));
+        freckles = min(freckles,length(delta-float2(.083,.012)));
+        color = lerp(color,float3(1,.963,.796),1-smoothstep(.018,.027,freckles));
+    }
+    if(_Enchantment.z>0 && (kind==1 || kind==12 || kind==0 || kind==10 || kind==5 || kind==11 || kind==14))
+    {
+        // Mirror the dust across the midline and sample it in bind space.
+        // Fine rims keep the pale centers legible on a light coat.
+        float amount=_Enchantment.z;
+        float3 dustPos=field*float3(4.31,4.71,4.54);
+        float radius=.108+.116*amount;
+        float d=Cells(dustPos);
+        float scatter=smoothstep(.642-.421*amount,.783-.421*amount,Grain(field*3.2));
+        float stipple=allowed*(.47+.53*amount)*scatter;
+        if(kind==14)stipple*=.56*smoothstep(.79,.951,uv.y);
+        float3 pearl=lerp(float3(1,.984,.935),_Glow.rgb,.126*intensity);
+        color=lerp(color,_Ink.rgb,.65*stipple*(1-smoothstep(radius+.016,radius+.084,d)));
+        color=lerp(color,pearl,stipple*(1-smoothstep(radius-.053,radius+.018,d)));
+    }
+    if(_Enchantment.x>0 && (kind==1 || kind==12 || kind==0 || kind==10 || kind==5))
+    {
+        // A repeated angular motif in the unposed body field stays put when the spine bends.
+        float level=_Enchantment.x;
+        float2 st=float2(p.z*1.62,atan2(q.y,q.x+.002)*2.36);
+        if(kind==12 || kind==10)st=float2((p.x+p.z)*1.86,p.y*2.01);
+        float2 rune=abs(frac(st)-.5);
+        float diamond=abs(rune.x+.75*rune.y-.24);
+        float notch=max(abs(rune.x-.057),rune.y-.197);
+        float bar=min(abs(rune.x-.413),abs(rune.y-.416)+.45*step(.31,rune.x));
+        float ink=1-smoothstep(.011,.041,min(bar,min(notch,diamond)));
+        float lit=ink*(.21+.79*level)*allowed;
+        color=lerp(color,_Ink.rgb,lit*.27);
+        color=lerp(color,lerp(float3(.24,.91,1),_Glow.rgb,.46),lit);
+        glow+=lit*(.64+.35*sin(2*_Time.y+3*p.z));
+    }
+    if(_Enchantment.y>0 && (kind==1 || kind==12 || kind==0 || kind==10))
+    {
+        float k=_Enchantment.y;
+        float2 uvFacet=float2((p.z+.19*q.y)*4.15,atan2(q.y,q.x+.001)*3.83);
+        if(kind!=1)uvFacet=float2((p.x+p.z)*4,p.y*5);
+        float2 f=frac(uvFacet);
+        float id=Hash3(float3(floor(uvFacet),step(f.x,f.y)));
+        float seam=min(abs(f.x-f.y),min(min(f.x,1-f.x),min(f.y,1-f.y)));
+        float rim=1-smoothstep(.009,.041,seam);
+        float3 gem=lerp(_Ink.rgb,_Glow.rgb,.066+.62*id);
+        float sparkle=pow(1-abs(dot(normalWS,GetWorldSpaceNormalizeViewDir(world))),2);
+        color=lerp(color,gem+sparkle*.22+rim*_Glow.rgb*.48,k*(.96-.41*face));
+        glow+=k*rim*(.29+.21*cos(_Time.y*2+id*16));
+        normalWS=Relief(normalWS,world,.009*k*saturate(seam*6));
+    }
+    return color;
+}

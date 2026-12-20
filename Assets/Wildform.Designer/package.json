@@ -1,0 +1,14 @@
+{
+  "name": "com.ryehjael.wildform.designer",
+  "displayName": "Wildform Designer",
+  "version": "0.1.0",
+  "license": "MIT",
+  "unity": "6000.3",
+  "description": "In-game creature designer, gallery, growth journal, glade, and editor checks for Wildform.",
+  "dependencies": {
+    "com.ryehjael.wildform": "0.1.0",
+    "com.unity.inputsystem": "1.18.0",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Wildform.Editor",
+  "rootNamespace": "Wildform.EditorTools",
+  "references": ["Wildform.Runtime", "Wildform.Designer"],
+  "includePlatforms": ["Editor"]
+}

@@ -1,0 +1,127 @@
+WILDFORM
+Creature Designer
+
+Extract the whole folder, then open Wildform.exe. Keep Wildform_Data,
+MonoBleedingEdge, D3D12 and the runtime libraries next to the executable.
+
+Choose Creature Designer to start with the white blob. Click + to grow a
+part or - to lower its rank. Each upgrade has five ranks. The last minus
+removes it. One undo restores a replaced part.
+
+ADD A LOCAL ASPECT
+
+Select any equipped body part and press V, or hold RT and press A.
+Choose Fire, Frost, Bloom, Storm, Moon or Sun. Use the usual rank controls.
+Press V or controller Y in Aspects to choose a different part.
+Each part gets one element with its own five ranks. Try Fire on Spade
+tail, Bloom on Fan ears or Storm on Flowing mane. Use Moon on Veined
+wings to see the translucent film. Switching paths keeps the element.
+On Crocodile, give Thick tail Frost. Watch the tips freeze at rank I,
+the plates turn to jagged ice at III and mist fall from the paddle at V.
+
+CHOOSE A PATH
+
+46 upgrades unlock 87 paths at rank five. Try Lithe frame, Diamond head
+or Slender neck for Runner’s frame, Viper head or Cobra hood.
+Click the gold sprout, select Choose path, or press Enter / controller A.
+Select a path and use + / - or the D-pad to change its rank. Esc / B
+returns to the parent. The last minus in a path keeps its parent at five.
+
+Each parent supports one path. Changing paths starts the new one at rank
+one. Lowering or replacing the parent removes its path. Undo restores it.
+Older plant upgrades become Fan ears, Tapered tail and Shell with Bloom.
+Night lily becomes Moon on Shell. An existing local Aspect takes priority.
+
+START FROM A FORM
+
+Open Forms with F or LB from Body. Choose Kitsune, Dragon, Elephant,
+Phoenix, Snake, Shark, Squid, Unicorn, Griffin, Stegosaurus, Moose, Hummingbird,
+Giraffe, Crocodile, Butterfly, Mossbell, Pterodactyl, Lion, Angelfish or
+Pufferfish. Click a portrait or press A on a controller to apply it.
+Change any part or undo the choice.
+
+BUILD BY HAND
+
+Open Recipes with I or choose Form recipes from the Options menu.
+Browse with A and D or the controller bumpers. Find next part selects
+an upgrade without changing the creature. Match its rank, then press I
+to see your progress. You can also click any row in the recipe.
+
+A check marks each matching rank. Leave unlisted upgrades at zero.
+The recipe shows Exact match when you have rebuilt the whole form.
+
+WATCH THE MOVEMENT
+
+Use 1 for idle, 2 for slow movement and 3 for fast movement. Click the
+three buttons beneath the creature, or press Space or controller X to
+cycle. Movement plays in place. Speed controls also work with the UI
+hidden. Turn on Auto-rotate beside the movement buttons or press O
+to orbit once every 30 seconds. Zoom and hide the interface as it turns.
+Press O again to stop, or take over with a drag, arrows or the right stick.
+Press C to stop rotation and reset the view.
+
+- Compare the Kitsune's run, the Unicorn's gallop and the Elephant's
+  quick, grounded steps. Try the Phoenix's walk before it takes off.
+- Select the Hummingbird and press 3 for Hover. Other wings allow Fly. Choose
+  slow or idle to land. Removing wings restores the underlying gait.
+- Try Slither and Dash on the Snake, Swim and Burst on the Shark,
+  then Swim and Jet on the Squid. Watch its mantle contract.
+
+TRY THE ANATOMY
+
+- On Angelfish, change Disc body from 5 to 1 and back. Turn to the
+  front to see the body thin as it deepens. Try Moon on Veil fins.
+- On Pufferfish, select Puffer body and press Enter or controller A
+  to preview Inflate. Try Frost on Puffer spines and Bloom on Reef head.
+
+- Watch the Kitsune from the front. Each extra rank of Spirit tails
+  adds two brushes around the central tail, up to nine.
+- Compare Hooves on Slender legs and Pillar legs. Try Talons & paws
+  for a bird's forefeet and a cat's hind feet.
+- Lion starts with Mane 4. In Back, raise Mane to 5 for a fuller ruff.
+  Restore rank 4 to match the recipe. To try the feline paths separately,
+  choose Feline muzzle on Tapered muzzle 5 or Big cat stride on Spring legs 5.
+- On Unicorn, press 3 to gallop and watch the long locks sweep over the
+  shoulder. Change Flowing mane from 5 to 3 to see the shorter fall.
+- On the Squid, lower Grasping arms in Mouth from five to four.
+  The long feeding tentacles retract and the eight short arms remain.
+- For a slither, use Sinuous body without legs or feet. Feet alone
+  give a short-legged stance. Try the Snake in motion from above.
+- Give the Stegosaurus Fungal plates. Grow a Tufted tail to five
+  and try Flaming tail or Frost tail. These work with any affinity.
+- Pick Mossbell. Lower Bloom on Shell to one, then raise it to five
+  to open the lotus. Switch to Moon on Shell for a night lily.
+- Remove Melanism, Amber pigment and Pearl dust from Butterfly to see
+  the pale Mosaic wings. Try Moon affinity for a different palette.
+- Try the Butterfly's six-legged Step and the Pterodactyl's Fly.
+- Tilt below the horizon to see the underside of wings and fins.
+
+                                Keyboard / mouse       Controller
+Local aspect                    V                      RT + A
+Choose aspect target            V in Aspects           Y in Aspects
+Starting forms                  F                      LB from Body
+Recipes                         I                      Options menu
+Browse recipes                  A / D                  LB / RB
+Find next part                  Enter                  A
+Choose a trait                  W / S or click         D-pad up / down
+Switch category                 Q / E                  LB / RB
+Gain or lose a rank             D / A or + / -         D-pad right / left
+Add or preview ability          Enter                  A
+Rotate and tilt                 Drag or arrows         Right stick
+Auto-rotate                     O or switch            Options menu
+Zoom                            Wheel or PgUp/PgDn     RT / LT
+Reset camera                    C or middle click      Press right stick
+Cycle idle / slow / fast        Space                  X
+Choose speed directly           1 / 2 / 3
+Hide or show interface          Tab                    Press left stick
+Random creature                 R                      Y
+Undo / redo                     Z / Y                  Options menu
+Replay growth                   G                      Options menu
+Start over                      Delete                 Options menu
+Save and load                   J or book icon         View / Select
+Controls                        F1                     Options menu
+Options                         M                      Menu / Start
+Back                            Esc                    B
+
+You can save three designs locally. The book saves the finished form.
+Replay and undo follow the current editing session. Save before quitting.

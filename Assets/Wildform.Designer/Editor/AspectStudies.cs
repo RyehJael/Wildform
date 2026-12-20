@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using static UnityEngine.Mathf;
+using Object=UnityEngine.Object;
+
+namespace Wildform.EditorTools
+{
+    // All six columns share a camera direction. Use the actual animated mesh
+    // and include a margin of neighboring anatomy to see the transition.
+    public static class AspectStudies
+    {
+        [MenuItem("Wildform/Render aspect comparisons",true)]
+        static bool Available()=>!EditorApplication.isPlayingOrWillChangePlaymode;
+
+        [MenuItem("Wildform/Render aspect comparisons")]
+        public static void Render()=>RenderRank(Catalogue.MaxRank);
+
+        public static void RenderRank(int rank,string folder=null,string selection=null)
+        {
+            if(rank<1 || rank>Catalogue.MaxRank)throw new ArgumentOutOfRangeException(nameof(rank));
+            string Option(string key,string fallback)
+            {
+                string[] args=Environment.GetCommandLineArgs();
+                int at=Array.IndexOf(args,key);
+                return at<0?fallback:args[at+1];
+            }
+            var root=folder??Option("-studyFolder","Builds/Aspects");
+            Directory.CreateDirectory(root);
+            var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,0,1,2,3,4,5,6,7,8,9,10,11")).Split(',');
+            var scene=EditorSceneManager.NewPreviewScene();
+            var previous=RenderTexture.active;
+            var shader=Resources.Load<Shader>("Wildform/Porcelain");
+            var baked=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var ownership=new List<Vector4>();
+            var points=new List<Vector3>();
+            try
+            {
+                var rig=new GameObject("Portrait camera");
+                SceneManager.MoveGameObjectToScene(rig,scene);
+                var cam=rig.AddComponent<Camera>();
+                cam.scene=scene;
+                cam.enabled=false;
+                cam.clearFlags=CameraClearFlags.SolidColor;
+                cam.backgroundColor=Tints.Hex(0x204041);
+                cam.allowHDR=false;
+                cam.orthographic=true;
+                var group=new GameObject("Living models");
+                SceneManager.MoveGameObjectToScene(group,scene);
+
+                void Draw(Genome g,Trait? target,float yaw,float angle,Texture2D sheet,int col,int row,int w,int h,
+                    MotionSpeed motion=MotionSpeed.Idle)
+                {
+                    using var animal=new Creature(group.transform,g,shader);
+                    for(int i=0;i<24;i++)animal.Animate(1/30f,motion,null,1,1);
+                    var rot=Quaternion.Euler(angle,-yaw,0);
+                    var inverse=Quaternion.Inverse(rot);
+                    var renderer=animal.Root.GetComponent<SkinnedMeshRenderer>();
+                    renderer.BakeMesh(baked);
+                    animal.Model.GetUVs(4,ownership);
+                    baked.GetVertices(points);
+                    var min=Vector3.positiveInfinity;
+                    var max=Vector3.negativeInfinity;
+                    for(int i=0;i<points.Count;i++)
+                    {
+                        if(target.HasValue && (ownership[i].w<.09f ||
+                            RoundToInt(ownership[i].z/ownership[i].w)!=1+(int)target.Value))continue;
+                        var p=inverse*animal.Root.TransformPoint(points[i]);
+                        min=Vector3.Min(p,min); max=Vector3.Max(p,max);
+                    }
+                    if(!float.IsFinite(min.x))throw new Exception("Missing geometry for "+target);
+                    var texture=RenderTexture.GetTemporary(w*2,h*2,24,RenderTextureFormat.ARGB32);
+                    var resolved=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32);
+                    try
+                    {
+                        cam.targetTexture=texture;
+                        cam.aspect=w/(float)h;
+                        cam.orthographicSize=Max(.29f,Max((max.x-min.x)/cam.aspect,max.y-min.y)*(target.HasValue?.643f:.545f));
+                        cam.transform.SetPositionAndRotation(rot*((min+max)*.5f-Vector3.forward*22),rot);
+                        cam.Render();
+                        Graphics.Blit(texture,resolved);
+                        RenderTexture.active=resolved;
+                        sheet.ReadPixels(new Rect(0,0,w,h),col*w,sheet.height-(row+1)*h,false);
+                    }
+                    finally
+                    {
+                        cam.targetTexture=null;
+                        RenderTexture.active=previous;
+                        RenderTexture.ReleaseTemporary(texture);
+                        RenderTexture.ReleaseTemporary(resolved);
+                    }
+                }
+                void Save(Texture2D sheet,string name)
+                {
+                    sheet.Apply();
+                    File.WriteAllBytes(Path.Combine(root,name+".png"),sheet.EncodeToPNG());
+                    Object.DestroyImmediate(sheet);
+                    Debug.Log($"Aspect sheet {name}, rank {rank}");
+                }
+                foreach(string entry in pages)
+                {
+                    if(entry=="reef")
+                    {
+                        var reef=new Texture2D(2*780,2*600,TextureFormat.RGB24,false);
+                        var fish=new[]{Form.All.First(f=>f.Genome.Has(Trait.DiscBody)),
+                            Form.All.First(f=>f.Genome.Has(Trait.PuffBody))};
+                        for(int i=0;i<2;i++)
+                        {
+                            var g=fish[i].Genome;
+                            Draw(g,null,fish[i].Angle,6,reef,i,0,780,600);
+                            g=g.WithAspect(i==0?Trait.VeilFins:Trait.Quills,i==0?Aspect.Moon:Aspect.Frost,rank)
+                                .WithAspect(Trait.FanTail,i==0?Aspect.Moon:Aspect.Frost,rank);
+                            Draw(g,null,74,8,reef,i,1,780,600,MotionSpeed.Slow);
+                        }
+                        Save(reef,"Reef");
+                        continue;
+                    }
+                    if(entry=="profiles")
+                    {
+                        var paths=new[]{Branch.RunnerFrame,Branch.HumpedBack,Branch.RayBody,
+                            Branch.RamDome,Branch.ViperHead,Branch.JackalHead,
+                            Branch.CobraHood,Branch.SwanNeck,Branch.BullNeck};
+                        var chart=new Texture2D(5*310,paths.Length*196,TextureFormat.RGB24,false);
+                        for(int i=0;i<paths.Length;i++)
+                        {
+                            var path=paths[i];
+                            var part=Branches.Get(path).Parent;
+                            var g=new Genome();
+                            if(Catalogue.Get(part).Slot==Slot.Neck)g=g.With(Trait.WedgeHead,4);
+                            if(i<2)g=g.With(Trait.Striders,3);
+                            float yaw=path==Branch.CobraHood?24:path==Branch.RayBody?42:65;
+                            float tilt=path==Branch.ViperHead?42:path==Branch.RayBody?54:10;
+                            for(int col=0;col<5;col++)
+                            {
+                                var stage=g.With(part,Min(5,1+2*col));
+                                if(col>=3)stage=stage.With(path,col==3?2:5);
+                                Draw(stage,null,yaw,tilt,chart,col,i,310,196);
+                            }
+                        }
+                        Save(chart,"Profiles");
+                        continue;
+                    }
+                    if(entry=="paddle")
+                    {
+                        var paths=new Branch?[]{Branch.PaddleTail,null,Branch.SpikedTail,
+                            Branch.SpearTail,Branch.ClubTail,Branch.ElongatedTail};
+                        const int tw=434,th=254;
+                        var sheetTails=new Texture2D(6*tw,paths.Length*th,TextureFormat.RGB24,false);
+                        for(int i=0;i<paths.Length;i++)
+                        {
+                            var plain=new Genome().With(Trait.Tail,5).With(Trait.Striders,3);
+                            if(paths[i] is Branch path)plain=plain.With(path,5);
+                            for(int n=0;n<=5;n++)
+                            {
+                                var g=plain.WithAspect(Trait.Tail,Aspect.Frost,n);
+                                Draw(g,null,76,17,sheetTails,n,i,tw,th);
+                            }
+                        }
+                        Save(sheetTails,"Paddle");
+                        continue;
+                    }
+                    if(entry=="ranks")
+                    {
+                        var examples=new (Trait part,Aspect effect,float yaw,float angle)[]{
+                            (Trait.Tail,Aspect.Frost,76,17),(Trait.HeavyNeck,Aspect.Bloom,61,10),
+                            (Trait.Lithe,Aspect.Fire,72,14),(Trait.Pillars,Aspect.Frost,34,8),
+                            (Trait.FanEars,Aspect.Bloom,9,8),(Trait.LongEars,Aspect.Bloom,9,9),
+                            (Trait.SpadeTail,Aspect.Fire,84,8),(Trait.SpiritTails,Aspect.Fire,27,12),
+                            (Trait.FlowMane,Aspect.Storm,67,12),(Trait.FlowMane,Aspect.Bloom,58,13),
+                            (Trait.MothWings,Aspect.Moon,13,41),(Trait.Shell,Aspect.Bloom,34,22)
+                        };
+                        var ranks=new Texture2D(6*320,examples.Length*245,TextureFormat.RGB24,false);
+                        for(int i=0;i<examples.Length;i++)
+                        {
+                            var (trait,element,yaw,elevation)=examples[i];
+                            var plain=new Genome().With(trait,5);
+                            if(trait==Trait.Tail)plain=plain.With(Branch.PaddleTail,5).With(Trait.Striders,3);
+                            if(trait==Trait.FlowMane)plain=plain.With(Trait.ArchNeck,5).With(Trait.Length,3);
+                            if(trait==Trait.SpadeTail)plain=plain.With(Trait.Striders,4);
+                            for(int stage=0;stage<=Catalogue.MaxRank;stage++)
+                                Draw(plain.WithAspect(trait,element,stage),null,yaw,elevation,ranks,stage,i,320,245);
+                        }
+                        Save(ranks,"Ranks");
+                        continue;
+                    }
+                    if(entry=="forms")
+                    {
+                        var forms=new Texture2D(3*600,3*480,TextureFormat.RGB24,false);
+                        void Portrait(int i,int form,Trait part,Aspect aspect,float angle,float elevation)
+                        {
+                            var g=Form.All[form].Genome;
+                            if(aspect!=Aspect.None)g=g.WithAspect(part,aspect,5);
+                            Draw(g,null,angle,elevation,forms,i%3,i/3,600,480);
+                        }
+                        Portrait(0,1,Trait.SpadeTail,Aspect.Fire,81,16);
+                        Portrait(1,0,Trait.SpiritTails,Aspect.Fire,35,12);
+                        Portrait(2,15,Trait.Shell,Aspect.None,40,19);
+                        Portrait(3,7,Trait.FlowMane,Aspect.Storm,57,15);
+                        Portrait(4,7,Trait.FlowMane,Aspect.Bloom,57,15);
+                        Portrait(5,14,Trait.MothWings,Aspect.Moon,18,48);
+                        Portrait(6,2,Trait.FanEars,Aspect.Bloom,29,12);
+                        Portrait(7,8,Trait.Wings,Aspect.Frost,29,23);
+                        Portrait(8,10,Trait.Antlers,Aspect.Sun,39,13);
+                        Save(forms,"Forms");
+                        continue;
+                    }
+                    int page=int.Parse(entry);
+                    var parts=Catalogue.Groups[page].Where(Aspects.Supports).ToArray();
+                    const int w=304,h=233;
+                    var sheet=new Texture2D(6*w,h*parts.Length,TextureFormat.RGB24,false);
+                    for(int i=0;i<parts.Length;i++)
+                    {
+                        Trait part=parts[i];
+                        var slot=Catalogue.Get(part).Slot;
+                        var g=new Genome().With(part,5);
+                        if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,5).With(Trait.Length,3);
+                        if(slot==Slot.Tail && part!=Trait.SpiritTails)g=g.With(Trait.Striders,3);
+                        if(slot==Slot.Feet)g=g.With(Trait.Striders,3);
+                        if(slot==Slot.Neck)g=g.With(Trait.WedgeHead,3);
+                        (float yaw,float tilt)=slot switch {
+                            Slot.Eyes=>(9,6),Slot.Ears=>(8,9),Slot.Crown=>(27,15),
+                            Slot.Mouth=>(part==Trait.Trunk || part==Trait.Coil?53:24,12),
+                            Slot.Legs=>(39,12),Slot.Feet=>(23,33),
+                            Slot.Tail=>(part==Trait.SpiritTails?165:part==Trait.PlumeTail?41:77,part==Trait.PlumeTail?40:11),
+                            Slot.Sides when part==Trait.Fins=>(164,23),
+                            Slot.Sides=>(23,part is Trait.MothWings or Trait.BladeFins or Trait.MantleFins?48:26),
+                            Slot.Back=>(49,23),Slot.Neck=>(69,14),Slot.Head=>(36,15),
+                            _=>(59,part==Trait.Sinuous?44:17)
+                        };
+                        for(int j=0;j<6;j++)
+                            Draw(g.WithAspect(part,Aspects.All[j],rank),part,yaw,tilt,sheet,j,i,w,h);
+                    }
+                    Save(sheet,Catalogue.Pages[page]);
+                }
+                if(ShaderUtil.ShaderHasError(shader))throw new Exception("Porcelain failed to compile.");
+            }
+            finally
+            {
+                RenderTexture.active=previous;
+                Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+    }
+}

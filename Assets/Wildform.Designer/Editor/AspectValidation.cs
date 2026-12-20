@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Wildform.EditorTools
+{
+    public static class AspectValidation
+    {
+        static void Check(bool valid,string reason)
+        {
+            if(!valid)throw new InvalidOperationException("Part aspect: "+reason);
+        }
+
+        public static void Rules()
+        {
+            int targets=0, cases=0;
+            var blank=new Genome();
+            foreach(Trait part in Enum.GetValues(typeof(Trait)))
+            {
+                Check(blank.WithAspect(part,Aspect.Moon,1)==blank,"missing target "+part);
+                var start=blank.With(part,1);
+                if(!Aspects.Supports(part))
+                {
+                    Check(start.WithAspect(part,Aspect.Fire,1)==start,"unexpected target "+part);
+                    continue;
+                }
+                targets++;
+                foreach(var a in Aspects.All)
+                for(int level=1;level<=Catalogue.MaxRank;level++)
+                {
+                    var g=blank.With(part,level);
+                    for(int n=1;n<=Catalogue.MaxRank;n++)
+                    {
+                        var next=g.WithAspect(part,a,n);
+                        var bonus=Aspects.Get(a);
+                        Check(next.AspectOf(part)==a && next.AspectRank(part)==n && next[part]==level &&
+                            next.Growth==level+n && next.AspectCount==1,"independent ranks "+part);
+                        Check(next.Stat(bonus.Attribute)==g.Stat(bonus.Attribute)+bonus.Gain,"gain "+a);
+                        Check(next.WithAspect(part,a,n-1).Matches(g),"downgrade "+a);
+                        Check(Genome.TryDecode(next.Encode(),out var loaded) && next.Matches(loaded),"journal "+part);
+                        g=next;
+                        cases++;
+                    }
+                    Check(g.With(part,0).Empty && g.With(part,1).AspectRank(part)==5,"remove "+part);
+                }
+            }
+            var duo=blank.With(Trait.Tail,5).With(Branch.SpikedTail,3).With(Trait.Horn,1)
+                .WithAspect(Trait.Tail,Aspect.Fire,2).WithAspect(Trait.Horn,Aspect.Frost,5);
+            var swap=duo.WithAspect(Trait.Tail,Aspect.Bloom,1);
+            Check(swap.AspectCount==2 && swap.AspectRank(Trait.Tail)==1 && swap[Branch.SpikedTail]==3,"swap");
+            var shorter=swap.With(Trait.Tail,2);
+            Check(shorter[Branch.SpikedTail]==0 && shorter.AspectOf(Trait.Tail)==Aspect.Bloom,"unlocked at rank two");
+            var replaced=swap.With(Trait.PlumeTail,4);
+            Check(replaced.AspectCount==1 && replaced.AspectRank(Trait.Horn)==5 && replaced.AspectOf(Trait.Tail)==Aspect.None,"orphan");
+            var history=new Lineage();
+            history.Record(duo); history.Record(swap); history.Undo();
+            Check(history.Current.Matches(duo),"undo");
+            history.Redo();
+            Check(history.Current.Matches(swap),"redo");
+            var data=duo.Encode().Split('~');
+            Check(!Genome.TryDecode(blank.Encode()+data[2],out _),"orphan in save");
+            Check(!Genome.TryDecode(duo.Encode()+"A",out _),"long field");
+            var old=blank.With(Trait.Tail,2).With(Trait.Stripes,3).Encode().Split('~');
+            var expected=new[]{Aspect.Sun,Aspect.Storm,Aspect.Moon,Aspect.Frost};
+            for(int i=0;i<expected.Length;i++)
+            {
+                var digits=old[0].Substring(0,119).ToCharArray();
+                digits[115+i]='4';
+                Check(Genome.TryDecode(new string(digits)+"~"+old[1].Substring(0,78),out var moved) &&
+                    moved.Matches(blank.With(Trait.Tail,2).With(Trait.Stripes,3)
+                    .WithAspect(Trait.Tail,expected[i],4)),"old effect "+i);
+            }
+            // Retired IDs are still valid in both old fields. An explicit
+            // enchantment wins over an inferred Bloom during conversion.
+            var retired=blank.Encode().Split('~');
+            var legacyParts=retired[0].ToCharArray();
+            var legacyPaths=retired[1].ToCharArray();
+            legacyParts[109]='3'; legacyParts[111]='5'; legacyParts[112]='4';
+            legacyParts[110]='2';
+            legacyPaths[68]='5';
+            string Legacy()=>new string(legacyParts)+"~"+new string(legacyPaths);
+            Check(Genome.TryDecode(Legacy(),out var plant) &&
+                plant.Matches(blank.With(Trait.FanEars,3).With(Trait.Shell,5).With(Trait.TaperTail,4)
+                    .With(Trait.ButtonSnout,2).WithAspect(Trait.FanEars,Aspect.Bloom,3)
+                    .WithAspect(Trait.Shell,Aspect.Bloom,5).WithAspect(Trait.TaperTail,Aspect.Bloom,4)),
+                "legacy botanical recipe");
+            Check(Genome.TryDecode(plant.Encode(),out var plantAgain) && plant.Matches(plantAgain),"plant round trip");
+            legacyPaths[69]='2';
+            Check(!Genome.TryDecode(Legacy(),out _),"two retired paths");
+            legacyPaths[68]='0';
+            var legacyEffects=new string('0',Genome.SavedParts).ToCharArray();
+            legacyEffects[112]='7';
+            Check(Genome.TryDecode(Legacy()+"~"+new string(legacyEffects),out var lily) &&
+                lily.AspectOf(Trait.Shell)==Aspect.Moon && lily.AspectRank(Trait.Shell)==2 &&
+                lily.AspectOf(Trait.TaperTail)==Aspect.Frost && lily.AspectRank(Trait.TaperTail)==2,
+                "legacy night lily and local override");
+            legacyParts[(int)Trait.Ears]='1';
+            Check(!Genome.TryDecode(Legacy(),out _),"conflicting retired ear");
+            // Reconstruct a journal written by the previous game's Mossbell.
+            var original=new string('0',Genome.SavedParts).ToCharArray();
+            original[7]='1'; original[86]='2'; original[92]='2'; original[109]='5';
+            original[110]='4'; original[38]='2'; original[9]='3'; original[12]='2';
+            original[112]='4'; original[111]='5';
+            var lotus=retired[1].ToCharArray();
+            lotus[68]='5';
+            string Mossbell()=>new string(original)+"~"+new string(lotus)+"~";
+            Check(Genome.TryDecode(Mossbell(),out var restored) && Form.IndexOf(restored)>=0 &&
+                Form.All[Form.IndexOf(restored)].Name=="Mossbell","restore Mossbell coat");
+            original[7]='2';
+            Check(Genome.TryDecode(Mossbell(),out var custom) && !custom.Has(Trait.Amber),
+                "preserve custom coat");
+            Check(targets==89,"catalogue target count");
+            var white=new Palette(blank);
+            foreach(var shape in new[]{Trait.Sinuous,Trait.Segmented})
+            for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+            {
+                var palette=new Palette(blank.With(shape,rank));
+                Check(palette.Base==white.Base && palette.Ink==white.Ink && palette.Belly==white.Belly
+                    && palette.Accent==white.Accent && palette.Iris==white.Iris,"base pigment "+shape);
+            }
+            foreach(var form in Form.All)
+            {
+                var g=form.Genome;
+                foreach(var group in Catalogue.Groups)
+                foreach(var t in group)
+                    if(g.Has(t) && Aspects.Supports(t))g=g.WithAspect(t,Aspect.Storm,2);
+                int count=0;
+                while(form.NextPart(g) is Trait part)
+                {
+                    g=form.Step(g,part);
+                    Check(++count<100,"recipe stalled "+form.Name);
+                }
+                Check(g.Matches(form.Genome),"recipe extras "+form.Name);
+            }
+            Debug.Log($"Wildform aspect rules passed. {targets} targets, {cases} independent rank combinations.");
+        }
+
+        // Ignore color, UVs, materials and animation when checking the
+        // silhouette. A new coating on a byte-identical shape must fail.
+        [MenuItem("Wildform/Check all aspect designs")]
+        public static void Designs()=>CheckDesigns(null,null);
+
+        // A focused run can exercise the same shape, ownership and skinning
+        // checks while iterating on a particular set of upgrades or paths.
+        public static void CheckDesigns(Predicate<Trait> parts,Predicate<Branch> paths)
+        {
+            DesignerBuild.Validate();
+            var scene=EditorSceneManager.NewPreviewScene();
+            var baked=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var vertices=new List<Vector3>();
+            var ownership=new List<Vector4>();
+            var failures=new List<string>();
+            try
+            {
+                var parent=new GameObject("Aspect silhouettes");
+                SceneManager.MoveGameObjectToScene(parent,scene);
+                var shader=Resources.Load<Shader>("Wildform/Porcelain");
+                int targets=0, models=0, variants=0;
+                ulong Shape(Creature animal,Trait part)
+                {
+                    animal.Model.GetVertices(vertices);
+                    ulong h=14695981039346656037UL;
+                    foreach(var p in vertices)
+                    {
+                        if(!float.IsFinite(p.sqrMagnitude))throw new InvalidOperationException("Non-finite "+part);
+                        unchecked
+                        {
+                            h=(h^(uint)Mathf.RoundToInt(p.x*10000))*1099511628211UL;
+                            h=(h^(uint)Mathf.RoundToInt(p.y*10000))*1099511628211UL;
+                            h=(h^(uint)Mathf.RoundToInt(p.z*10000))*1099511628211UL;
+                        }
+                    }
+                    return h;
+                }
+                void Test(Genome g,Trait part,string label,bool specialized)
+                {
+                    using var plain=new Creature(parent.transform,g,shader);
+                    var seen=new Dictionary<ulong,string>{{Shape(plain,part),"plain"}};
+                    foreach(var element in Aspects.All)
+                    {
+                        Creature previous=null;
+                        try
+                        {
+                            for(int n=1;n<=Catalogue.MaxRank;n++)
+                            {
+                                var next=g.WithAspect(part,element,n);
+                                var animal=new Creature(parent.transform,next,shader,previous??plain);
+                                previous?.Dispose();
+                                previous=animal;
+                                string current=label+" "+element+" "+n;
+                                ulong shape=Shape(animal,part);
+                                if(seen.TryGetValue(shape,out string earlier))
+                                    failures.Add(current+" matches "+earlier);
+                                else seen.Add(shape,current);
+                                animal.Model.GetUVs(4,ownership);
+                                Check(ownership.Count==vertices.Count && ownership.Exists(x=>x.w>.5f),"empty "+current);
+                                foreach(var v in ownership)
+                                    if(v.w>.01f && (Mathf.Abs(v.x/v.w-(int)element)>.001f ||
+                                        Mathf.Abs(v.z/v.w-(1+(int)part))>.001f))
+                                        throw new InvalidOperationException("Ownership "+current);
+                                if(part==Trait.MothWings && element==Aspect.Moon)
+                                    Check(animal.Model.subMeshCount==2,"missing translucent film");
+                                for(int j=0;j<9;j++)animal.Animate(.033f,MotionSpeed.Fast,part,j/9f,j/8f);
+                                animal.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(baked);
+                                baked.GetVertices(vertices);
+                                foreach(var p in vertices)
+                                    if(!float.IsFinite(p.sqrMagnitude))
+                                        throw new InvalidOperationException("Non-finite pose "+current);
+                                if(specialized)variants++;else models++;
+                            }
+                        }
+                        finally{previous?.Dispose();}
+                    }
+                }
+                foreach(var page in Catalogue.Groups)
+                foreach(var part in page)
+                {
+                    if(!Aspects.Supports(part))continue;
+                    var g=new Genome().With(part,Catalogue.MaxRank);
+                    if(parts==null || parts(part))
+                    {
+                        for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                            Test(g.With(part,rank),part,part+" at base rank "+rank,false);
+                        targets++;
+                        if(targets%10==0)Debug.Log("Aspect study checked "+targets+" targets.");
+                    }
+                    foreach(var branch in Branches.For(part))
+                        if(paths==null || paths(branch.Id))
+                            Test(g.With(branch.Id,Catalogue.MaxRank),part,branch.Id.ToString(),true);
+                }
+                if(failures.Count>0)throw new InvalidOperationException("Duplicate geometry ("+
+                    failures.Count+"): "+string.Join(", ",failures));
+                if(parts==null && paths==null)
+                    Check(targets==89 && models==13350 && variants==2190,"incomplete design study");
+                Debug.Log($"Wildform aspect designs passed. {targets} targets, {models} ranked models, {variants} specialized models.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        // The paddle keeps its skinned shaft. Each original plate gains
+        // a cap, loses its natural summit by III, then splits at IV. Only
+        // the final rank carries a second, transparent pass below the blade.
+        static void CheckPaddle(Transform parent,Shader shader)
+        {
+            const int ice=2,mist=13;   // UV5 material ids in AspectSurface.hlsl
+            var g=new Genome().With(Trait.Tail,5).With(Branch.PaddleTail,5).With(Trait.Striders,3);
+            var marks=new List<Vector4>();
+            int sockets=0,caps=0;
+            for(int stage=0;stage<=Catalogue.MaxRank;stage++)
+            {
+                using var c=new Creature(parent,g.WithAspect(Trait.Tail,Aspect.Frost,stage),shader);
+                if(stage==0)
+                {
+                    // Exclude the integral shaft, returned last by AttachmentRanges.
+                    foreach(var b in c.AttachmentRanges())if(b.part==Trait.Tail)sockets++;
+                    sockets--;
+                    Check(sockets>4,"missing paddle plates");
+                    continue;
+                }
+                c.Model.GetUVs(5,marks);
+                int plates=0,crystals=0,air=0;
+                foreach(var b in c.AttachmentRanges())
+                {
+                    if(b.part!=Trait.Tail)continue;
+                    int natural=0,frost=0;
+                    for(int i=b.first;i<b.end;i++)
+                    {
+                        if(marks[i].x==ice)frost++;
+                        else if(marks[i].x==mist)air++;
+                        else if(marks[i].x==0)natural++;
+                    }
+                    if(frost==0)continue;
+                    Check((natural>0)==(stage<3),"wrong cap at Frost "+stage);
+                    plates++;
+                    crystals+=frost;
+                }
+                if(stage==1)caps=crystals;
+                Check(plates==sockets && (stage<4?crystals==caps:crystals>caps),"paddle sockets at Frost "+stage);
+                Check((air>0)==(stage==5) && c.Model.subMeshCount==(stage==5?2:1),"cold wake at Frost "+stage);
+            }
+        }
+
+        [MenuItem("Wildform/Check part aspects")]
+        public static void Models()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            var baked=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            try
+            {
+                var root=new GameObject("Aspect checks");
+                SceneManager.MoveGameObjectToScene(root,scene);
+                var shader=Resources.Load<Shader>("Wildform/Porcelain");
+                var field=new List<Vector4>();
+                CheckPaddle(root.transform,shader);
+                var tested=new HashSet<Trait>();
+                int models=0, samples=0;
+                void Sample(Genome g)
+                {
+                    using var c=new Creature(root.transform,g,shader);
+                    c.Model.GetUVs(4,field);
+                    Check(field.Count==c.Model.vertexCount,"no surface channel");
+                    var active=new HashSet<Trait>();
+                    foreach(var v in field)
+                    {
+                        if(v.w<=.01f)continue;
+                        var trait=(Trait)(Mathf.RoundToInt(v.z/v.w)-1);
+                        Check(Mathf.Abs(v.x/v.w-(int)g.AspectOf(trait))<.001f &&
+                            Mathf.Abs(5*v.y/v.w-g.AspectRank(trait))<.001f,"foreign pigment "+trait);
+                        active.Add(trait);
+                    }
+                    foreach(var group in Catalogue.Groups)
+                    foreach(var part in group)
+                        if(g.AspectRank(part)>0)
+                        {
+                            Check(active.Contains(part),"missing surface "+part+" in "+g.Encode());
+                            tested.Add(part);
+                        }
+                    foreach(var speed in new[]{MotionSpeed.Idle,MotionSpeed.Slow,MotionSpeed.Fast})
+                    {
+                        for(int i=0;i<45;i++)c.Animate(1f/45,speed,null,1,1);
+                        c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(baked);
+                        foreach(var v in baked.vertices)
+                            Check(float.IsFinite(v.sqrMagnitude),"invalid animated point");
+                        samples++;
+                    }
+                    models++;
+                }
+                // The smallest bases should still display the strongest effect.
+                foreach(Trait t in Enum.GetValues(typeof(Trait)))
+                    if(Aspects.Supports(t))
+                        Sample(new Genome().With(t,1).WithAspect(t,Aspects.All[(int)t%Aspects.All.Length],5));
+                foreach(var form in Form.All)
+                {
+                    var g=form.Genome;
+                    foreach(var group in Catalogue.Groups)
+                    foreach(var t in group)
+                        if(g.Has(t) && Aspects.Supports(t))g=g.WithAspect(t,Aspects.All[g.AspectCount%Aspects.All.Length],4);
+                    Sample(g);
+                }
+                Debug.Log($"Wildform aspect surfaces passed. {tested.Count} targets, {models} models, {samples} poses.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+    }
+}

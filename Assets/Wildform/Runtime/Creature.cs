@@ -1,0 +1,596 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static UnityEngine.Mathf;
+using static Wildform.Tints;
+
+namespace Wildform
+{
+    public readonly struct Palette
+    {
+        public readonly Color Base, Ink, Accent, Glow, Belly, Iris;
+        public readonly int Element;
+        public readonly float Intensity;
+        public Palette(Genome g)
+        {
+            var affinity = g.Equipped(Slot.Affinity);
+            Element = affinity.HasValue ? (int)affinity.Value - (int)Trait.Fire + 1 : 0;
+            Intensity = affinity.HasValue ? g.Level(affinity.Value) : 0;
+            (int body, int ink, int accent, int glow, int eyes) = affinity switch {
+                Trait.Fire  => (0xf76b49,0x8d2545,0xeb3037,0xffcd55,0xff933f),
+                Trait.Frost => (0x81d8f1,0x405dab,0x378dfa,0xa4ffff,0x5bc5ff),
+                Trait.Bloom => (0x8edfa0,0x146765,0x239768,0xe6ff72,0x32e8c5),
+                Trait.Storm => (0x8995ce,0x332e72,0x514ec3,0xffee54,0xffce41),
+                Trait.Moon  => (0xc09bef,0x592977,0x894ce0,0xffb1fe,0xec84ff),
+                Trait.Sun   => (0xffc24c,0xb94d35,0xf88c22,0xfff7a6,0x4ee8cb),
+                _ when g.Has(Trait.Scales) => (0x5fc2b7,0x1c5372,0x299586,0xffd475,0x55e3ce),
+                _ when g.Has(Trait.Fur) => (0xecaa73,0x953e33,0xd78546,0xffe5a4,0x35e4c4),
+                _ => (0xfffdf7,0x586486,0x53b8b1,0xffd77d,0x42e8d2)
+            };
+            float amount = Element > 0 ? .07f + .78f*Intensity :
+                g.Has(Trait.Scales) || g.Has(Trait.Fur) ? .35f + .46f*(g.Level(Trait.Scales)+g.Level(Trait.Fur)) : 1;
+            Color coat = Mix(Hex(0xfffdf9), Hex(body), amount);
+            Color outline = Hex(ink), pigment = Hex(accent), light = Hex(glow);
+            // Mix inherited pigments in a stable order. Even opposing adaptations
+            // retain their own local markings, independent of the overall tint.
+            void Inherit(Trait trait, float hue, float saturation, float value, float weight)
+            {
+                if (!g.Has(trait)) return;
+                float influence = (.26f+.74f*g.Level(trait))*weight;
+                var tone = Color.HSVToRGB(hue,saturation,value);
+                coat = Mix(coat,tone,influence);
+                outline = Mix(outline,Color.HSVToRGB(hue,.72f,.31f),influence*.74f);
+                pigment = Mix(pigment,Color.HSVToRGB(hue,.84f,.92f),influence*.48f);
+                light = Mix(light,Color.HSVToRGB(Repeat(hue-.05f,1),.55f,1),influence*.53f);
+            }
+            Inherit(Trait.Feathers,.073f,.88f,1,.49f);
+            Inherit(Trait.Sleek,.577f,.44f,.67f,.9f);
+            Inherit(Trait.Hide,.613f,.13f,.63f,1);
+            Inherit(Trait.Pebbled,.215f,.52f,.595f,.87f);
+            Inherit(Trait.Mask,.018f,.84f,.98f,.36f);
+            Inherit(Trait.Countershade,.579f,.44f,.565f,.66f);
+            Inherit(Trait.Fins,.52f,.56f,.93f,.32f);
+            Inherit(Trait.Spines,.74f,.39f,.97f,.29f);
+            Inherit(Trait.Shell,.28f,.31f,.88f,.33f);
+            Inherit(Trait.Stripes,.085f,.65f,1,.53f);
+            Inherit(Trait.Spots,.119f,.42f,.99f,.51f);
+            Inherit(Trait.Heatproof,.069f,.71f,.95f,.73f);
+            Inherit(Trait.Regrowth,.29f,.61f,.83f,.71f);
+            Inherit(Trait.Amphibious,.51f,.77f,.86f,.7f);
+            Inherit(Trait.Insulation,.565f,.119f,.99f,.87f);
+            Inherit(Trait.Poison,.77f,.61f,.47f,.67f);
+            Inherit(Trait.Nocturnal,.66f,.57f,.27f,.89f);
+            // Body color and exposed keratin are inherited separately. Keep a
+            // warm ventral tone on hides, and ivory through the flight coverts.
+            if(Element==0 && g.Has(Trait.Fur))
+            {
+                float weight=Clamp01(g.Level(Trait.Insulation)*.79f);
+                coat=Mix(Hex(0xc56b35),Hex(0xfff1d6),weight);
+                outline=Hex(0x492a2a);
+                pigment=Hex(0x9c3923);
+                eyes=0xe79222;
+            }
+            if(Element==0 && g.Has(Trait.Feathers))
+            {
+                coat=Mix(Hex(0xebc891),Hex(0xb3733c),g.Level(Trait.Feathers)*.78f);
+                outline=Hex(0x372122); pigment=Hex(0x78432c); light=Hex(0xe3ad54);
+            }
+            if(g.Has(Trait.Scales) && g.Has(Trait.Fire))
+            {
+                float warmth=g.Level(Trait.Scales)*(.49f+.51f*Intensity);
+                coat=Mix(coat,Hex(0xa4341c),warmth*.93f);
+                outline=Mix(outline,Hex(0x35182a),warmth*.82f);
+                pigment=Mix(pigment,Hex(0xe64a13),warmth*.74f);
+                light=Mix(light,Hex(0xffbc4d),warmth);
+                eyes=0xffca36;
+            }
+            if(g.Has(Trait.Hide))
+            {
+                coat=Mix(coat,Hex(0x988e83),g.Level(Trait.Hide)*.71f);
+                outline=Mix(outline,Hex(0x483d37),g.Level(Trait.Hide));
+            }
+            if(g.Has(Trait.Chromatophores))
+            {
+                coat=Mix(coat,Hex(0xbb4934),g.Level(Trait.Chromatophores)*.93f);
+                outline=Hex(0x521829); pigment=Hex(0xcc633e); light=Hex(0xfdd68a);
+            }
+            if(g.Has(Trait.EquineHead) && Element==0)
+            {
+                coat=Mix(coat,Hex(0xf2ebdc),.76f*g.Level(Trait.EquineHead));
+                outline=Hex(0x655676); pigment=Hex(0xb59169); light=Hex(0xffeca9);
+            }
+            if(g.Has(Trait.VeilFins))
+            {
+                float pearl=g.Level(Trait.VeilFins)*(1-.83f*Intensity);
+                coat=Mix(coat,Hex(0xb4def2),.86f*pearl);
+                outline=Mix(outline,Hex(0x162842),pearl);
+                pigment=Mix(pigment,Hex(0x277e9e),pearl);
+                light=Mix(light,Hex(0xffc454),pearl);
+                if(Element==0)eyes=0xf67928;
+            }
+            if(g.Has(Trait.Quills))
+            {
+                float gold=g.Level(Trait.Quills)*(1-.83f*Intensity);
+                coat=Mix(coat,Hex(0xffce62),gold);
+                outline=Mix(outline,Hex(0x432432),gold);
+                pigment=Mix(pigment,Hex(0xe78023),gold);
+                light=Mix(light,Hex(0xffec9a),gold);
+                if(Element==0)eyes=0x309a96;
+            }
+            // Structural colors follow the equipped traits, even on a mixed body.
+            // Strong affinities still influence the plumage and hide.
+            void Tint(Branch part, int surface, int dark, int highlight, int shine, int iris)
+            {
+                if(g[part]==0)return;
+                float w=(.46f+.54f*g[part]/Catalogue.MaxRank)*(1-.67f*g.Level(affinity??Trait.Fire));
+                coat=Mix(coat,Hex(surface),w);
+                outline=Mix(outline,Hex(dark),w);
+                pigment=Mix(pigment,Hex(highlight),w);
+                light=Mix(light,Hex(shine),w);
+                eyes=iris;
+            }
+            Tint(Branch.KitePlates,0x819861,0x343e32,0xc16b38,0xef9639,0xa0611b);
+            Tint(Branch.RidgeArmor,0x657044,0x202c25,0x808253,0xb0a255,0xe9b43f);
+            Tint(Branch.BluntMuzzle,0x513225,0x21181a,0x362320,0xaf8450,0x8c552b);
+            Tint(Branch.FelineMuzzle,0xcf914f,0x38211c,0xa4602c,0xf7c16c,0xf1ac34);
+            Tint(Branch.Patchwork,0xf5cb81,0x7c390e,0xa45422,0xeec277,0x733818);
+            Tint(Branch.JewelPlumes,0x17886f,0x0f2c39,0x128983,0x91efb4,0x27202b);
+            Tint(Branch.SailWings,0x985236,0x3c2430,0xb84931,0xffb748,0xf1bc45);
+            Tint(Branch.FrostWings,0x91dcfc,0x26396e,0x457dcc,0xd4ffff,0x1195bf);
+            if(g.Has(Trait.CrystalSkin))
+            {
+                float k=g.Level(Trait.CrystalSkin)*(1-.41f*Intensity);
+                coat=Mix(coat,Hex(0x6943ac),k);
+                outline=Mix(outline,Hex(0x211454),k);
+                light=Mix(light,Hex(0x66f8f0),k);
+            }
+            // Pigments are inherited independently of body proportions. A
+            // dark coat can still carry vivid warning colors in its markings.
+            Inherit(Trait.Verdant,.322f,.64f,.58f,.57f);
+            float green=g.Level(Trait.Verdant);
+            float amber=g.Level(Trait.Amber)*(1-.57f*Intensity);
+            float melanin=g.Level(Trait.Melanism)*(1-.31f*Intensity);
+            coat=Mix(coat,Hex(0xf98c26),.872f*amber);
+            outline=Mix(outline,Hex(0x90431e),.72f*amber);
+            pigment=Mix(pigment,Hex(0xed4007),amber);
+            light=Mix(light,Hex(0xffba3b),amber);
+            coat=Mix(coat,Mix(Hex(0x24202b),Shade(coat,.174f),.163f),melanin);
+            outline=Mix(outline,Hex(0x15121d),melanin);
+            var iris=Mix(Hex(eyes),Hex(0xd3af4c),green*(1-.8f*Intensity));
+            iris=Mix(iris,Hex(0xd67919),amber);
+            iris=Mix(iris,Hex(0x644939),melanin);
+            Base = coat;
+            Belly = Mix(Hex(0xfff7ed), Base, .11f+.42f*g.Level(Trait.Nocturnal));
+            if(g.Has(Trait.Sleek)) Belly=Mix(Belly,Hex(0xc6d4df),g.Level(Trait.Sleek));
+            if(g.Has(Trait.Hide)) Belly=Mix(Belly,coat,.86f*g.Level(Trait.Hide));
+            if(g.Has(Trait.Scales)) Belly=Mix(Belly,Hex(Element==1?0xd79752:0xd5bd7c),.8f);
+            if(g.Has(Trait.Feathers) && Element==1) Belly=Hex(0xffbe46);
+            if(g[Branch.BluntMuzzle]>0)Belly=Mix(Belly,Hex(0x806149),.88f);
+            if(g[Branch.FelineMuzzle]>0)Belly=Mix(Belly,Hex(0xe9c492),.143f*g[Branch.FelineMuzzle]);
+            if(g[Branch.RidgeArmor]>0)Belly=Hex(0xd2c49e);
+            if(g[Branch.KitePlates]>0)Belly=Hex(0xe3c689);
+            if(g[Branch.SailWings]>0)Belly=Mix(Belly,Hex(0xeeb87e),g[Branch.SailWings]*.19f);
+            Belly=Mix(Belly,Hex(0xffdc96),.613f*amber);
+            Belly=Mix(Belly,Hex(0x403239),melanin);
+            Ink = outline;
+            Accent = pigment;
+            Glow = light;
+            Iris = Mix(iris,Color.HSVToRGB(.23f+.24f*g.Level(Trait.Nocturnal),.81f,1),g.Level(Trait.Poison));
+        }
+    }
+
+    public sealed partial class Creature : IDisposable
+    {
+        readonly Genome genes;
+        public readonly Palette Colors;
+        Sculpt mesh = new();
+        readonly List<Transform> bones = new();
+        readonly List<Vector3> pivots = new();
+        readonly Transform root;
+        readonly Material material;
+        readonly Mesh model;
+        readonly SkinnedMeshRenderer renderer;
+        public readonly Bounds Bounds;
+        readonly Vector3[] silhouette;
+
+        // A sparse set of points across every loft is sufficient for framing.
+        // Testing the projected silhouette avoids empty space between wing tips
+        // and tail tips inflating an axis-aligned bounding box at oblique angles.
+        public Bounds ViewBounds(Quaternion look)
+        {
+            var basis=Quaternion.Inverse(look);
+            Vector3 min=Vector3.positiveInfinity,max=Vector3.negativeInfinity;
+            foreach(var point in silhouette)
+            {
+                var p=basis*(point-Bounds.center);
+                min=Vector3.Min(min,p);
+                max=Vector3.Max(max,p);
+            }
+            var bounds=new Bounds();
+            bounds.SetMinMax(min,max);
+            return MotionView(basis,bounds);
+        }
+        readonly int body, head, hip;
+        readonly int[] eyes = new int[2], ears = new int[2], wings = new int[2];
+        readonly int[] legs = new int[10], feet = new int[10];
+        int jaw;
+        readonly int[] tail = new int[6], trunk = new int[4];
+
+        readonly float width, height, nose, stretch, lift, floor, rear, rump;
+        public float Midpoint => (rear-nose)*.5f;
+        public float Diameter => width * 2;
+        public float Length => rear+nose;
+        public float Height => floor+height*2;
+        public Transform Root => root;
+        public Mesh Model => model;
+        public Genome Genes => genes;
+
+        public Creature(Transform parent, Genome genome, Shader shader, Creature previous = null)
+        {
+            genes = genome;
+            if(genes.CanFly && genes.Equipped(Slot.Sides) is Trait wing)
+            {
+                // The arm reaches adult proportions at rank three.
+                // The last two ranks enlarge and ornament the open fan.
+                wingMaturity=Clamp01(.4f*genes[wing]-.2f);
+                wingDisplay=Clamp01(.5f*(genes[wing]-3));
+                previousDisplay=previous!=null && previous.Has(wing)?previous.wingDisplay:wingDisplay;
+            }
+            Colors = new Palette(genes);
+            root = new GameObject("Living form").transform;
+            root.SetParent(parent,false);
+            float mass = LateGrowth(L(Trait.Bulk));
+            LegRank=SlotRank(Slot.Legs);
+            FootRank=SlotRank(Slot.Feet);
+            if (LegRank==0) LegRank=FootRank;
+            if (FootRank==0) FootRank=LegRank;
+            HasLegs=LegRank>0;
+            width = .929f + .307f*mass;
+            height = .805f + .163f*mass;
+            nose = 1.04f + .136f*mass;
+            stretch = 1.62f*LateGrowth(L(Trait.Length)) + 2.65f*L(Trait.Sinuous)+.79f*L(Trait.Streamlined)+.45f*L(Trait.Lithe)+1.82f*L(Trait.Mantled);
+            stretch+=.773f*L(Trait.Segmented);
+            stretch+=.68f*L(Branch.CatStride);
+            stretch+=1.07f*L(Branch.RunnerFrame)+.88f*L(Branch.HumpedBack);
+            skullType=genes.Equipped(Slot.Head);
+            neckType=genes.Equipped(Slot.Neck);
+            if(HasLegs) stretch+=neckType.HasValue?.54f:skullType.HasValue?.30f:0;
+            stretch=WingAndTailRoom(stretch);
+            floor = HasLegs ? StanceHeight() : .001f;
+            lift = height+floor;
+            rump = .27f + stretch;
+            rear = rump + .94f + .18f*mass;
+            body = Joint("Spine",new Vector3(0,lift,Midpoint));
+            hip = Joint("Pelvis",new Vector3(0,lift,rump),body);
+            PlanCervicals();
+            cervical=neckType.HasValue?Joint("Neck",new Vector3(0,lift,-.048f),body):body;
+            head = Joint("Head",new Vector3(0,lift,hasProfile?-.298f:-.19f),cervical);
+
+            // Put the hinge near the back of an extended mandible. The jaw
+            // can then lower the muzzle while the cheek and orbit stay put.
+            var hinge=longJaw || VentralBite ?
+                new Vector3(0,AxisY(-.535f*nose)-.144f*height,-.535f*nose) : Cheek(0,-.165f);
+            jaw=Joint("Jaw",hinge,head);
+            PlanBodyAspect();
+            Torso();
+            faceFirst=mesh.Count;
+            Face();
+            Crown();
+            Muzzle();
+            SkullDetails();
+            faceEnd=mesh.Count;
+            Mantle();
+            bool flight=Has(Trait.Wings)||Has(Trait.BatWings);
+            // Seat the wing hinge on the fitted segments. Warping a resting
+            // hindwing through each constriction would crumple its trailing edge.
+            bool fitLobes=Has(Trait.MothWings) && (Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
+                || Has(Branch.MosaicWings) || Has(Branch.FrostWings));
+            if(!flight && !fitLobes) Flanks();
+
+            bool reshape=Shaped;
+            if (reshape) FitSkeleton();
+            // Limbs are built against the fitted body. Warping a finished leg
+            // with the torso would also bend the ankle and distort the sole.
+            int fittedCount=mesh.Count;
+            if(Has(Trait.VeilFins)) VeilFins();
+            if(Has(Trait.Quills)) PufferQuills();
+            if(genes.AspectCount>0)AspectMantles();
+            if(flight) FlightRig();
+            if(fitLobes) Flanks(true);
+            int coatStart=mesh.Count;
+            if(hasProfile && (Has(Trait.Fur)||Has(Trait.Feathers)) && !Has(Trait.Mane)) NeckCoat();
+            int coatEnd=mesh.Count;
+            if (HasLegs) LimbPairs();
+            else MeasureBelly();
+            if(Has(Trait.FlowMane)) FlowingMane();
+            if(genes.AspectCount>0)
+            {
+                MapAspects(fittedCount,coatStart,coatEnd);
+            }
+            var bind = new Matrix4x4[bones.Count];
+            for (int i = 0; i < bones.Count; i++) bind[i] = Matrix4x4.Translate(-pivots[i]);
+            model = mesh.MakeMesh("Wildform • skinned anatomy",bind,reshape ? WarpSkin : null,
+                fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile);
+            // The reticulated pigment needs physical distances along the raised
+            // neck and legs. Store its rest position independently of skinning.
+            if(Has(Branch.Patchwork))model.SetUVs(3,model.vertices);
+            if(genes.AspectCount>0)
+            {
+                BindAspects(previous);
+                BindAspectDetails();
+            }
+            if(Has(Trait.Wings))PrepareFeatherFold();
+            if (previous!=null) PrepareGrowth(previous);
+            if(featherDelta!=null)
+            {
+                featherFold=model.blendShapeCount;
+                model.AddBlendShapeFrame("Folded feathers",100,featherDelta,featherNormals,null);
+                featherNormals=null;
+            }
+            int interval=Max(1,mesh.Count/2317);
+            silhouette=new Vector3[(mesh.Count-1)/interval+1];
+            for(int i=0;i<silhouette.Length;i++)silhouette[i]=mesh.Position(i*interval);
+            sections=null;
+            Bounds = model.bounds;
+            renderer = root.gameObject.AddComponent<SkinnedMeshRenderer>();
+            renderer.sharedMesh = model;
+            renderer.bones = bones.ToArray();
+            renderer.rootBone = root;
+            // The bind pose has raised wings. A full downstroke reaches both
+            // farther out and lower, even when a small animal carries large wings.
+            var padding=genes.CanFly?new Vector3(6,10,6):Vector3.one*3.4f;
+            renderer.localBounds = new Bounds(Bounds.center, Bounds.size + padding);
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.quality = SkinQuality.Bone2;
+            material = new Material(shader) { name = "Glazed skin" };
+            material.SetVector("_Form",new Vector4(width,height,lift,rump));
+            material.SetVector("_Structure",new Vector4(L(Trait.Chromatophores),L(Trait.RaptorFeet),headRank,L(Trait.EquineHead)));
+            material.SetVector("_Hide",new Vector4(L(Trait.Fur),L(Trait.Scales),L(Trait.Stripes),L(Trait.Spots)));
+            material.SetVector("_Magic",new Vector4(Colors.Element,Colors.Intensity,rear,nose));
+            material.SetVector("_Traits",new Vector4(L(Trait.Insulation),L(Trait.Poison),L(Trait.Nocturnal),L(Trait.Heatproof)));
+            material.SetVector("_Ecology",new Vector4(L(Trait.Regrowth),L(Trait.Amphibious),L(Trait.Paws),L(Trait.Bulk)));
+            material.SetVector("_Accent",Colors.Accent);
+            material.SetVector("_Ink",Colors.Ink);
+            material.SetVector("_Glow",Colors.Glow);
+            material.SetVector("_Belly",Colors.Belly);
+            material.SetVector("_BasePigment",Colors.Base);
+            var vision=genes.Equipped(Slot.Eyes);
+            material.SetVector("_Vision",new Vector4(vision.HasValue?Catalogue.RowOf(vision.Value)+1:0,SlotRank(Slot.Eyes),0,L(Trait.Streamlined)));
+            material.SetFloat("_Feline",felineRank);
+            material.SetVector("_Coat",new Vector4(L(Trait.Feathers),L(Trait.Pebbled),L(Trait.Sleek),L(Trait.Hide)));
+            material.SetVector("_Evolution",new Vector4(L(Branch.PlateScales),L(Branch.MirrorScales),L(Branch.Magma),L(Branch.Embers)));
+            material.SetVector("_Climates",new Vector4(L(Branch.Aurora),L(Branch.Rime),L(Branch.WarningRings),L(Branch.ToxicStripes)));
+            material.SetVector("_Enchantment",new Vector4(L(Trait.Runic),L(Trait.CrystalSkin),L(Trait.Dusting),0));
+            material.SetVector("_Wild",new Vector4(L(Branch.Patchwork),L(Branch.JewelPlumes),L(Branch.BluntMuzzle),L(Branch.RidgeArmor)));
+            material.SetVector("_Dusk",new Vector4(L(Branch.StarField),L(Branch.LuminousLines),0,0));
+            material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));
+            material.SetVector("_Reef",new Vector4(L(Trait.DiscBody),L(Trait.PuffBody),L(Trait.ReefHead),0));
+            // Mesh streams that do not exist are undefined on some graphics
+            // backends. Only read channels supplied by this particular mesh.
+            if(genes.AspectCount>0)
+            {
+                aspectChannels=model.HasVertexAttribute(VertexAttribute.TexCoord5)?2:1;
+                material.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
+            }
+            if(model.subMeshCount>1)
+            {
+                veil=new Material(material){name="Luminous film",renderQueue=(int)RenderQueue.Transparent};
+                veil.SetFloat("_WriteDepth",0);
+                // Premultiplied glass and additive flame light share the
+                // transparent pass without dimming the scene behind a flame.
+                veil.SetFloat("_Source",(float)BlendMode.One);
+                veil.SetFloat("_Destination",(float)BlendMode.OneMinusSrcAlpha);
+                veil.SetShaderPassEnabled("ShadowCaster",false);
+                renderer.sharedMaterials=new[]{material,veil};
+            }
+            else renderer.sharedMaterial = material;
+            FitMotion(interval);
+            featherDelta=null;
+            mesh=null;
+        }
+
+        public void Dispose()
+        {
+            if (root)
+            {
+                root.gameObject.SetActive(false);
+                Release(root.gameObject);
+            }
+            Release(model);
+            Release(material);
+            if(veil!=null)Release(veil);
+        }
+
+        static void Release(UnityEngine.Object asset)
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying) { UnityEngine.Object.DestroyImmediate(asset); return; }
+#endif
+            UnityEngine.Object.Destroy(asset);
+        }
+
+        int Joint(string name, Vector3 position, int parent = -1)
+        {
+            int index = bones.Count;
+            var node = new GameObject(name).transform;
+            node.SetParent(parent < 0 ? root : bones[parent],false);
+            node.localPosition = position - (parent < 0 ? Vector3.zero : pivots[parent]);
+            bones.Add(node);
+            pivots.Add(position);
+            return index;
+        }
+
+        static Skin Chain(int[] chain, float t)
+        {
+            float at = Clamp01(t)*(chain.Length-1);
+            int i = Min(chain.Length-2,FloorToInt(at));
+            return new Skin(chain[i],chain[i+1],at-i);
+        }
+
+        float L(Trait t) => genes.Level(t);
+        bool Has(Trait t) => genes.Has(t);
+
+        // All sockets sample this same surface. A long body inserts a saddle between
+        // the skull and pelvis instead of stretching the face or elongating paws.
+        float CrossSection(float z)
+        {
+            float end = z < 0 ? z/nose : Max(0,(z-rump)/(rear-rump));
+            return Sqrt(Max(.0000001f,1-end*end));
+        }
+        float Neck(float z) => Ease(-.27f,rump*.56f+.38f,z);
+        float Waist(float z) => Neck(z)*(1-Ease(.5f*rump,rump+.23f,z));
+        float RadX(float z) => width * CrossSection(z) * (1-.055f*Neck(z)-.14f*Waist(z)*L(Trait.Length));
+        float RadY(float z) => height * CrossSection(z) * (1-.11f*Neck(z)-.11f*Waist(z)*L(Trait.Length));
+        float AxisY(float z) => lift + .045f*(1-Neck(z)) - .025f*Neck(z);
+        Vector3 Surface(float z, float angle)
+        {
+            float y = Sin(angle);
+            float h = RadY(z);
+            // Full, soft lower cheeks that flatten gently into the ground.
+            float widen = 1 - .077f*y;
+            float vertical = AxisY(z)+h*y;
+            if (y < 0)
+            {
+                vertical += y*(AxisY(z)-floor-h)*CrossSection(z)*CrossSection(z);
+                float k = vertical-floor;
+                vertical = floor+k*(.4f+.6f*Ease(0,.20f,k));
+                // A suspended fish has no flattened contact patch. Keep
+                // the curvature around the jaw, belly and caudal stalk.
+                float round=Max(L(Trait.DiscBody),L(Trait.PuffBody));
+                vertical=Lerp(vertical,AxisY(z)+h*y,round);
+            }
+            float x=RadX(z)*Cos(angle)*widen;
+            if(HasLegs && (Has(Trait.Striders) || Has(Trait.Haunches) || Has(Trait.Pillars)))
+            {
+                // The upper edge of each limb disappears under a sheet of
+                // muscle continuing across the shoulder blade or iliac crest.
+                float side=Cos(angle);
+                float shoulder=(z-.255f-.257f*y)/.266f;
+                float haunch=(z-rump+.131f-.178f*y)/.362f;
+                float scapula=.105f*Exp(-shoulder*shoulder)-.057f*Exp(-Pow((shoulder-1.13f)*1.747f,2));
+                float gluteal=.114f*Exp(-haunch*haunch)-.043f*Exp(-Pow((haunch+1.051f)*2,2));
+                float muscle=(scapula+gluteal)*side*side*Ease(-.031f,.261f,z);
+                x*=1+muscle*(1-.54f*L(Trait.Pillars));
+                vertical+=height*muscle*y*.424f;
+            }
+            if(bodyElement!=Aspect.None)SculptBody(z,angle,ref x,ref vertical);
+            return new Vector3(x,vertical,z);
+        }
+
+        Color CoatAt(float z,float a)
+        {
+            // Reserve exposed underfur at the muzzle, throat and inside the legs.
+            if(felineRank>0 && z<.31f)return FelineCoat(z,a);
+            if(Has(Trait.RaptorFeet))
+                return Mix(Colors.Belly,Colors.Base,Ease(.092f,.574f,z-.061f*Sin(a)));
+            if(Has(Trait.EquineHead))
+            {
+                float noseShade=Ease(.805f,1.019f,-z/nose);
+                return Mix(Colors.Base,Mix(Colors.Ink,Hex(0xb7897d),.54f),noseShade*.72f);
+            }
+            if(Has(Trait.Trunk))
+                return Mix(Colors.Base,Colors.Ink,.172f*Ease(.579f,.947f,-z/nose)*Ease(.51f,-.514f,Sin(a)));
+            if(Has(Trait.Snout))
+            {
+                float bib=Ease(-.034f,-.464f,Sin(a)+.092f*Cos(7*z))*(1-Ease(.117f,.78f,z));
+                return Mix(Colors.Base,Colors.Belly,bib);
+            }
+            return Colors.Base;
+        }
+
+        Skin SkinAt(float z,float a,Skin skin)
+        {
+            if(!hasProfile || z>-.49f*nose || Sin(a)>-.03f) return skin;
+            if(VentralBite)
+            {
+                // Recover the coordinate along the curved lips. The upper jaw
+                // is fixed, with the skin stretching down to the lower teeth.
+                float u=Atan2(Cos(a),-Sin(a))/BiteArc;
+                if(Abs(u)>=1)return skin;
+                float t=Clamp01((z/nose-BiteTop(u))/Max(.001f,BiteGape(u)));
+                return new Skin(head,jaw,LowerJaw(u)*t*Ease(.49f,.684f,-z/nose));
+            }
+            if(!(Has(Trait.Snout)||Has(Trait.Fangs)||Has(Trait.EquineHead)||Has(Trait.Maw))) return skin;
+            float lower=Ease(.52f,.88f,-z/nose)*Ease(-.03f,-.41f,Sin(a));
+            return new Skin(head,jaw,lower);
+        }
+
+        Skin Backbone(float z)
+        {
+            if(hasProfile && z<NeckBase)
+            {
+                if(cervical==body) return new Skin(head,body,Ease(Occiput,NeckBase,z));
+                return z<-.083f ? new Skin(head,cervical,Ease(Occiput,-.083f,z))
+                                 : new Skin(cervical,body,Ease(-.083f,NeckBase,z));
+            }
+            if (z<.04f) return new Skin(head,body,Ease(-.43f,.04f,z));
+            if(!HasLegs && Has(Trait.Mantled))
+                return new Skin(body,hip,Ease(hasProfile?NeckBase:.04f,Min(1.28f,rump+.33f),z));
+            return new Skin(body,hip,Ease(hasProfile?NeckBase:.04f,rump+.33f,z));
+        }
+
+        const int BodySides=96;
+        int browRing;
+        float[] trunkStations;
+
+        void Torso()
+        {
+            const int sides=BodySides;
+            bool proboscis=Has(Trait.Trunk);
+            browRing=mesh.Count;
+            int extraThroat=Has(Branch.TowerNeck)?90:0;
+            int extraFace=Has(Branch.LongJaws)?45:0;
+            int rings = 86 + RoundToInt(stretch*22)+(hasProfile?56+extraThroat+extraFace:0);
+            bool withTail=HasSlot(Slot.Tail);
+            float join=withTail?TailJoin():rear;
+            trunkStations=new float[rings+1];
+            for (int i = 0; i <= rings; i++)
+            {
+                float t = .5f-.5f*Cos(PI*i/rings);
+                float z = Lerp(-nose,withTail ? join : rear,t);
+                if(hasProfile)
+                {
+                    // Keep reinforcement rings around the throat even with a long torso.
+                    int fore=48+extraFace, throat=42+extraThroat;
+                    if(i<fore) z=Lerp(-nose,Occiput,1-Cos(PI*.5f*i/fore));
+                    else if(i<fore+throat) z=Lerp(Occiput,NeckBase,(i-fore)/(float)throat);
+                    else z=Lerp(NeckBase,join,Sin(PI*.5f*(i-fore-throat)/(rings-fore-throat)));
+                }
+                // Comparable across different lengths and throat resolutions.
+                trunkStations[i]=z<0?z/nose:z/join;
+                int start = mesh.Count;
+                var skin = Backbone(z);
+                for (int j = 0; j < sides; j++)
+                {
+                    float a = 2*PI*j/sides;
+                    float station=z;
+                    if(proboscis && z<Occiput)
+                        station+= (nose+TrunkSeam(a))*(1-Ease(-nose,Occiput,z));
+                    mesh.Point(Surface(station,a),BodyCoat(station,a,CoatAt(station,a)),SkinAt(station,a,skin),Finish.Coat,Cos(a),Sin(a));
+                }
+                if (i > 0) mesh.Band(start-sides,sides);
+                if ((i == 0 && !proboscis) || (i == rings && !withTail))
+                    mesh.Pole(start,sides,i == 0 ? Vector3.back : Vector3.forward);
+            }
+            trunkRings=rings+1;
+            if (withTail) TailLoft(join,sides);
+        }
+
+        // Solve front-facing features against the cheeks, including bulk and squash.
+        Vector3 Front(float x, float y, float offset = 0)
+        {
+            float lo = -nose, hi = -.001f;
+            float target = AxisY(-nose)+y;
+            for (int i = 0; i < 16; i++)
+            {
+                float z = (lo+hi)*.5f;
+                float sine = (target-AxisY(z))/(RadY(z) + (y < 0 ? (AxisY(z)-floor-RadY(z))*Pow(CrossSection(z),2) : 0));
+                float cosine = x/(RadX(z)*(1-.077f*sine));
+                if (sine*sine+cosine*cosine > 1) lo = z;
+                else hi = z;
+            }
+            return new Vector3(x,target,hi-offset);
+        }
+    }
+}

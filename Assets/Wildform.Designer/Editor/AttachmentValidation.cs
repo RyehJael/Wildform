@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Wildform.EditorTools
+{
+    // Look for crossed surfaces between independently equipped parts. Roots
+    // are supposed to overlap their supporting tissue, and repeated leaves,
+    // feathers and locks of the same part intentionally overlap one another.
+    public static class AttachmentValidation
+    {
+        // Ears and crowns grow through the hair. A long ruff can also
+        // brush the shoulders and mantle. Keep testing the face and feet.
+        static bool PartsHair(Trait hair,Trait part) =>
+            (hair is Trait.Mane or Trait.FlowMane) && (part==Trait.MantleFins ||
+                Catalogue.Get(part).Slot is Slot.Ears or Slot.Crown or Slot.Legs);
+
+        sealed class Region
+        {
+            public Trait part;
+            public int first,end;
+            public Bounds bounds;
+            public readonly List<int> faces=new();
+
+            public void Measure(List<Vector3> vertices)
+            {
+                bounds=new Bounds(vertices[first],Vector3.zero);
+                for(int j=first+1;j<end;j++)bounds.Encapsulate(vertices[j]);
+            }
+        }
+
+        readonly struct Triangle
+        {
+            readonly Vector3 a,b,c;
+            public readonly Bounds bounds;
+            public Triangle(Vector3 p,Vector3 q,Vector3 r)
+            {
+                a=p; b=q; c=r;
+                var box=new Bounds(a,Vector3.zero);
+                box.Encapsulate(b);
+                box.Encapsulate(c);
+                bounds=box;
+            }
+
+            // Open segment against a triangle. Tangency and shared end points
+            // do not imply a penetrating surface.
+            bool Cut(Vector3 p,Vector3 q)
+            {
+                var d=q-p;
+                var e=b-a;
+                var f=c-a;
+                var h=Vector3.Cross(d,f);
+                float det=Vector3.Dot(e,h);
+                if(Mathf.Abs(det)<1e-10f)return false;
+                float inv=1/det;
+                var s=p-a;
+                float u=Vector3.Dot(s,h)*inv;
+                if(u<0 || u>1)return false;
+                var k=Vector3.Cross(s,e);
+                float v=Vector3.Dot(d,k)*inv;
+                if(v<0 || u+v>1)return false;
+                float t=Vector3.Dot(f,k)*inv;
+                return t>0 && t<1;
+            }
+            public bool Crosses(Triangle t) => bounds.Intersects(t.bounds) &&
+                (Cut(t.a,t.b)||Cut(t.b,t.c)||Cut(t.c,t.a)||
+                 t.Cut(a,b)||t.Cut(b,c)||t.Cut(c,a));
+        }
+
+        [MenuItem("Wildform/Check attachment clearance",true)]
+        static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode;
+
+        // The release build checks the named recipes. The menu command adds
+        // dense deterministic mixtures with maximum and varied ranks.
+        public static void CheckForms() => Run(0);
+
+        [MenuItem("Wildform/Check attachment clearance")]
+        public static void CheckMixtures() => Run(72);
+
+        static void Run(int extras)
+        {
+            const int poses=11;
+            var scene=EditorSceneManager.NewPreviewScene();
+            var parent=new GameObject("Attachment test");
+            SceneManager.MoveGameObjectToScene(parent,scene);
+            var shader=Resources.Load<Shader>("Wildform/Porcelain");
+            var baked=new Mesh { indexFormat=UnityEngine.Rendering.IndexFormat.UInt32 };
+            var points=new List<Vector3>();
+            var indices=new List<int>();
+            var candidates=new List<Triangle>();
+            int pairs=0,detailed=0;
+
+            Triangle Face(int i) => new(points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
+            bool Crosses(Region a,Region b)
+            {
+                candidates.Clear();
+                foreach(int index in a.faces)
+                {
+                    var tri=Face(index);
+                    if(tri.bounds.Intersects(b.bounds))candidates.Add(tri);
+                }
+                if(candidates.Count==0)return false;
+                foreach(int index in b.faces)
+                {
+                    var tri=Face(index);
+                    if(!tri.bounds.Intersects(a.bounds))continue;
+                    foreach(var other in candidates)
+                        if(other.Crosses(tri))return true;
+                }
+                return false;
+            }
+
+            void Check(Genome genome,string label)
+            {
+                using var creature=new Creature(parent.transform,genome,shader);
+                var renderer=creature.Root.GetComponent<SkinnedMeshRenderer>();
+                creature.Model.GetTriangles(indices,0);
+                var regions=new List<Region>();
+                // The loft generator emits each part in a contiguous block.
+                // Connectors with a root on the torso belong to the torso.
+                var owners=new Region[creature.Model.vertexCount];
+                foreach(var (part,first,end) in creature.AttachmentRanges())
+                {
+                    if(first>=end)throw new InvalidOperationException($"{label} has an empty {part}.");
+                    var region=new Region {part=part,first=first,end=end};
+                    regions.Add(region);
+                    for(int i=first;i<end;i++)owners[i]=region;
+                }
+                for(int i=0;i<indices.Count;i+=3)owners[indices[i]]?.faces.Add(i);
+                for(int frame=0;frame<poses;frame++)
+                {
+                    if(frame<7)
+                    {
+                        Trait? cue=frame<4?null:frame<6?Trait.Wings:Trait.Trunk;
+                        creature.Animate(.15f,frame>=2,cue,.46f,1);
+                    }
+                    else
+                    {
+                        // Allow a complete launch before testing flight. Vary
+                        // the intervals so the checks cover different phases.
+                        int ticks=frame switch {7=>71,8=>9,9=>14,_=>11};
+                        for(int j=0;j<ticks;j++)creature.Animate(1/60f,MotionSpeed.Fast,null,1,1);
+                    }
+                    renderer.BakeMesh(baked);
+                    baked.GetVertices(points);
+                    foreach(var region in regions)region.Measure(points);
+                    for(int i=0;i<regions.Count;i++)
+                    for(int j=i+1;j<regions.Count;j++)
+                    {
+                        var a=regions[i];
+                        var b=regions[j];
+                        if(a.part==b.part)continue;
+                        if(PartsHair(a.part,b.part) || PartsHair(b.part,a.part))continue;
+                        pairs++;
+                        if(!a.bounds.Intersects(b.bounds))continue;
+                        detailed++;
+                        if(Crosses(a,b))
+                            throw new InvalidOperationException($"{label}, pose {frame}, {a.part} intersects {b.part}. Ranks {genome.Encode()}");
+                    }
+                }
+            }
+
+            try
+            {
+                foreach(var form in Form.All)Check(form.Genome,form.Name);
+                for(int i=0;i<extras;i++)
+                {
+                    var random=new System.Random((i+Form.All.Length)*971);
+                    var g=new Genome();
+                    for(int page=0;page<=Catalogue.PageOf(Trait.Fur);page++)
+                    {
+                        var group=Catalogue.Groups[page];
+                        g=g.With(group[random.Next(group.Length)],i<33?Catalogue.MaxRank:random.Next(1,Catalogue.MaxRank+1));
+                    }
+                    Check(g,"Mixed design "+(i+1));
+                }
+                Debug.Log($"Wildform attachment check passed. {Form.All.Length+extras} designs, {poses} poses each, {pairs} pairs, {detailed} triangle tests.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+    }
+}

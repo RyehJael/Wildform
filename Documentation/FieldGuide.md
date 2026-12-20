@@ -1,0 +1,451 @@
+# Wildform field guide
+
+Press **F** to choose a form. To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. Each diamond counts as one rank. An arrow means the upgrade on the left must reach five before you can choose the path on the right. Other traits can be added in any order.
+
+Press **I** to see the same recipes in the designer. Browse with **A / D**. Choose **Find next part** or click a row to jump to the corresponding upgrade. The green diamond marks the target rank. Tap **I** again after each edit to see what still differs.
+
+The Forms panel checks your current traits against each recipe. A check mark appears on the matching portrait, even if you built the creature from scratch.
+
+Use **1** for idle, **2** for slow and **3** for fast. Press **Space** or controller **X** to cycle. Each recipe uses the same [movement system](Motion.md) as a custom design.
+
+## Kitsune
+
+The first rank of **Spirit tails** grows a central brush. Each higher rank adds a pair. Turn to the front to see the nine branches. Tapered muzzle extends the face and the fur grows down the cheeks onto the throat.
+
+Choose **Walk**, then **Run**. Watch from the side for the two airborne moments, first extended and then gathered.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **2**, Lithe frame **5** |
+| Head | Wedge head **4** |
+| Neck | Tapered neck **4** |
+| Eyes | Slit pupils **2** |
+| Ears | Pointed ears **5** |
+| Mouth | Tapered muzzle **5** |
+| Legs | Slender legs **4** |
+| Feet | Paws **2** |
+| Tails | Spirit tails **5** |
+| Skin | Fur **3** |
+| Markings | Face mask **4** |
+| Traits | Cold resistance **2** |
+
+## Dragon
+
+Membrane wings pivot above the forelegs. Follow the long fingers from the wrist to the scalloped edge. Switch from **Walk** to **Fly** to see the elbow lead the wrist through the power stroke.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **4**, Lithe frame **2** |
+| Head | Ridged head **5** |
+| Neck | Arched neck **5** |
+| Eyes | Slit pupils **5** |
+| Mouth | Fangs **5** → Armored jaw **5** |
+| Crown | Swept horns **5** |
+| Legs | Spring legs **4** |
+| Feet | Raking claws **5** |
+| Tails | Spade tail **5** |
+| Sides | Membrane wings **5** |
+| Back | Spines **4** |
+| Skin | Scales **4** |
+| Affinity | Fire **4** |
+
+## Elephant
+
+The tusks and trunk occupy different slots. You can shorten the trunk without changing the tusks. Compare **Walk** and **Run**. The footfalls get closer together, and at least one pad supports the elephant throughout.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Stout build **5** |
+| Head | Domed head **4** |
+| Neck | Thick neck **4** |
+| Eyes | Beady eyes **3** |
+| Ears | Fan ears **5** |
+| Mouth | Trunk **5** |
+| Crown | Tusks **4** |
+| Legs | Pillar legs **5** |
+| Feet | Broad pads **5** |
+| Tails | Tapered tail **3** |
+| Skin | Thick hide **5** |
+
+## Phoenix
+
+The tall neck carries a hooked beak and a swept crest. Lower the wing rank to see the upper arm and the overlapping flight feathers more closely.
+
+At **Walk**, follow the head as the talons step through. At **Fly**, watch the legs fold toward the tail. Return to **Idle** for the landing.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Raised chest **4** |
+| Head | Petite head **4** |
+| Neck | Tall neck **3** |
+| Eyes | Keen eyes **5** |
+| Mouth | Beak **5** → Hooked beak **5** |
+| Crown | Plume crest **5** |
+| Legs | Stilt legs **3** |
+| Feet | Talons **4** |
+| Tails | Train of plumes **5** → Flame train **5** |
+| Sides | Feather wings **5** |
+| Skin | Feathers **5** |
+| Affinity | Fire **5** |
+
+## Snake
+
+The belly supports the body. Look down from above and compare **Slither** and **Dash**. Follow one crossband as the bend travels past it. Adding feet changes the support and gait.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Sinuous body **5** |
+| Head | Diamond head **5** |
+| Neck | Slender neck **4** |
+| Eyes | Slit pupils **4** |
+| Mouth | Forked tongue **5** |
+| Tails | Tapered tail **4** |
+| Skin | Scales **3** |
+| Markings | Crossbands **3** |
+| Traits | Leaf camouflage **5** |
+
+## Shark
+
+The jaws curve under the snout. Orbit below the horizon to see the teeth and pelvic fins. Compare **Swim** and **Burst** from above. The strongest sweep is at the tail.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Streamlined **5** |
+| Head | Blunt head **4** |
+| Neck | Flush neck **4** |
+| Eyes | Beady eyes **4** |
+| Mouth | Sawtooth jaws **5** |
+| Tails | Crescent tail **5** |
+| Sides | Blade fins **5** |
+| Back | Dorsal fin **5** |
+| Skin | Sleek skin **5** |
+| Markings | Countershading **4** |
+
+## Squid
+
+Choose **Grasping arms** in **Mouth**. Ranks one through four each add two arms. The fifth adds the two longer feeding tentacles. The **Tentacles** upgrade in **Legs** adds walking limbs.
+
+Watch the fin edges during **Swim**. Switch to **Jet** for a mantle-first surge and a slower refill.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Mantle **5** |
+| Head | Petite head **3** |
+| Neck | Flush neck **3** |
+| Eyes | Keen eyes **4** |
+| Mouth | Grasping arms **5** |
+| Sides | Mantle fins **5** |
+| Skin | Color cells **5** |
+
+## Unicorn
+
+View **Flowing mane** from the side. At rank five, long locks sweep from the crest of the arched neck over the shoulder. Lower the mane to rank three and return it to five to compare the length. **Feathered fetlocks** drape hair over each hoof.
+
+Compare the four beats of **Walk** with **Gallop**. The hind legs drive off, the front hooves take the weight, then all four legs gather beneath the body.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **4**, Lithe frame **2** |
+| Head | Equine head **5** |
+| Neck | Arched neck **5** |
+| Eyes | Beady eyes **2** |
+| Ears | Pointed ears **2** |
+| Crown | Horn **5** → Spiral horn **5** |
+| Legs | Slender legs **5** |
+| Feet | Hooves **5** → Feathered fetlocks **5** |
+| Tails | Silken tail **5** |
+| Back | Flowing mane **5** |
+| Traits | Cold resistance **2** |
+
+## Griffin
+
+The **Talons & paws** upgrade combines grasping forefeet with padded hind feet. Change Feet to Paws for four padded feet, or change the tufted tail without affecting the wings.
+
+Try **Walk** and **Fly**. Remove the wings while fast movement is selected to see the spring legs take over with **Bound**. Undo to take off again.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Lithe frame **3** |
+| Head | Petite head **3** |
+| Neck | Tapered neck **5** |
+| Eyes | Keen eyes **4** |
+| Ears | Tufted ears **3** |
+| Mouth | Beak **5** → Hooked beak **5** |
+| Legs | Spring legs **4** |
+| Feet | Talons & paws **4** |
+| Tails | Tufted tail **5** |
+| Sides | Feather wings **5** |
+| Skin | Feathers **4** |
+
+## Stegosaurus
+
+Raised haunches set the hips above the shoulders. The two rows of kite plates alternate along the back. Switch Spear tail to Spiked tail to compare the four long defensive spikes with a short, heavily armed tip.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **5**, Stout build **4** |
+| Head | Petite head **4** |
+| Neck | Slender neck **5** |
+| Eyes | Beady eyes **1** |
+| Mouth | Beak **1** |
+| Legs | Pillar legs **5** → Raised haunches **5** |
+| Feet | Broad pads **4** |
+| Tails | Thick tail **5** → Spear tail **5** |
+| Back | Ridge plates **5** → Kite plates **5** |
+| Skin | Pebbled skin **4** |
+
+## Moose
+
+Compare the wide palms above the ears with the Spiked antlers path. Turn to the side for a view of the pendant throat bell, heavy muzzle, raised shoulders and short tail.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **3**, Stout build **2** |
+| Head | Equine head **4** |
+| Neck | Thick neck **5** |
+| Eyes | Beady eyes **2** |
+| Ears | Pointed ears **2** |
+| Mouth | Tapered muzzle **5** → Overhanging muzzle **5** |
+| Crown | Antlers **5** → Palmate antlers **5** |
+| Legs | Slender legs **5** → Long stride **2** |
+| Feet | Hooves **5** → Split hooves **3** |
+| Tails | Tufted tail **1** |
+| Skin | Fur **3** |
+
+## Hummingbird
+
+Press **3** to hover. The narrow wings reverse pitch during each stroke while the body stays steady. Orbit past the throat to see the ruby and emerald feathers change with the light.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Raised chest **5** |
+| Head | Petite head **3** |
+| Neck | Tapered neck **1** |
+| Eyes | Beady eyes **1** |
+| Mouth | Beak **5** → Probing beak **5** |
+| Feet | Talons **5** → Perching feet **5** |
+| Tails | Train of plumes **2** |
+| Sides | Feather wings **5** → Hover wings **5** |
+| Skin | Feathers **5** → Jewel plumage **5** |
+
+## Giraffe
+
+The tall neck carries a short crest and paired velvet horns. Try raising and lowering Long stride to adjust the shoulders independently of the neck. The coat follows the skin around the legs and throat.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **4**, Lithe frame **2** |
+| Head | Equine head **5** |
+| Neck | Tall neck **5** → Towering neck **5** |
+| Eyes | Beady eyes **1** |
+| Ears | Pointed ears **2** |
+| Crown | Horn **5** → Velvet horns **5** |
+| Legs | Slender legs **5** → Long stride **5** |
+| Feet | Hooves **5** → Split hooves **2** |
+| Tails | Tufted tail **5** |
+| Markings | Camouflage **5** → Reticulated coat **5** |
+
+## Crocodile
+
+The wide stance keeps the belly low. Try **Crawl** and **Rush** to see the feet alternate while the hips swing. Preview Long jaws to see the head tilt up as the mouth opens.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **5**, Stout build **1** |
+| Head | Blunt head **4** |
+| Neck | Flush neck **3** |
+| Eyes | Slit pupils **3** |
+| Mouth | Sawtooth jaws **5** → Long jaws **5** |
+| Legs | Spring legs **5** → Sprawling legs **5** |
+| Feet | Raking claws **3** |
+| Tails | Thick tail **5** → Paddle tail **5** |
+| Back | Ridge plates **5** → Ridge armor **5** |
+| Skin | Scales **4** |
+
+## Butterfly
+
+Step slowly to see the legs alternate in two sets of three. Press **3** for flight. Rotate above the wings to follow the dark veins between the amber panels.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **1**, Segmented body **5** |
+| Head | Petite head **4** |
+| Neck | Flush neck **3** |
+| Eyes | Faceted eyes **5** |
+| Mouth | Coiled tongue **4** |
+| Crown | Feelers **5** → Clubbed feelers **5** |
+| Legs | Thread legs **5** |
+| Sides | Veined wings **5** → Mosaic wings **5** |
+| Markings | Pearl dust **5** |
+| Traits | Melanism **5**, Amber pigment **5** |
+
+**Mosaic wings** supplies the wing shape and veins. Amber pigment warms the panels, Melanism darkens the rims and body, and Pearl dust adds the pale marginal spots. Try removing all three, then adding Moon and Nocturnal for a cool variation.
+
+## Mossbell
+
+A copper woodland creature with leaf-shaped ears and a flowering sprig. Select **Shell** and lower its **Bloom** rank to one to close the lotus. Choose **Moon** on Shell to grow a night lily.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **1** |
+| Head | Domed head **2** |
+| Neck | Thick neck **2** |
+| Eyes | Star eyes **2** |
+| Ears | Fan ears **5** with Bloom **5** |
+| Mouth | Button muzzle **4** |
+| Feet | Paws **3** |
+| Tails | Tapered tail **4** with Bloom **4** |
+| Back | Shell **5** with Bloom **5** |
+| Skin | Fur **2** |
+| Traits | Amber pigment **3** |
+
+## Pterodactyl
+
+The swept crest and toothless bill take inspiration from Pteranodon. Try **Fly**. Follow the three free claws at the wrist and the long outer finger that holds the wing open.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **2**, Lithe frame **4** |
+| Head | Petite head **3** |
+| Neck | Tapered neck **5** |
+| Eyes | Keen eyes **4** |
+| Mouth | Beak **5** → Spear beak **5** |
+| Crown | Blade crest **5** |
+| Legs | Stilt legs **3** |
+| Feet | Talons **3** |
+| Sides | Membrane wings **5** → Sail wings **5** |
+
+## Lion
+
+The Lion uses **Mane 4**. Turn to the front to see the round ears above the ruff and the pale whisker pads on either side of the nose. Turn to the side and press **2** for **Walk**, then **3** for **Bound**. Follow the shoulders over the forepaws and the dark tuft at the end of the tail.
+
+Raise **Back → Mane** to five for a fuller ruff around the cheeks and chest. Return it to four for an exact match. To try the feline features on another creature, unlock **Feline muzzle** on **Tapered muzzle** and **Big cat stride** on **Spring legs**. You can choose either path independently.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **5**, Stout build **1** |
+| Head | Blunt head **4** |
+| Neck | Thick neck **3** |
+| Eyes | Keen eyes **4** |
+| Ears | Round ears **3** |
+| Mouth | Tapered muzzle **5** → Feline muzzle **5** |
+| Legs | Spring legs **5** → Big cat stride **5** |
+| Feet | Paws **5** |
+| Tails | Tufted tail **5** |
+| Back | Mane **4** |
+| Skin | Fur **1** |
+
+The [male lion profile](https://commons.wikimedia.org/wiki/File:Panthera_leo_(male)_(181091659).jpg) guided the body proportions and the fall of the mane. The [male lion face](https://commons.wikimedia.org/wiki/File:Male_lion_face.jpg) guided the muzzle and the hair around the cheeks.
+
+## Angelfish
+
+Turn the creature from the side to the front to see how narrow **Disc body** becomes at five. **Veil fins** add the tall dorsal sail, the lower sail and the two ventral threads. Try **Moon** on the fins and **Sun** on the fan tail.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Disc body **5** |
+| Head | Reef head **5** |
+| Neck | Flush neck **5** |
+| Tails | Fan tail **4** |
+| Sides | Fan fins **1** |
+| Back | Veil fins **5** |
+| Skin | Scales **3** |
+| Markings | Crossbands **5** |
+
+## Pufferfish
+
+On the **Body** tab select **Puffer body** and preview **Inflate**. Lower the body rank to see the difference between the relaxed and fully rounded shapes. Apply **Frost** to **Puffer spines** for a row of ice crystals, or **Bloom** to **Reef head** to open a leafy fan on each gill.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Puffer body **5** |
+| Head | Reef head **4** |
+| Neck | Flush neck **5** |
+| Tails | Fan tail **3** |
+| Sides | Fan fins **2** |
+| Back | Puffer spines **4** |
+| Markings | Camouflage **4** |
+| Traits | Amber pigment **4** |
+
+## Specializations
+
+The 87 paths are available across 46 upgrades. Arrows in the recipes show which path to choose after the parent reaches rank five. Choose that upgrade’s gold sprout, press Enter or press A on the controller. Each path starts at rank one and can grow to rank five.
+
+| Parent at rank five | Choose one path |
+| --- | --- |
+| Lithe frame | Runner’s frame |
+| Raised chest | Humped back |
+| Streamlined | Ray body |
+| Domed head | Battering dome |
+| Diamond head | Viper head |
+| Wedge head | Jackal head |
+| Slender neck | Cobra hood |
+| Arched neck | Swan neck |
+| Thick neck | Bull neck |
+| Thick tail | Spiked tail · Elongated tail · Club tail · Spear tail · Paddle tail |
+| Antlers | Palmate antlers · Spiked antlers |
+| Beak | Hooked beak · Probing beak · Broad bill · Spear beak |
+| Horn | Spiral horn · Forked horn · Velvet horns |
+| Fangs | Saber fangs · Armored jaw |
+| Tusks | Curled tusks · Blade tusks |
+| Feelers | Fan feelers · Beacon feelers · Clubbed feelers |
+| Tapered tail | Stinger · Rattle |
+| Train of plumes | Eye fan · Flame train |
+| Paws | Snow paws · Gripping paws |
+| Hooves | Split hooves · Feathered fetlocks · Thunder hooves |
+| Tentacles | Sucker rows · Barbed arms |
+| Jointed legs | Armored legs · Blade legs |
+| Pointed ears | Leaf ears · Split ears |
+| Feather wings | Soaring wings · Sunburst wings · Hover wings |
+| Veined wings | Eyespot wings · Ribbon wings · Mosaic wings · Frost wings |
+| Shell | Thorn shell · Plated shell |
+| Spines | Crystal spines · Quill rows |
+| Fur | Shaggy coat · Quill coat |
+| Scales | Mirror scales · Plate scales |
+| Fire | Magma veins · Ember flecks |
+| Frost | Aurora · Rime |
+| Poisonous | Warning rings · Venom bands |
+| Nocturnal | Star field · Light organs |
+| Tall neck | Towering neck |
+| Tapered muzzle | Overhanging muzzle · Feline muzzle |
+| Sawtooth jaws | Long jaws |
+| Slender legs | Long stride |
+| Spring legs | Sprawling legs · Big cat stride |
+| Pillar legs | Raised haunches |
+| Talons | Perching feet · Sunfire talons |
+| Ridge plates | Kite plates · Ridge armor · Fungal plates |
+| Feathers | Jewel plumage |
+| Camouflage | Reticulated coat |
+| Blade crest | Storm crest |
+| Tufted tail | Flaming tail · Frost tail |
+| Membrane wings | Sail wings |
+
+You can choose a path on each eligible upgrade independently. For example, a heavy tail can grow a paired array of spikes while the same creature develops palmate antlers. If you switch to the elongated tail, the antlers stay intact.
+
+For a hooded snake, load **Snake**, raise **Slender neck** from four to five and choose **Cobra hood**. Try **Viper head** on its **Diamond head**. Turn to the front to see the hood spread and look down from above to compare the width of the cheeks. For a swimming ray, start from **Shark**, choose **Ray body** under **Streamlined** and swap the crescent tail for a tapered one.
+
+
+## Elemental combinations
+
+- Give a **Tufted tail** five ranks, then choose **Flaming tail** or **Frost tail**. The tip has its own color even if the body has a different affinity.
+- Try **Fungal plates** on **Ridge plates**. Combine them with **Geode hide** and **Runic bands** for a luminous stone creature.
+- Mix **Storm crest** on **Blade crest** with **Thunder hooves** on **Hooves**. For a fire theme, try **Sunfire talons** on **Talons** and add **Sun** to a crest.
+
+## Local aspects
+
+Select an equipped part and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
+
+| Element | Effect | Try it on |
+| --- | --- | --- |
+| Fire | Branching torch or a fan of candle flames | Spade tail and Spirit tails |
+| Frost | Ice grows from each plate and sheds mist below the blade | Thick tail with Paddle tail |
+| Bloom | Broad leaves or tall grass blades | Fan ears and Long ears |
+| Storm | Rolling thunderclouds and forked lightning | Flowing mane |
+| Moon | Translucent silver-edged film | Veined wings |
+| Sun | A wheel of fluted golden rays | Round ears |
+
+For a close look, load **Crocodile** and choose **Thick tail** in Aspects. Apply **Frost** once to see the tips of the existing plates freeze. At rank III the plates are jagged ice. Rank IV splits the blades, and rank V sends cold air drifting under the paddle. Orbit to the side and watch as the tail swings.
+
+Try **Bloom** on the Thick neck of **Moose** or the Pillar legs of **Elephant**. On the neck, leaves form a collar behind the jaw. On the legs, smaller scales open into a ring of leaves and blossoms above each foot.
+
+A single creature can wear all six on different parts. Removing the last rank of an aspect preserves the part. Removing the part also removes its aspect. Whole-body affinities, inherited colors and level-five paths are independent choices.

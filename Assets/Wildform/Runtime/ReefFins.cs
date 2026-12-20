@@ -1,0 +1,245 @@
+using System;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static Wildform.Tints;
+
+namespace Wildform
+{
+    public sealed partial class Creature
+    {
+        int[][] veilRays;
+        float veilLift;
+
+        // Each bony ray forks into two supports just under the scalloped rim.
+        // Both halves of the web and the raised ribs use the same weights.
+        void RayFin(Trait part,Func<float,float,Vector3> ray,Func<float,float,Skin> bind,float scale)
+        {
+            const int cells=10;
+            bool fan=part==Trait.FanTail;
+            var a=genes.AspectOf(part);
+            if(a!=Aspect.None)
+            {
+                AspectSail(part,ray,bind,cells,scale);
+                return;
+            }
+            var dark=Mix(Colors.Ink,Hex(0x15243c),.31f);
+            var rim=Mix(Colors.Glow,Colors.Belly,.52f);
+            var tint=Mix(Colors.Accent,Colors.Base,.26f);
+            Color Panel(float u,float t)
+            {
+                float flute=Abs(Sin(PI*cells*u));
+                float bar=fan?Abs(t-.692f+.033f*Cos(4*PI*u)):Abs(u-.28f+.13f*t);
+                float edge=fan?Abs(2*u-1):1-u;
+                var field=Mix(Colors.Base,tint,.22f+.47f*t+.24f*flute);
+                field=Mix(field,dark,.84f*Ease(.113f,.041f,bar)+Ease(.87f,.98f,edge));
+                field=Mix(field,Colors.Glow,.61f*Ease(.79f,.87f,t));
+                return Mix(field,rim,Ease(.927f,.989f,t));
+            }
+            Sheet(ray,Panel,bind,80,23,Finish.Membrane);
+            for(int j=0;j<=cells;j++)
+            {
+                float u=j/(float)cells;
+                bool leading=j==0 || fan && j==cells;
+                float width=(leading?.028f:.014f)*scale;
+                mesh.Tube(t=>ray(u,t),t=>Vector2.one*width*(1-.76f*t),
+                    t=>Mix(leading?dark:tint,rim,t*t),t=>bind(u,t),Finish.Enamel,23,8);
+                if(j==cells)continue;
+                float U(float f)=>u+.5f*f/cells;
+                float T(float f)=>.57f+.43f*f;
+                mesh.Tube(f=>ray(U(f),T(f)),f=>Vector2.one*scale*(.006f-.004f*f),
+                    f=>Mix(Colors.Glow,rim,f),f=>bind(U(f),T(f)),Finish.Enamel,9,6);
+            }
+        }
+
+        // The fin opens radially beyond the narrow tail stalk. The two long
+        // horns of a Moon fin frame the recessed center of its translucent web.
+        void CaudalFan(Vector3 seat,float rank)
+        {
+            const Trait part=Trait.FanTail;
+            int first=mesh.Count;
+            float span=.266f+.534f*rank;
+            float k=Power(part);
+            var a=genes.AspectOf(part);
+            Vector3 Ray(float u,float t)
+            {
+                float side=2*u-1;
+                float angle=side*(.523f+.566f*rank);
+                float lobe=a switch {
+                    Aspect.Fire=>.223f*Cos(6*PI*u)+.13f,
+                    Aspect.Frost=>.28f*Abs(side),
+                    Aspect.Bloom=>.21f*Sin(PI*u),
+                    Aspect.Storm=>.147f*Sin(13*PI*u),
+                    Aspect.Moon=>.64f*side*side-.21f,
+                    Aspect.Sun=>.27f*Pow(Cos(5*PI*u),2),
+                    _=>0
+                };
+                float rib=Sin(10*PI*u);
+                float r=span*t*(1+t*t*(.113f*side*side-.054f*Abs(rib)+k*lobe));
+                return seat+new Vector3(span*.034f*rib*t,
+                    side*.062f+Sin(angle)*r,Cos(angle)*r+.086f*side*side*t);
+            }
+            RayFin(part,Ray,(u,t)=>Chain(tail,.76f+.24f*Ease(0,.41f,t)),.48f+.52f*rank);
+            Bud(part,first,seat);
+        }
+
+        // Dorsal and anal fins rise from the *fitted* contour so that the
+        // moving trailing edges are free of the taper towards the tail.
+        void VeilFins()
+        {
+            const Trait part=Trait.VeilFins;
+            float rank=L(part), k=Power(part);
+            bool free=genes.Swims;
+            veilRays=new int[free?4:1][];
+            int start=mesh.Count;
+            for(int i=0;i<(free?2:1);i++)
+            {
+                int first=mesh.Count;
+                float sign=i==0?1:-1;
+                float lead=(i==0?.11f:.314f)+.18f*stretch;
+                float last=TailJoin()-(HasSlot(Slot.Tail)?.102f:.287f);
+                float depth=(.164f+.95f*rank)*(i==0?1:.822f);
+                float reach=(.216f+.786f*rank)*(free?1:.48f);
+                float Z(float u)=>Lerp(lead,last,u);
+                Vector3 Seat(float u)=>Reshape(Surface(Z(u),sign*.5f*PI));
+                var joints=veilRays[i]=new int[6];
+                for(int j=0;j<joints.Length;j++)
+                {
+                    float u=j/(joints.Length-1f);
+                    var anchor=Backbone(Z(u));
+                    joints[j]=Joint((i==0?"Dorsal ray ":"Anal ray ")+j,Seat(u),anchor.T>.5f?anchor.B:anchor.A);
+                }
+                Vector3 Ray(float u,float t)
+                {
+                    float scallop=Abs(Sin(10*PI*u));
+                    // The leading ray streams far aft. The shorter middle
+                    // rays leave a concave bay before the broad rear lobe.
+                    float h=depth*(.19f+.81f*Pow(1-u,2.16f))*(1-.071f*scallop*t*t);
+                    float streamer=.341f*Pow(1-u,4);
+                    float sweep=reach*(.584f+.416f*t)*(1+streamer-.423f*u-.198f*Sin(PI*u));
+                    float fold=.021f*Sin(10*PI*u)+.046f*Sin(6*t-3*u);
+                    return Seat(u)+new Vector3(fold*t,sign*(t*h-.041f),sweep*t);
+                }
+                RayFin(part,Ray,(u,t)=>Chain(joints,u),.59f+.41f*rank);
+                Bud(part,first,Seat(.412f));
+            }
+            if(!free)return;
+
+            // Two ribbon-like pelvic feelers trail independently of the anal
+            // fin. Measure their full drop when setting the waterline.
+            for(int i=0;i<2;i++)
+            {
+                int first=mesh.Count;
+                int s=2*i-1;
+                var socket=Reshape(Surface(.113f+.094f*stretch,-.5f*PI+s*.282f));
+                float drop=(.167f+rank*.918f)*(1+.216f*k);
+                Vector3 Silk(float t)=>socket+new Vector3(s*(.136f*Sin(PI*t)+.122f*t)*rank,
+                    .056f-drop*t*(1.332f-.332f*t),drop*t*(.077f+.568f*t*t+.12f*s));
+                var chain=veilRays[i+2]=new int[4];
+                for(int j=0;j<chain.Length;j++)
+                    chain[j]=Joint("Pelvic thread "+s+"."+j,Silk(j*.249f),j==0?body:chain[j-1]);
+                Skin Bind(float t)=>Chain(chain,t);
+                if(k>0)
+                    AspectQuill(part,Silk,Bind,Vector3.forward,.044f,.028f,s);
+                else
+                    mesh.Tube(Silk,t=>new Vector2(.024f,.048f)*(.6f+.4f*rank)*Pow(1-t,.629f),
+                        t=>Mix(Colors.Glow,Colors.Belly,Ease(.04f,.56f,t)),Bind,Finish.Enamel,36,10);
+                Bud(part,first,socket);
+            }
+            for(int j=start;j<mesh.Count;j++)veilLift=Max(veilLift,.081f-mesh.Position(j).y);
+        }
+
+        void DriftVeils(float spread)
+        {
+            for(int i=0;i<veilRays.Length;i++)
+            {
+                bool thread=i>=2;
+                var rays=veilRays[i];
+                for(int j=0;j<rays.Length;j++)
+                {
+                    float wave=Tau*motion.fin-j*.77f-i*.82f;
+                    float flutter=Sin(wave)*(2.57f+2.16f*walk);
+                    float trail=thread?-3.72f*walk:(i==0?1:-1)*(5.3f*walk-6.7f*spread);
+                    bones[rays[j]].localRotation=Quaternion.Euler(trail+.73f*Cos(wave),flutter*.61f,flutter);
+                }
+            }
+        }
+
+        // Stagger the spines like scales. Sample the actual fitted normals so
+        // even the short spines at the back of a round puffer radiate outwards.
+        void PufferQuills()
+        {
+            const Trait part=Trait.Quills;
+            float rank=L(part), k=Power(part);
+            var a=genes.AspectOf(part);
+            bool crowded=HasLegs || genes.CanFly;
+            // A swept crest reaches over the nape. Behind a broad wing
+            // hinge the rows close into a single midline ridge.
+            float firstRow=Has(Trait.CranialBlade)?Min(.547f,.38f*rear):.105f;
+            bool ridge=Has(Trait.BatWings) || Has(Trait.Wings);
+            float last=TailJoin()-(HasSlot(Slot.Tail)?.117f:.243f);
+            // An inflated flank carries the rows forward over the cheek and
+            // forehead. Leave the sockets of a fitted crown or ears free.
+            bool cap=Has(Trait.PuffBody) && !crowded && !HasSlot(Slot.Crown) && !HasSlot(Slot.Ears)
+                && !Has(Trait.ManyEyes) && (neckType==null || Has(Trait.FlushNeck));
+            int rows=5+RoundToInt(stretch*3);
+            for(int row=cap?-4:0;row<rows;row++)
+            {
+                float u=Max(0,row)/(rows-1f);
+                float z=row switch {
+                    -4=>-.696f*nose,-3=>-.443f*nose,-2=>-.179f,-1=>-.033f,
+                    _=>Lerp(firstRow,last,u)
+                };
+                int count=ridge?0:crowded?2:7;
+                for(int j=-count;j<=count;j++)
+                {
+                    float lane=ridge?0:j+.5f*(row&1);
+                    if(lane>count)continue;
+                    float theta=PI*.5f+lane*(crowded?.196f:.321f);
+                    float y=Sin(theta);
+                    // Stop above the orbit and the crescent of the gill cover.
+                    if(row==-4 && y<.79f || row==-3 && y<.514f)continue;
+                    if(row>=-1 && HasSlot(Slot.Sides) && y>-.57f && y<.454f)continue;
+                    Vector3 At(float z,float angle)=>Reshape(Surface(z,angle));
+                    var seat=At(z,theta);
+                    var side=(At(z,theta+.004f)-seat).normalized;
+                    var normal=Vector3.Cross(side,At(z+.004f,theta)-seat).normalized;
+                    var skin=Backbone(z);
+                    int first=mesh.Count;
+                    float phase=lane*2.39996f+3.82f*row;
+                    float size=(.835f+.145f*Cos(phase))*(crowded?.708f:1)*Lerp(.615f,1,Ease(-.85f,.17f,z));
+                    float h=(.05f+.229f*rank)*size;
+                    float r=(.04f+.054f*rank)*size;
+                    Vector3 Point(float t)=>seat+normal*((h+.034f)*t-.034f)+
+                        Vector3.forward*(h*t*t*(.072f+.336f*u));
+                    if(a==Aspect.None)
+                    {
+                        var baseColor=Mix(Colors.Ink,Colors.Base,.287f+.29f*u);
+                        mesh.Tube(Point,t=>Vector2.one*r*Pow(1-t,.79f),
+                            t=>Mix(baseColor,Bone,Ease(.195f,.771f,t)),_=>skin,Finish.Enamel,9,9,side);
+                    }
+                    else
+                    {
+                        // Many small quills share one low-resolution profile,
+                        // with a different curvature and section per element.
+                        Vector3 Tip(float t)
+                        {
+                            float bend=a switch {
+                                Aspect.Fire=>.38f*Sin(8*t+phase)*t,
+                                Aspect.Frost=>-.31f*t*t,
+                                Aspect.Bloom=>.42f*Sin(PI*t),
+                                Aspect.Storm=>.276f*Sin(3*PI*t),
+                                Aspect.Moon=>1.04f*t*t-.299f*Sin(PI*t),
+                                _=>.34f*t*Sin(phase)
+                            };
+                            return Point(t)+k*h*(normal*.32f*t+side*bend);
+                        }
+                        Vane(a,Tip,_=>skin,side,r,r*.812f,k,phase,0,a==Aspect.Moon,null,12,8);
+                        if(a==Aspect.Moon)Jewel(Tip(.83f),Vector3.one*r*(.24f+.16f*k),skin,a);
+                        if(a==Aspect.Storm)Thread(Tip,_=>skin,.31f*r,Mid(a),Light(a),Detail.Bolt,12,.95f,phase);
+                    }
+                    Bud(part,first,seat);
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "com.ryehjael.wildform",
+  "displayName": "Wildform",
+  "version": "0.1.0",
+  "license": "MIT",
+  "unity": "6000.3",
+  "description": "Procedural creatures for URP. Build, animate and serialize a genome with interchangeable parts, paths and elemental aspects.",
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.3.0"
+  }
+}
