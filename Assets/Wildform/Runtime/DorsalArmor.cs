@@ -16,7 +16,7 @@ namespace Wildform
             bool poll=hasProfile && !HasSlot(Slot.Ears) && !HasSlot(Slot.Crown);
             float start=poll?Occiput:.121f;
             float span=end-start+(poll?reach:0);
-            int rows=Max(3,RoundToInt(span/(kite>0?.414f:.281f)));
+            int rows=Max(3,RoundToInt((span-stretch+DetailSpan)/(kite>0?.414f:.281f)));
             float step=span/rows;
             float Station(float d)=>poll && start+d<NeckBase+reach
                 ?start+CoatSpan(start,d):start+d-(poll?reach:0);
@@ -25,6 +25,8 @@ namespace Wildform
             for(int row=0;row<rows;row++)
             {
                 float d=(row+.5f)*step;
+                float placement=.046f*genes[Modifier.BackPosition];
+                d=Lerp(d,placement>0?span:0,Abs(placement));
                 float u=d/span;
                 int first=mesh.Count;
                 if(kite>0)

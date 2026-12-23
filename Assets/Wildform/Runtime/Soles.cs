@@ -12,6 +12,20 @@ namespace Wildform
         // For each half-degree of roll, find the height required to stay on
         // the floor. Integrating that radius gives no-slip travel about the
         // moving contact point, including rounded soles with several toes.
+        void SculptFoot(Limb limb,Quaternion rotation)
+        {
+            var scale=new Vector3(genes.Scale(Modifier.FootWidth),genes.Scale(Modifier.FootHeight),
+                genes.Scale(Modifier.FootLength));
+            if(scale==Vector3.one)return;
+            var inverse=Quaternion.Inverse(rotation);
+            var anchor=limb.ankle;
+            for(int i=limb.soleFirst;i<mesh.Count;i++)
+            {
+                var local=inverse*(mesh.Position(i)-anchor);
+                mesh.SetPosition(i,anchor+rotation*Vector3.Scale(local,scale));
+            }
+        }
+
         void MeasureSole(Limb limb,int start)
         {
             var profile=limb.roll=new Vector2[ToeAngles+1+HeelAngles];
@@ -51,7 +65,7 @@ namespace Wildform
         // Sizes below are in foot radii. The ankle is the animation pivot, but
         // all the weight-bearing sections use the same ground plane.
         void Foot(Vector3 anchor,float r,int joint,Quaternion orientation,Trait? shoe,Trait? leg,
-            float ankleRadius=0,int footSide=1)
+            float ankleRadius=0,int footSide=1,bool hind=false)
         {
             bool hoof=shoe==Trait.Hooves, paw=shoe==Trait.Paws;
             var owner=Has(Trait.RaptorFeet)?Trait.RaptorFeet:shoe;
@@ -165,6 +179,80 @@ namespace Wildform
                 Cap(first,false);
             }
 
+            if(Has(Branch.KnuckleWalk) && ApeDigits(shoe))
+            {
+                var palm=Mix(Colors.Base,Hex(0x493c3a),.42f);
+                var leather=Mix(palm,Colors.Ink,.47f);
+                var nail=Mix(palm,Hex(0x94847c),.461f);
+                float k=L(Branch.KnuckleWalk);
+                // Hind heels lie flat. The front palms lift off the ground and
+                // flare at the metacarpals, above the weight-bearing fingers.
+                float sole=hind?0:.456f;
+                float breadth=hind?1:1.236f;
+                Stack(0,0,0,.814f,Finish.Foot,24,
+                    (sole,.558f*breadth,.719f,.437f,leather),
+                    (sole+.086f,.766f*breadth,hind?1.179f:.824f,.557f,palm),
+                    (sole+.278f,.822f*breadth,hind?1.322f:1.057f,.736f,palm),
+                    (.867f,.751f*breadth,hind?.876f:.954f,.677f,palm),
+                    (1.073f,ankle,.931f*ankle,ankle,leather),
+                    (1.326f,.703f*ankle,.723f*ankle,.715f*ankle,Colors.Base));
+                for(int i=0;i<4;i++)
+                {
+                    float x=footSide*(i-1.5f)*.429f*breadth;
+                    float z=hind?-.952f:-.694f;
+                    float tip=(hind?.882f:.657f)+.138f*k-.037f*(i-1)*(i-1);
+                    float jointY=hind?.349f:.743f+.174f*k-.029f*(i-1)*(i-1);
+                    float w=breadth*(.223f+.015f*Sin(i+1));
+                    if(hind)
+                    {
+                        Stack(x,z,0,.774f,Finish.Foot,16,
+                            (0,w*.716f,tip*.722f,.144f,leather),
+                            (.062f,w*.975f,tip*.961f,.211f,palm),
+                            (.175f,w,tip,.298f,palm),
+                            (jointY,w,tip*.93f,.342f,palm),
+                            (jointY+.09f,w*.916f,tip*.732f,.423f,leather),
+                            (jointY+.159f,w*.608f,.124f,.329f,leather));
+                    }
+                    else
+                    {
+                        // Roll the fingertip underneath the palm, showing a
+                        // second knuckle and a shallow fold in the skin.
+                        Stack(x,z,0,.873f,Finish.Foot,18,
+                            (0,w*.718f,tip*.727f,.161f,leather),
+                            (.056f,w*.936f,tip*.909f,.29f,palm),
+                            (.174f,w,tip,.413f,palm),
+                            (.287f,w*.991f,tip*.98f,.421f,palm),
+                            (.388f,w*.933f,tip*.889f,.329f,leather),
+                            (.439f,w*.884f,tip*.864f,.134f,leather),
+                            (.49f,w*.953f,tip*.937f,.081f,palm),
+                            (.659f,w*.971f,tip*.931f,.176f,palm),
+                            (jointY,w,tip*.742f,.354f,palm),
+                            (jointY+.143f,w*.922f,tip*.533f,.356f,palm),
+                            (jointY+.236f,w*.747f,.206f,.328f,leather),
+                            (jointY+.286f,w*.323f,.117f,.261f,leather));
+                        var top=At(new Vector3(x*.684f,1.591f,-.466f));
+                        var bridge=At(new Vector3(x*.878f,1.17f,-.866f));
+                        var jointBase=At(new Vector3(x,jointY,-1.067f));
+                        mesh.Tube(t=>Curve(top,bridge,jointBase,t),
+                            t=>new Vector2(.824f,.534f)*(r*w*Sin(t*PI)),t=>Mix(leather,palm,t),
+                            _=>joint,Finish.Foot,12,10,orientation*Vector3.right);
+                    }
+                    var bed=At(new Vector3(x,hind?.427f:.274f,z+(hind?-.616f*tip:.341f)));
+                    mesh.Oval(bed,new Vector3(.151f,.069f,.205f)*r,nail,joint,Finish.Foot,
+                        orientation*Quaternion.Euler(hind?-14:18,0,0),14,7);
+                    if(element!=Aspect.None)NailCrest(element,strength,joint,At(new Vector3(x,0,z)),
+                        orientation,w*r,tip*r,jointY*r,false,i);
+                }
+                // Opposable thumb or hallux, turning inward toward the index
+                // finger or diverging medially from the instep, respectively.
+                var basePoint=At(new Vector3(-footSide*.557f,hind?.674f:.879f,-.186f));
+                var bend=At(new Vector3(-footSide*(hind?1.23f:1.674f),.495f,hind?-.797f:-.46f));
+                var end=At(new Vector3(-footSide*(hind?1.164f:.996f),hind?.254f:.343f,hind?-1.536f:-1.096f));
+                mesh.Tube(t=>Curve(basePoint,bend,end,t),
+                    t=>Vector2.one*r*(.225f+.081f*(1-t))*Sqrt(1-Pow(t,8)),
+                    t=>Mix(leather,palm,t),_=>joint,Finish.Foot,20,14,Vector3.up);
+                return;
+            }
             if(hoof && !Has(Branch.SplitHooves))
             {
                 // A single keratin capsule. Keep the heel as broad as the

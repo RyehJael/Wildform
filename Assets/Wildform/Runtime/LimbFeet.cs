@@ -13,6 +13,9 @@ namespace Wildform
             public Vector3 root, knee, hock, ankle, outward;
             public Skin mount;
             public int upper, lower, heel, sole, tip;
+            public int web;
+            public int[] curl;
+            public System.Collections.Generic.List<(int start,int end,int socket)> armCups;
             public int first, soleFirst, last;
             public float side, size, radius, footRadius, reach, socketWidth, spacing;
             public float thigh, shin, cannon, toe, heelLength, depth;
@@ -24,11 +27,13 @@ namespace Wildform
             public Vector2[] roll;
             public bool hind;
         }
-        readonly Limb[] limbs=new Limb[2*Catalogue.MaxRank];
+        readonly Limb[] limbs=new Limb[2*Modifiers.MaxPairs];
         int pairCount;
         float strideLimit;
         public float SupportRadius { get; private set; }
         float LimbScale => (1+.16f*L(Trait.Bulk))*(1-.32f*L(Trait.Sinuous)-.105f*L(Trait.Streamlined)-.082f*L(Trait.Lithe));
+        float legSpread=1;
+        float legSupport=1;
 
         float StanceHeight()
         {
@@ -45,9 +50,14 @@ namespace Wildform
             if(Has(Branch.StoutStride))run-=.117f+.339f*L(Branch.StoutStride);
             if(Has(Branch.Sprawl))run=.526f-.318f*L(Branch.Sprawl);
             run-=.19f*L(Branch.CatStride);
+            run-=.642f*L(Branch.KnuckleWalk);
             if(Has(Trait.Filaments))run=.274f+.13f*LegRank;
             if(Perching)run=.285f-.144f*L(Branch.PerchingFeet);
-            return LimbScale*(run+.115f*FootRank);
+            // Raise the shoulder girdle before fitting the links. Keep the
+            // ankle, toe clearance and contact patch in their own units.
+            float extension=genes.Scale(Proportion.LegHeight);
+            legSpread=Sqrt(extension);
+            return LimbScale*(Max(.085f,run)*extension+.115f*FootRank*genes.Scale(Modifier.FootHeight));
         }
 
         void LimbPairs()
@@ -58,7 +68,11 @@ namespace Wildform
             bool soft=leg==Trait.Tentacles, insect=InsectLegs;
             bool fine=leg==Trait.Filaments;
             bool radial=soft || insect;
-            pairCount=fine?1+genes[Trait.Filaments]/2:radial?genes[leg.Value]:tall?1:2;
+            pairCount=leg.HasValue?genes[Modifier.LegPairs]:tall?1:2;
+            float stanceWidth=genes.Scale(Modifier.Stance);
+            float thickness=genes.Scale(Modifier.LegThickness);
+            float soleHeight=genes.Scale(Modifier.FootHeight);
+            float web=soft?L(Branch.WebbedArms):0;
             float scale=LimbScale;
             float footSize=scale*(.115f+.093f*FootRank)*(column?1.24f:soft?.65f:insect?.66f:tall?.9f:1);
             if(fine)footSize*=shoe.HasValue?.77f:.284f;
@@ -66,6 +80,8 @@ namespace Wildform
             if(shoe==Trait.RaptorFeet) footSize*=1.046f;
             if(shoe==Trait.Hooves) footSize*=.982f;
             if(shoe==Trait.Paws)footSize*=1+.083f*L(Branch.CatStride);
+            float ape=L(Branch.KnuckleWalk);
+            if(ape>0 && ApeDigits(shoe))footSize*=1+.359f*ape;
             if(Has(Branch.PerchingFeet))footSize*=.805f-.264f*L(Branch.PerchingFeet);
             if(reachRank>0)footSize*=1-.123f*reachRank;
             float length=shoe==Trait.Talons || shoe==Trait.RaptorFeet?4.25f:shoe==Trait.WebFeet?3.35f:shoe==Trait.Claws?3.31f:2.82f;
@@ -76,7 +92,11 @@ namespace Wildform
             if(Has(Branch.GrippingPaws)) { breadth=1.748f; length=3.424f; }
             if(Has(Branch.SplitHooves)) { breadth=1.42f; length=2.96f; }
             if(Has(Branch.Fetlocks)) { breadth=1.46f; length=3.14f; }
+            if(ape>0 && ApeDigits(shoe)) { breadth=1.47f; length=3.15f; }
+            length*=genes.Scale(Modifier.FootLength);
+            breadth*=genes.Scale(Modifier.FootWidth);
             float travel=scale*(tall?.32f:soft?.113f:insect?.169f:column?.177f:leg==null?.111f:.258f);
+            if(radial)travel*=legSpread;
             strideLimit=travel*(.61f+.39f*LegRank);
             float headroom=Has(Trait.Tusks) || Has(Trait.Maw) || Has(Trait.FanEars)?.135f:0;
             bool neck=HasSlot(Slot.Neck), skull=HasSlot(Slot.Head);
@@ -91,12 +111,68 @@ namespace Wildform
             float shortage=Max(0,reserve-(back-front));
             front=Max(shoulderLimit,front-shortage*.36f);
             back=Max(back,front+reserve);
+            if(web>0)
+            {
+                // Eight sockets sit around the underside of the mantle.
+                // Stretch the middle of the ring with long-bodied builds.
+                centerZ=.326f+.5f*span;
+                front=Max(-.18f,centerZ-.465f-.5f*span);
+                back=Min(rear-.24f,centerZ+.465f+.5f*span);
+            }
             if(fine)
             {
                 front=Max(front,.087f);
                 back=Min(back,front+.643f+.188f*LegRank);
             }
+            bool customRows=genes.HasChanges(Modifier.LegPosition) || genes.HasChanges(Modifier.LegSpacing) ||
+                genes.HasChanges(Modifier.LegPairs);
+            float footSpacing=0,footOffset=0;
+            if(customRows)
+            {
+                // Redistribute on the usable belly length. No pair may be
+                // anchored to empty space beyond the end of a short trunk.
+                float startLimit=neck?-.016f:skull?-.16f:-.455f;
+                float endLimit=rear-.095f;
+                float room=endLimit-startLimit;
+                float offset=genes[Modifier.LegPosition]*.038f*room;
+                float mid=.5f*(front+back);
+                // Keep a wide stance possible on a short belly. Once the
+                // outside sockets reach the ends, fan the feet out instead.
+                float natural=.5f*(back-front);
+                if(fine && pairCount>3)natural*=pairCount/3f;
+                float available=(fine && pairCount>3?.48f:.499f)*room;
+                float adjustment=genes.Scale(Modifier.LegSpacing);
+                // An extra row may have already filled the belly. Measure
+                // smaller steps from the actual spacing of the sockets.
+                float desired=Min(natural,available)*adjustment;
+                if(radial && !fine)footSpacing=.61f*span*(adjustment-1);
+                float half=Min(available,desired);
+                if(pairCount>1 && desired>half)
+                {
+                    float beyond=desired-half;
+                    // Radial legs may already fan out farther on a long body.
+                    footSpacing=Max(footSpacing,1.1f*beyond/(1+beyond/scale));
+                }
+                if(fine)mid=Clamp(mid,startLimit+half,endLimit-half);
+                float goal=mid+offset;
+                mid=Clamp(goal,startLimit+half,endLimit-half);
+                // Thread legs normally plant directly below their sockets.
+                // Let them lean as the row reaches either end of the body.
+                if(fine)footOffset=.55f*(goal-mid);
+                front=mid-half;
+                back=mid+half;
+                centerZ=Clamp(centerZ+offset,startLimit,endLimit);
+            }
             float spacing=(back-front)/Max(1,pairCount-1);
+            // Increase the load-bearing area as the barrel fills out.
+            // Broad columns carry more of that mass than a tarsus or claw.
+            float bulk=Sqrt(genes.Scale(Proportion.BodyThickness))-1;
+            legSupport=1+bulk*(column?1.26f:radial?.39f:.73f);
+            if(!radial && !tall && leg.HasValue)
+                legSupport=Min(legSupport,Max(1,.81f*spacing/(length*footSize)));
+            footSize*=legSupport*(column?1+.155f*(legSpread-1):1);
+            if(customRows && pairCount>1 && !radial)
+                footSize=Min(footSize,Max(.035f,spacing*.8f/length));
             bool skirt=HasSlot(Slot.Sides) || Has(Trait.FanEars);
             bool lowRuff=Has(Trait.Mane) && (!neck || Has(Trait.FlushNeck) || headY-lift<.34f);
             for(int i=0;i<2*pairCount;i++)
@@ -106,11 +182,12 @@ namespace Wildform
                 float f=pairCount==1?.5f:row/(float)(pairCount-1);
                 float z=pairCount==1?centerZ:Lerp(front,back,f);
                 bool walking=!radial && !tall && leg.HasValue;
-                if(walking && neck && spacing>1.19f)
+                if(walking && neck && spacing>1.19f && pairCount==2 && !customRows)
                     z=f<.5f?front+.21f:back-.046f;
-                if(walking && lowRuff && f<.5f)
+                if(walking && lowRuff && f<.5f && pairCount==2)
                     z+=Min(.226f*L(Trait.Mane),Max(0,back-z-.859f));
                 float angle=soft?-.935f:insect?(skirt?-1.012f:-.727f):tall?-1.137f:-.927f;
+                if(web>0)angle=-.5f*PI+.886f*Cos(ArmSpread(f));
                 Vector3 center=Reshape(new Vector3(0,AxisY(z),z));
                 Vector3 flank=Surface(z,angle);
                 flank.x*=side;
@@ -124,9 +201,16 @@ namespace Wildform
                 if(fine)thick*=.365f;
                 if(Perching)thick*=.641f-.216f*L(Branch.PerchingFeet);
                 thick*=1-.103f*reachRank+stout*(f>.5f?.149f:-.162f);
+                // Widen weight-bearing shafts gradually, keeping room
+                // between adjacent pairs even on a very short trunk.
+                thick*=legSupport*(1+(column?.236f:.154f)*(legSpread-1));
                 // The soft arms also sweep sideways during weight transfer.
                 // Leave extra room for that motion at crowded sockets.
-                if(radial) thick=Min(thick,spacing*(soft?.323f:.351f));
+                if(soft)thick=web>0?thick*(1.61f+.68f*web):Min(1.35f*thick,spacing*.435f);
+                else if(radial)thick=Min(thick,spacing*.351f);
+                thick*=thickness;
+                if(customRows && pairCount>1 && !soft)thick=Min(thick,Max(.025f,spacing*.366f));
+                if(soft && pairCount>4 && web>0)thick*=Sqrt(4f/pairCount);
                 float width=Max((tall?.37f:.555f)*localWidth,Max(footSize*breadth+.063f,thick*1.42f));
                 float depth=Max(.879f+.24f*scale+span,footSize*length+.458f*scale);
                 float contactZ=centerZ+depth*(f-.5f);
@@ -147,6 +231,7 @@ namespace Wildform
                         float h=halfHeight;
                         start.x=center.x+side*(column?.51f:f>.5f?.591f:.601f)*localWidth;
                         float elevation=f>.5f?.616f:.514f;
+                        elevation+=ape*(f>.5f?-.059f:.318f);
                         elevation+=reachRank*(f>.5f?-.124f:.145f)+stout*(f>.5f?.061f:-.31f);
                         // Keep the upper leg below the lateral wing/fin girdle.
                         // Posterior fins share space with the pelvic pair.
@@ -154,6 +239,13 @@ namespace Wildform
                         if(skirt && (f<.5f||fin||spacing<1.36f)) elevation=fin?.039f:Has(Trait.BatWings)||Has(Trait.Wings)?.236f:.022f;
                         if(genes.CanFly)
                             elevation=Min(elevation,f<.5f?.091f:.26f);
+                        // Keep the rounded hip below the fin fan, and let
+                        // the outer shoulder pass under the primary feathers.
+                        if(ape>0 && HasSlot(Slot.Sides))
+                        {
+                            if(f>.5f)elevation=Min(elevation,.56f-.594f*ape);
+                            else if(Has(Trait.Wings))elevation-=.182f*ape;
+                        }
                         if(lowRuff && f<.5f) elevation=Min(elevation,-.346f);
                         if(HasSlot(Slot.Sides) && (Has(Trait.Plates)||Has(Trait.DorsalFin)||Has(Trait.Shell)))
                             elevation=Min(elevation,-.164f);
@@ -164,6 +256,16 @@ namespace Wildform
                         if(f>.5f && leg==Trait.Haunches)contactZ+=.123f;
                         // A relaxed, slightly staggered four-point stance.
                         contactZ+=side*(f>.5f?-.096f:.06f)*Ease(1,1.65f,spacing);
+                        if(ape>0)
+                        {
+                            // The shoulders bear weight outside the ribcage.
+                            // Front hands brace ahead of the chin and turn in.
+                            bool fore=f<.5f;
+                            start.x+=side*localWidth*ape*(fore?.149f:.056f);
+                            width+=ape*(fore?.469f*localWidth+.239f*scale:.055f*scale);
+                            heading+=side*ape*(fore?-21:5);
+                            contactZ-=scale*ape*(fore?.885f:.031f);
+                        }
                         if(stout>0)
                         {
                             heading=side*(5+stout*10);
@@ -188,23 +290,48 @@ namespace Wildform
                     float longBody=Ease(.08f,1.95f,span/scale);
                     float fan=(soft?.493f+.628f*LegRank:.384f+.618f*LegRank)*(1-.34f*longBody);
                     float spread=(2*f-1)*fan;
-                    float reach=(soft?.492f+.49f*LegRank:.377f+.478f*LegRank)*scale;
+                    float reach=(soft?.492f+.49f*LegRank:.377f+.478f*LegRank)*scale*legSpread;
+                    if(soft)reach*=legSpread;
+                    if(soft)
+                    {
+                        reach*=1+.186f*LegRank;
+                        if(web>0)
+                        {
+                            spread=ArmSpread(f);
+                            reach*=1.074f+.27f*web+.092f*Sin(i*2.37f);
+                        }
+                    }
                     float radius=reach+(soft?.86f:.791f)*scale;
                     width=Max(breadth*footSize+.12f,localWidth+reach-radius*(1-Cos(spread)));
+                    if(web>0)width=Max(breadth*footSize+.12f,(localWidth+reach)*Cos(spread));
                     contactZ=centerZ+span*(f-.5f)+radius*Sin(spread);
                     heading=side*(90+spread*Rad2Deg);
                 }
                 if(fine)
                 {
                     float direction=2*f-1;
-                    width=Max(footSize*breadth+.163f,localWidth+scale*(.33f+.363f*LegRank-.114f*Abs(direction)));
+                    width=Max(footSize*breadth+.163f,localWidth+scale*legSpread*(.33f+.363f*LegRank-.114f*Abs(direction)));
                     contactZ=z+direction*(.382f+.164f*LegRank);
                     heading=side*(86+direction*48);
                 }
+                if(customRows)
+                {
+                    if(!radial && pairCount!=1)contactZ=Lerp(contactZ,z,pairCount>2?.92f:.67f);
+                    if(pairCount==1)contactZ=centerZ;
+                    else contactZ+=footOffset+(f-.5f)*footSpacing;
+                }
+                if(stanceWidth<1)
+                {
+                    // Thick soles leave less space for each inward tick.
+                    float room=Max(0,width-footSize*breadth-.019f);
+                    float maximum=1-Modifiers.Scale(Modifiers.Get(Modifier.Stance).Min);
+                    width-=Min(width,room/maximum)*(1-stanceWidth);
+                }
+                else width*=stanceWidth;
                 var l=limbs[i]=new Limb {
                     root=start, side=side, hind=f>.5f, mount=Backbone(z), size=footSize, radius=thick,
                     socketWidth=Abs(start.x-center.x), spacing=walking && row>0?z-limbs[i-2].root.z:spacing,
-                    ankle=new Vector3(center.x+side*width,.87f*footSize,contactZ),
+                    ankle=new Vector3(center.x+side*width,.87f*footSize*soleHeight,contactZ),
                     outward=Quaternion.Euler(0,-heading,0)*Vector3.back
                 };
                 if(radial && row>0)
@@ -223,9 +350,10 @@ namespace Wildform
                 if(fine && !shoe.HasValue) ThreadToe(l);
                 else if(!soft || shoe.HasValue)
                     Foot(l.ankle,footSize,l.sole,Quaternion.Euler(0,-heading,0),
-                        shoe==Trait.RaptorFeet ? (l.hind?Trait.Paws:Trait.Talons) : shoe,leg,l.footRadius,side);
+                        shoe==Trait.RaptorFeet ? (l.hind?Trait.Paws:Trait.Talons) : shoe,leg,l.footRadius,side,l.hind);
                 if(shoe.HasValue && genes.AspectRank(shoe.Value)>0)
                     AspectFoot(l,shoe.Value,Quaternion.Euler(0,-heading,0));
+                if(shoe.HasValue)SculptFoot(l,Quaternion.Euler(0,-heading,0));
                 if(!radial)MeasureSole(l,l.soleFirst);
                 l.thigh=(l.knee-l.root).magnitude;
                 l.shin=(l.hock-l.knee).magnitude;
@@ -235,8 +363,11 @@ namespace Wildform
                 Bud(leg??shoe??Trait.Paws,first,start);
                 float spreadRadius=new Vector2(l.ankle.x,l.ankle.z-Midpoint).magnitude;
                 float contactRange=radial?2.74f:Has(Branch.GrippingPaws)?2.51f:Has(Branch.SnowPaws)?2.17f:1.76f;
-                SupportRadius=Max(SupportRadius,spreadRadius+footSize*contactRange+strideLimit);
+                float margin=l.curl==null?footSize*contactRange*Max(genes.Scale(Modifier.FootLength),
+                    genes.Scale(Modifier.FootWidth)):4.56f*l.radius;
+                SupportRadius=Max(SupportRadius,spreadRadius+margin+strideLimit);
             }
+            if(web>0)ArmWeb(web);
             if(pairCount==2 && !radial)
                 strideLimit=Min(strideLimit,Max(.054f,(limbs[2].ankle.z-limbs[0].ankle.z-footSize*length-.04f)*.41f));
             MeasureStride(leg,radial);
@@ -278,13 +409,29 @@ namespace Wildform
                         if(oldCount==0) start.y=p.y*socket.y/Max(.01f,limb.root.y);
                         delta[i]=start-p;
                     }
+                    // Between one row and two, the suction cups no longer
+                    // share indices. Sprout them on the moving arm surface.
+                    if(match && limb.armCups!=null && old.soleFirst-old.first!=limb.soleFirst-limb.first)
+                        foreach(var cup in limb.armCups)
+                        {
+                            var at=mesh.Position(cup.socket)+delta[cup.socket];
+                            for(int i=cup.start;i<cup.end;i++)delta[i]=(at-mesh.Position(i))*.97f;
+                        }
                 }
             }
+            if(Has(Branch.WebbedArms))GrowLimbDetails(previous,delta);
             return true;
         }
 
         void Articulate(Limb l,int i)
         {
+            if(genes.HasChanges(Modifier.KneeBend))
+            {
+                float fold=Pow(1.105f,genes[Modifier.KneeBend]);
+                var axis=(l.ankle-l.root).normalized;
+                l.knee+=(fold-1)*Vector3.ProjectOnPlane(l.knee-l.root,axis);
+                l.hock+=(fold-1)*Vector3.ProjectOnPlane(l.hock-l.root,axis);
+            }
             // Independent links avoid inheriting nonuniform spine scale at the toes.
             legs[i]=l.upper=Joint("Shoulder "+i,l.root);
             l.lower=Joint("Knee "+i,l.knee);
@@ -315,6 +462,11 @@ namespace Wildform
 
         void WalkingLeg(Limb l,int index,Trait? leg)
         {
+            if(Has(Branch.KnuckleWalk))
+            {
+                ApeLimb(l,index,L(Branch.KnuckleWalk));
+                return;
+            }
             if(Has(Branch.Sprawl))
             {
                 SprawlingLeg(l,index);
@@ -384,7 +536,12 @@ namespace Wildform
             l.hock=Vector3.Lerp(l.root,l.ankle,.781f)+
                 new Vector3(outward*.674f,.028f*scale,l.hind?.543f*bend:-.438f*bend);
             Articulate(l,index);
-            float muscle=Min(l.radius*(l.hind?1.493f:1.239f),l.spacing*.214f);
+            // Once front-to-back clearance is exhausted, fill out the
+            // outside of the thigh without pushing it into the next pair.
+            float desired=l.radius*(l.hind?1.493f:1.239f);
+            float muscle=Min(desired,l.spacing*.214f);
+            float thickness=genes.Scale(Modifier.LegThickness);
+            float breadth=Max(muscle,Min(desired/thickness,l.spacing*.214f)*Sqrt(thickness));
             l.depth=muscle;
             l.footRadius=Min(l.radius*.674f,l.size*.698f);
             Vector3 Path(float t)=>Contour(l,t);
@@ -393,7 +550,8 @@ namespace Wildform
                 float bulk=1+.209f*Sin(PI*Ease(.011f,.366f,t))+.127f*Sin(PI*Ease(.316f,.651f,t));
                 float radius=Lerp(muscle*bulk,l.footRadius,Ease(.294f,.94f,t));
                 radius=Min(radius,.803f*Path(t).y)*Sqrt(Ease(0,.133f,t));
-                return new Vector2(radius,radius*.851f);
+                float side=Min(.803f*Path(t).y,radius+(breadth-muscle)*Sin(t*PI));
+                return new Vector2(radius,side*.851f);
             }
             int first=mesh.Count;
             mesh.Tube(Path,Profile,t=>Mix(Colors.Base,Colors.Ink,.239f*Ease(.31f,1,t)),
@@ -427,9 +585,9 @@ namespace Wildform
             float bone=l.radius*(column?.995f:hoof?.648f:raptor?.577f:spring?.772f:.748f);
             bone*=1-.142f*reachRank-.066f*stout;
             bone*=1+cat*(hind?.067f:.235f);
-            float muscle=Min(l.radius*(column?1.263f:hind?2.351f:1.897f),(.221f+.186f*room)*LimbScale);
+            float muscle=Min(l.radius*(column?1.263f:hind?2.351f:1.897f),(.221f+.186f*room)*LimbScale*legSupport);
             muscle=Min(muscle,l.socketWidth*.861f);
-            float deep=Min(muscle*(hind?1.486f:1.263f),(.251f+.296f*room)*LimbScale);
+            float deep=Min(muscle*(hind?1.486f:1.263f),(.251f+.296f*room)*LimbScale*legSupport);
             deep=Min(deep,l.spacing*(hind?.339f:.301f));
             l.depth=deep;
             l.footRadius=Clamp(bone*(hoof?1.089f:column?.984f:1.026f),l.size*.28f,l.size*(column?1.005f:.835f));

@@ -13,7 +13,8 @@ namespace Wildform
             var seat=Surface(HasSlot(Slot.Ears)?-.126f:-.272f,PI*.5f-side*.31f);
             float spike=L(Branch.SpikedAntlers);
             float radius=spike>0?.079f+.097f*spike:.066f+.077f*L(Trait.Antlers);
-            if(Has(Branch.PalmateAntlers)) PalmateBeam(seat,side,L(Branch.PalmateAntlers));
+            radius*=genes.Scale(Modifier.CrownThickness);
+            if(genes[Modifier.Palmation]>0) PalmateBeam(seat,side,genes[Modifier.Palmation]/20f);
             else StagBeam(seat,side,radius);
 
             // Fit the burr to the skull. Keep the whole rack in one frame so
@@ -35,6 +36,15 @@ namespace Wildform
             float spike=L(Branch.SpikedAntlers);
             float length=spike>0?.72f+2.25f*spike:.12f+.44f*level;
             float spread=spike>0?.45f+.64f*spike:.43f+.57f*L(Trait.Antlers);
+            length*=genes.Scale(Modifier.CrownLength);
+            spread*=genes.Scale(Modifier.CrownSpread);
+            float curl=genes[Modifier.CrownCurve]*.021f;
+            int branching=genes[Modifier.Branching];
+            // Prune the outermost tines first. On a young rack even its one
+            // remaining shoot can recede gradually over the full range.
+            int shoots=level switch { 1=>1, 2=>5, 3=>6, 4=>8, _=>spike>0?14:10 };
+            int minimum=Modifiers.Get(Modifier.Branching).Min;
+            float remaining=shoots*(minimum-branching)/(float)minimum;
             float sweep=HasSlot(Slot.Back)?.66f:1;
             var element=genes.AspectOf(Trait.Antlers);
             float power=Power(Trait.Antlers);
@@ -62,7 +72,8 @@ namespace Wildform
                 };
                 return seat+Curve(Vector3.down*.061f,Offset(.06f,.50f,.046f),
                     Offset(1.05f+.12f*spike,.17f,.63f),Offset(.66f+.13f*spike,1+.13f*spike,.25f+.28f*spike),t)
-                    +new Vector3(side*power*bow,0,.225f*ears*Ease(0,.42f,t));
+                    +new Vector3(side*power*bow,0,.225f*ears*Ease(0,.42f,t))
+                    +new Vector3(-side*curl*t*t*t,-curl*Sin(t*PI),curl*t*t)*length;
             }
             if(power>=.59f)
             {
@@ -83,6 +94,13 @@ namespace Wildform
             void Tine(int stage,float at,Vector3 bend,Vector3 end,float width,float fork=0,Vector3 spur=default,float growth=1)
             {
                 if(level<stage)return;
+                if(branching<0)
+                {
+                    float portion=Clamp01(remaining--);
+                    if(portion<=0)return;
+                    growth*=portion;
+                    spur*=portion;
+                }
                 var start=Beam(at);
                 int first=mesh.Count;
                 float r=radius*width*Sqrt(growth);
@@ -127,6 +145,15 @@ namespace Wildform
             Tine(5,.40f,Offset(-.19f,.24f,.03f),Offset(-.27f,.56f,.01f),.57f,
                 .41f,Offset(-.13f,.17f,-.12f));
 
+            for(int i=0;i<branching;i++)
+            {
+                // Interleave short inside and outside shoots. Existing forks
+                // retain their seats as each additional tine is grown.
+                float u=Repeat(.37f+i*.618034f,1);
+                float s=(i%2==0?1:-1);
+                Tine(1,.16f+.735f*u,Offset(s*.14f,.054f,.084f),
+                    Offset(s*(.19f+.064f*Sin(i*4.1f)),.189f+.076f*u,.147f-.24f*u),.41f);
+            }
             if(spike<=0)return;
             // Secondary spears lengthen in place as the specialization grows.
             float growth=.20f+.80f*spike;
@@ -146,23 +173,25 @@ namespace Wildform
             var root=AntlerRoot;
             var ochre=AntlerAmber;
             var bone=AntlerIvory;
-            float reach=.49f+1.69f*rank;
+            float reach=(.49f+1.69f*rank)*genes.Scale(Modifier.CrownLength);
+            float thicknessScale=genes.Scale(Modifier.CrownThickness);
+            float widthScale=genes.Scale(Modifier.CrownSpread);
             // Carry the palm a little higher behind upright ears. The moose's
             // lateral ears leave room for the full forward sweep of the brow.
             float upright=Max(L(Trait.LongEars),Max(L(Trait.TuftEars),bluntRank>0?0:L(Trait.Ears)));
             float sweep=.11f+.31f*upright;
-            var hub=seat+new Vector3(side*(.38f+.20f*rank),.355f+.13f*rank+.24f*upright,sweep);
+            var hub=seat+new Vector3(side*(.38f+.20f*rank)*widthScale,.355f+.13f*rank+.24f*upright,sweep);
             Vector3 Beam(float t)=>Curve(seat-Vector3.up*.066f,seat+new Vector3(side*.12f,.40f,sweep*.5f),
                 hub+new Vector3(-side*.17f,.035f,0),hub,t);
             int first=mesh.Count;
-            mesh.Tube(Beam,t=>new Vector2(1,1+.37f*t)*(.127f+.03f*rank-.03f*Sin(PI*t)),
+            mesh.Tube(Beam,t=>new Vector2(1,1+.37f*t)*(.127f+.03f*rank-.03f*Sin(PI*t))*thicknessScale,
                 t=>element==Aspect.None?Mix(root,ochre,.36f*t):Mix(Deep(element),Mid(element),.34f*t),
                 _=>head,Finish.Enamel,24,20,Vector3.forward,.03f);
             if(element!=Aspect.None)DetailRange(first,SurfaceOf(element));
 
             // A low brow palm reaches forward, separated by a deep notch
             // from the larger, backward-raking palm. Both grow from the beam.
-            Palm(false,hub,reach,10);
+            Palm(false,hub,reach,10+genes[Modifier.Branching]);
             Palm(true,Beam(.88f),(.17f+.43f*reach)*(1-.26f*upright),3);
 
             void Palm(bool brow,Vector3 center,float span,int fingers)
@@ -224,6 +253,7 @@ namespace Wildform
                         float z=Sin(turn)*r;
                         float cup=-(brow?.15f:.242f)*Sin(.82f*PI*v)
                             +(.26f+.16f*rank)*(x*x+.64f*z*z)+.92f*roll*roll+.31f*extension;
+                        cup+=genes[Modifier.CrownCurve]*.016f*(v*v+.39f*extension-.76f*Sin(PI*v));
                         if(!brow)
                         {
                             x=(1.15f+.15f*rank)*x+.21f*z*z-(.05f+.38f*f)*roll*roll;
@@ -235,9 +265,9 @@ namespace Wildform
                         var ray=Vector3.right*(side*Cos(turn))+back*Sin(turn);
                         float slope=Lerp(-.32f,.63f,Ease(0,.82f,v))+1.39f*roll;
                         var normal=up*Cos(slope)-ray*Sin(slope);
-                        float thickness=Sqrt(Max(0,(1-u*u)*(1-v*v)))*(.115f-.041f*v+.041f*rib);
+                        float thickness=Sqrt(Max(0,(1-u*u)*(1-v*v)))*(.115f-.041f*v+.041f*rib)*thicknessScale;
                         float relief=.018f*rib*Sin(PI*v)+.025f*Sin(11*f+.42f)*v;
-                        var p=center+Vector3.right*(side*x*span)+back*(z*span+.083f*u*(1-v))
+                        var p=center+Vector3.right*(side*x*span*widthScale)+back*(z*span+.083f*u*(1-v))
                             +up*(cup*span+relief)+normal*(j<half?thickness:-thickness);
                         var wood=Mix(root,ochre,.03f+.84f*v+.23f*crest*Ease(.18f,.81f,v));
                         var tint=Mix(wood,bone,Ease(.82f,1.18f,v+.28f*rib));

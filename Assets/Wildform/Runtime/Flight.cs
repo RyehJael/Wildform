@@ -9,6 +9,41 @@ namespace Wildform
         readonly int[] elbows=new int[2], wrists=new int[2];
         readonly int[] upperPanels=new int[2], forePanels=new int[2];
         const int WingArmSides=24;
+        float spanScale=1;
+
+        // Stretch the open surface, its markings and its hinges in the same
+        // span direction. Keep the chord, rib attachments and socket in place.
+        void ExtendWing(int side,int first)
+        {
+            spanScale=genes.Scale(Proportion.Wingspan);
+            float chord=genes.Scale(Modifier.WingWidth);
+            float sweep=genes[Modifier.WingSweep]*.033f;
+            if(spanScale==1 && chord==1 && sweep==0)return;
+            int hinge=wings[side];
+            var seat=pivots[hinge];
+            float angle=Has(Trait.MothWings)?0:42*Deg2Rad;
+            var axis=new Vector3((2*side-1)*Cos(angle),Sin(angle),0);
+            Vector3 Extend(Vector3 point,float weight)
+            {
+                float along=Max(0,Vector3.Dot(point-seat,axis));
+                float free=Ease(0,.71f,along);
+                point.z+=weight*free*((point.z-seat.z)*(chord-1)+sweep*along*Sqrt(spanScale));
+                return point+axis*(along*(spanScale-1)*weight);
+            }
+            for(int i=first;i<mesh.Count;i++)
+            {
+                var skin=mesh.WeightAt(i);
+                float wing=(skin.boneIndex0>=hinge?skin.weight0:0)+(skin.boneIndex1>=hinge?skin.weight1:0);
+                mesh.SetPosition(i,Extend(mesh.Position(i),wing));
+            }
+            // Child links are added in parent order, so each local offset
+            // can be measured against its already extended parent.
+            for(int i=hinge+1;i<bones.Count;i++)
+            {
+                pivots[i]=Extend(pivots[i],1);
+                bones[i].localPosition=pivots[i]-pivots[bones.IndexOf(bones[i].parent)];
+            }
+        }
 
         float WingSize()
         {
@@ -23,6 +58,9 @@ namespace Wildform
         // either joint. Allow body length upgrades to lengthen even that span.
         float WingAndTailRoom(float length)
         {
+            // The long upper arm occupies most of the front flank. Give a
+            // second set of limbs enough rib cage to sit above the haunch.
+            if(HasSlot(Slot.Sides))length+=.305f*L(Branch.KnuckleWalk);
             if(!Has(Trait.SpiritTails) || !(Has(Trait.Wings)||Has(Trait.BatWings)))return length;
             float fan=Ease(.18f,.94f,L(Trait.SpiritTails));
             float setback=(Has(Trait.FanEars)?.237f:0)+(Has(Trait.FlowMane)?.184f:0);
@@ -51,6 +89,13 @@ namespace Wildform
             float slender=Max(L(Trait.Segmented),L(Trait.DiscBody));
             if(Has(Trait.Spines))angle=Lerp(angle,.38f,slender);
             if(Has(Trait.FlowMane))z=Min(z+.184f,rump+.093f);
+            if(!web && Has(Branch.KnuckleWalk))
+            {
+                float ape=L(Branch.KnuckleWalk);
+                z=Lerp(z,Max(z,Min(1.16f,rump-.08f)),ape);
+                angle=Lerp(angle,1.136f,ape);
+            }
+            z=Slide(z,Modifier.WingPosition);
             for(int i=0;i<2;i++)
             {
                 int s=i*2-1;
@@ -97,6 +142,7 @@ namespace Wildform
                 if(sail) SailWing(i,s,z,angle,seat,size,Leading);
                 else if(web) MembraneWing(i,s,z,angle,seat,size,Leading);
                 else FlightFeathers(i,s,seat,size,Leading,first);
+                ExtendWing(i,first);
                 Bud(part,first,seat);
             }
         }
@@ -191,10 +237,10 @@ namespace Wildform
                     Finish.Feather,12,9,new Vector3(-s,1,0));
                 folded.Marginals(row,u);
             }
-            for(int row=0;row<4;row++)
+            for(int row=0;row<4+genes[Modifier.FeatherLayers];row++)
             {
                 int count=row switch {0=>19,1=>19,2=>16,_=>14};
-                float length=row switch {0=>1,1=>.724f,2=>.53f,_=>.346f};
+                float length=row switch {0=>1,1=>.724f,2=>.53f,_=>.346f*Pow(.78f,row-3)};
                 float width=(row==0?.232f:.242f-.021f*row)*scale*(1+.124f*display);
                 for(int j=0;j<count;j++)
                 {
@@ -215,6 +261,11 @@ namespace Wildform
                     {
                         float ray=(.146f+.574f*sun)*Ease(.27f,.79f,u)*(j%2==0?1:.157f);
                         end+=scale*ray*new Vector3(s*.672f,.622f,.241f);
+                    }
+                    if(genes.HasChanges(Modifier.FeatherLength))
+                    {
+                        float primary=genes.Scale(Modifier.FeatherLength);
+                        end=start+(end-start)*Lerp(1,primary,row==0?.57f+.43f*hand:.36f);
                     }
                     var across=Vector3.Lerp(Base(Clamp01(u+.02f))-Base(Clamp01(u-.02f)),
                         Edge(u+.02f)-Edge(u-.02f),length);

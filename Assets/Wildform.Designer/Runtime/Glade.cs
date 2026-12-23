@@ -108,13 +108,23 @@ namespace Wildform
         public void Suggest(Genome genes)
         {
             if(manual)return;
-            int match=Form.IndexOf(genes);
-            if(match>=0)turn=Form.All[match].Angle;
+            int match=Form.RecipeIndexOf(genes);
+            if(match>=0)
+            {
+                var form=Form.RecipeAt(match);
+                turn=form.Angle;
+                angle=Min(65,form.Elevation);
+                return;
+            }
             else if(genes.Has(Trait.Mantled) && genes.Has(Trait.ArmCrown))turn=49;
             else if(genes.Has(Trait.Sinuous) && !genes.Equipped(Slot.Legs).HasValue)turn=52;
             bool overhead=genes.Has(Trait.Sinuous) || genes.Has(Trait.Mantled) || genes.AspectRank(Trait.Shell)>0
                 || genes[Branch.MosaicWings]>0 || genes[Branch.SailWings]>0;
-            angle=match>=0 || overhead?Min(65,Form.ElevationFor(genes)):13;
+            angle=overhead?Min(65,Form.ElevationFor(genes)):13;
+            // Long, low frames and spread veined wings read best from above,
+            // even after saving and reloading a custom build.
+            if(genes.Has(Trait.Segmented))
+                angle=Max(angle,genes.Has(Trait.MothWings)?Lerp(29,46,InverseLerp(6,12,genes[Modifier.Segments])):24);
         }
 
         public void SetAngle(float degrees,float elevation=13)
@@ -157,7 +167,7 @@ namespace Wildform
             var go = creature.Bounds;
             Quaternion look=Quaternion.Euler(pitch,-yaw,0);
             var view=creature.ViewBounds(look);
-            float curl=creature.Genes.Level(Trait.Sinuous);
+            float curl=creature.ContinuousShadow?1:creature.Genes.Level(Trait.Sinuous);
             float desiredRadius=Max(1.88f,Max(go.size.y*.818f,creature.Length*.64f+.541f));
             desiredRadius=Max(desiredRadius,go.size.z*.65f*curl);
             float groundZ=Lerp(creature.Midpoint,go.center.z,curl);
@@ -190,6 +200,7 @@ namespace Wildform
             platform.gameObject.SetActive(pitch>-.4f);
             stone.SetVector("_Contact",new Vector4(creature.Diameter*(.62f-.25f*curl),Lerp(creature.Length*.6f,go.size.z*.58f,curl),groundZ,creature.FloatHeight));
             stone.SetVectorArray("_Tracks",creature.Tracks);
+            stone.SetFloat("_ContinuousShadow",creature.ContinuousShadow?1:0);
             stone.SetFloat("_Supports",creature.HasLegs?1:curl);
             stone.SetVector("_Bloom",new Vector4(.19f+.73f*wave,Sin(wave*PI),0,0));
             woods.SetVector("_View",new Vector4(.027f*Sin(yaw*Deg2Rad),-.023f*Sin(pitch*Deg2Rad),
@@ -199,6 +210,48 @@ namespace Wildform
         }
 
         public void Burst(Creature creature, bool strong, Trait? trait = null) => motes.Burst(creature,strong,trait);
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Render just the glade camera, without the screen-space editor. Keep the
+        // current orbit and pose but fit the entire silhouette, even when zoomed.
+        internal byte[] Portrait(Creature creature)
+        {
+            const int width=640, height=480;
+            const float aspect=width/(float)height;
+            var active=RenderTexture.active;
+            var previous=camera.targetTexture;
+            var position=camera.transform.position;
+            var projection=camera.projectionMatrix;
+            var target=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);
+            Texture2D image=null;
+            try
+            {
+                var look=camera.transform.rotation;
+                var view=creature.ViewBounds(look);
+                float span=Max(view.size.x/(aspect*.84f),view.size.y/.75f);
+                float range=span/(2*Tan(FieldOfView*Deg2Rad*.5f))+view.extents.z;
+                camera.targetTexture=target;
+                camera.transform.position=creature.Bounds.center+look*(view.center-Vector3.forward*range);
+                camera.projectionMatrix=Matrix4x4.Perspective(FieldOfView,aspect,camera.nearClipPlane,
+                    Max(camera.farClipPlane,range+2*Max(radius,view.extents.magnitude)));
+                camera.Render();
+                RenderTexture.active=target;
+                image=new Texture2D(width,height,TextureFormat.RGB24,false);
+                image.ReadPixels(new Rect(0,0,width,height),0,0,false);
+                var jpeg=image.EncodeToJPG(80);
+                return jpeg.Length<=160000 ? jpeg : image.EncodeToJPG(62);
+            }
+            finally
+            {
+                camera.targetTexture=previous;
+                camera.transform.position=position;
+                camera.projectionMatrix=projection;
+                RenderTexture.active=active;
+                RenderTexture.ReleaseTemporary(target);
+                if (image) UnityEngine.Object.Destroy(image);
+            }
+        }
+#endif
 
         static Mesh Platform()
         {

@@ -46,8 +46,14 @@ namespace Wildform
             float full=Ease(.34f,1,rank);
             float feline=felineRank;
             float loft=(.094f+.546f*rank+(.48f-.111f*feline)*full*full)*(.86f+.16f*width);
+            float lengthScale=genes.Scale(Modifier.HairLength);
+            float volume=genes.Scale(Modifier.HairVolume);
+            float coverage=genes[Modifier.HairCoverage]/16f;
+            float flow=genes[Modifier.HairFlow]/16f;
+            float ringlet=genes[Modifier.HairCurl]/16f;
+            loft*=Sqrt(volume);
             var edge=ManeClearance(loft);
-            float arc=PI*Min(1,.067f+1.17f*rank);
+            float arc=PI*Clamp(.067f+1.17f*rank+.54f*coverage,.14f,1);
             bool neck=HasSlot(Slot.Neck);
             bool shoulders=HasSlot(Slot.Sides) && !neck;
             float shoulder=ShoulderZ;
@@ -106,6 +112,16 @@ namespace Wildform
                     part+=.186f*feline*Exp(-Pow((u-.807f)/.284f,2));
                 front=Lerp(front,part,full);
                 back=Lerp(back,Lerp(nape,bib,throat),full);
+                // The corner of a ventral jaw reaches far under the cheek.
+                // Even a full ruff must leave room for the lower teeth to open.
+                if(VentralBite)
+                {
+                    float jawLine=Ease(1.38f,1.87f,u);
+                    front=Lerp(front,Max(front,-.419f*nose),jawLine);
+                    back=Max(back,front+.042f);
+                }
+                back+=coverage*.47f*(1-.58f*throat);
+                front-=.093f*coverage;
                 float seat=Lerp(-.32f,legs?-.738f*nose:-.604f*nose,throat);
                 var p=Surface(seat,PI*.5f-angle);
                 // A rounded crest flows down into the nape. Weight draws
@@ -120,10 +136,28 @@ namespace Wildform
                 p.z=LerpUnclamped(front,back,Max(-.086f,depth));
                 float drape=Ease(.08f,.98f,radius/loft);
                 p.z+=full*throat*drape*(.22f+.36f*feline);
+                if(lengthScale!=1 || flow!=0 || ringlet!=0)
+                {
+                    // Undercoat stays rooted. The outer locks respond more
+                    // strongly to length, breeze and wave than the hairline.
+                    float extra=(lengthScale-1)*Max(0,radius);
+                    float lean=flow*drape;
+                    p.z+=extra*(.81f-.42f*throat)+lean*.45f;
+                    p.y+=extra*(.19f-.734f*temple)+lean*.21f;
+                    p.x+=(extra*.164f+ringlet*.126f*drape*Sin(6*depth+angle*3))*Sin(angle);
+                }
                 if(genes.CanFly)p.z=Min(p.z,.043f+.41f*reach);
                 // Roll the sides up from the breast so a deep bib still
                 // has a rounded, broken edge where it meets the forelegs.
                 float hem=minY+hemRise*(.276f*Sin(u)+.042f*(1-Cos(18*u+depth*8)));
+                if(lengthScale>1 || volume>1)
+                {
+                    // Deep collars roll up toward the shoulder. Reserve room
+                    // under the moving fringe in proportion to its reach.
+                    float trail=Max(0,lengthScale-1)*Max(0,radius);
+                    float skirtWidth=Max(0,volume-1)*drape;
+                    hem+=(.188f*trail+.143f*skirtWidth)/scaleY;
+                }
                 float above=p.y-hem;
                 if(above<.171f)
                 {
@@ -228,7 +262,7 @@ namespace Wildform
                     float length=layer switch {0=>.942f,1=>1,2=>.762f,3=>.97f+.169f*Sin(seed),_=>.63f+.197f*Sin(seed)};
                     length*=loft*(.942f+.107f*Sin(3.9f*seed)+.104f*cheek+.173f*beard);
                     float sweep=Sin(angle)*(.272f+.127f*Sin(seed)+.124f*full)*rank;
-                    float curl=(.109f*Sin(seed*9.42f)+.053f*Cos(5*angle))*rank;
+                    float curl=(.109f*Sin(seed*9.42f)+.053f*Cos(5*angle))*rank*(1+ringlet*.91f);
                     float halfWidth=step*(guard?.413f:1.014f);
                     float thickness=layer switch {0=>.279f,1=>.207f,2=>.14f,3=>.061f,_=>.027f};
                     float from=layer switch {0=>.447f,1=>.243f,2=>.152f,3=>.203f,_=>.041f};
@@ -274,6 +308,89 @@ namespace Wildform
             Bud(Trait.Mane,maneFirst,Surface(-.31f,PI*.5f)-Vector3.up*.112f);
         }
 
+        // A lock can trail several body lengths behind the head. Store small
+        // groups of neighboring vertices in each influencing joint's local
+        // space. Project just their lower bounds during a nod or a stride.
+        // The skin blends nonnegative weights, so clearing both influences
+        // also clears the bend between them.
+        sealed class HairSupport
+        {
+            public Transform joint;
+            public Vector3 rest;
+            public bool raised;
+            public readonly System.Collections.Generic.List<Bounds> sections=new();
+            int points;
+
+            public void Add(Vector3 p)
+            {
+                int last=sections.Count-1;
+                if(points==0 || points>=24 || sections[last].SqrDistance(p)>.0625f)
+                {
+                    sections.Add(new Bounds(p,Vector3.zero));
+                    points=1;
+                    return;
+                }
+                var box=sections[last];
+                box.Encapsulate(p);
+                sections[last]=box;
+                points++;
+            }
+        }
+
+        HairSupport[] hairSupports;
+
+        void MeasureHair(int flowStart)
+        {
+            if(!genes.HasChanges(Modifier.HairLength) && !genes.HasChanges(Modifier.HairVolume) &&
+                !genes.HasChanges(Modifier.HairCoverage) && !genes.HasChanges(Modifier.HairCurl) &&
+                !genes.HasChanges(Modifier.HairFlow))return;
+            var byJoint=new HairSupport[bones.Count];
+            void Watch(int id)
+            {
+                if(id<0)return;
+                byJoint[id]=new HairSupport {joint=bones[id],rest=bones[id].localPosition};
+            }
+            if(maneJoints!=null)foreach(int id in maneJoints)Watch(id);
+            foreach(var strand in maneLocks)
+            {
+                Watch(strand.joint);
+                Watch(strand.bend);
+                Watch(strand.tip);
+            }
+            bool ruff=maneJoints!=null;
+            for(int i=ruff?maneFirst:flowStart;i<(ruff?maneLast:mesh.Count);i++)
+            {
+                var p=mesh.Position(i);
+                var w=mesh.WeightAt(i);
+                if(w.weight0>0)byJoint[w.boneIndex0]?.Add(p-pivots[w.boneIndex0]);
+                if(w.weight1>0)byJoint[w.boneIndex1]?.Add(p-pivots[w.boneIndex1]);
+            }
+            hairSupports=System.Array.FindAll(byJoint,s=>s!=null && s.sections.Count>0);
+        }
+
+        void SettleHair()
+        {
+            var inverse=root.worldToLocalMatrix;
+            // Parents come before their children. The curl inherits any
+            // correction of its root and the free tip adds only the remainder.
+            foreach(var support in hairSupports)
+            {
+                var joint=support.joint;
+                if(support.raised)joint.localPosition=support.rest;
+                var pose=inverse*joint.localToWorldMatrix;
+                var vertical=new Vector3(pose.m10,pose.m11,pose.m12);
+                var extent=new Vector3(Abs(vertical.x),Abs(vertical.y),Abs(vertical.z));
+                float low=float.MaxValue;
+                foreach(var section in support.sections)
+                    low=Min(low,Vector3.Dot(vertical,section.center)-Vector3.Dot(extent,section.extents));
+                low+=pose.m13;
+                const float cushion=.066f;
+                support.raised=low<cushion;
+                if(support.raised)
+                    joint.position+=root.TransformVector(Vector3.up*(cushion*Exp(low/cushion-1)-low));
+            }
+        }
+
         void AnimateMane(float time,float walk,float guard=0)
         {
             for(int i=0;i<maneJoints.Length;i++)
@@ -281,6 +398,7 @@ namespace Wildform
                 float a=i*2*PI/maneJoints.Length;
                 float sway=Sin(2.47f*time-1.33f*Cos(a));
                 float trail=walk*(3.76f+2.64f*Sin(2*gait-.712f*Cos(a)))+1.77f*sway;
+                trail*=1+.049f*genes[Modifier.HairFlow];
                 var tuft=bones[maneJoints[i]];
                 tuft.localRotation=Quaternion.Euler(Cos(a)*trail,-Sin(a)*trail,1.41f*sway);
                 tuft.localScale=Vector3.one*(1+.011f*sway+.128f*guard);

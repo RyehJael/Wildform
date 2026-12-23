@@ -21,7 +21,7 @@ namespace Wildform
             float rank=part==Trait.MothWings?wingMaturity:L(part.Value);
             if(part==Trait.MantleFins)
             {
-                for(int i=0;i<2;i++) MantleFin(i*2-1,rank,i);
+                for(int i=0;i<2;i++) MantleFin(i*2-1,rank,i,fitted);
                 return;
             }
             float angle=Has(Trait.Shell) || Has(Trait.Mane) ? .168f :
@@ -33,6 +33,30 @@ namespace Wildform
             bool scaled=Has(Branch.MosaicWings) || Has(Branch.FrostWings);
             float mount=part==Trait.MothWings && Has(Trait.Segmented)?.289f:ShoulderZ;
             if(scaled)angle=Has(Trait.Shell)?.377f:.596f;
+            // Carry the roots behind a knuckle walker's deltoids and above
+            // the first sweep of the arm web. Lobes unfold in local space.
+            if(Has(Branch.KnuckleWalk))
+            {
+                float ape=L(Branch.KnuckleWalk);
+                mount=Lerp(mount,Max(mount,Min(rump-.058f,1.046f)),ape);
+                angle=Lerp(angle,1.023f,ape);
+            }
+            if(part==Trait.MothWings)
+                angle=Lerp(angle,.825f,stance*mantleRank);
+            if(part==Trait.BladeFins && Has(Branch.Rorqual))
+            {
+                float whale=L(Branch.Rorqual);
+                mount=Max(mount,Lerp(mount,Clamp(.16f*rear,.46f,1.38f),whale));
+                if(!HasLegs && !Has(Trait.Shell))angle=Lerp(angle,-.363f,whale);
+                mount=Slide(mount,Modifier.FinPosition);
+                for(int i=0;i<2;i++)
+                {
+                    WhaleFlipper(i,mount,angle,rank,whale);
+                    Finlets(i*2-1,rank,mount,true);
+                }
+                return;
+            }
+            mount=Slide(mount,part==Trait.MothWings?Modifier.WingPosition:Modifier.FinPosition);
             for(int i=0;i<2;i++)
             {
                 int s=i==0?-1:1;
@@ -43,19 +67,21 @@ namespace Wildform
                 if(fitted)p=Reshape(p);
                 float size=fitted?1-.293f*L(Trait.Sinuous):1;
                 int first=mesh.Count;
-                int joint=wings[i]=Joint("Wing root "+i,p,body);
+                int joint=wings[i]=Joint("Wing root "+i,p,body,waveRoot:part!=Trait.MothWings);
                 int tip=wingTips[i]=Joint("Wing tip "+i,p+new Vector3(s*.55f,.295f,.27f)*((.43f+.6f*rank)*size),joint);
                 switch(part.Value)
                 {
                     case Trait.MothWings:
                         if(scaled) VeinedWings(p,s,joint,tip,size);
                         else PetalWings(p,s,rank,joint,tip,size);
+                        ExtendWing(i,first);
                         break;
                     case Trait.Fins: FanFin(p,s,rank,joint,tip); break;
                     case Trait.BladeFins: BladeFin(p,s,rank,joint,tip); break;
                     case Trait.GillFrills: Frills(p,s,rank,joint,tip); break;
                 }
                 Bud(part.Value,first,p);
+                if(part==Trait.BladeFins)Finlets(s,rank,mount,fitted);
             }
         }
 
@@ -108,7 +134,8 @@ namespace Wildform
                     float flare=mature*t*t*(crest*(low?.062f:.163f)-.042f*Sin(4*PI*u)*Sin(4*PI*u));
                     x*=1+flare;
                     y+=low?.086f*mature*t*t:y*flare;
-                    return p+new Vector3(s*(-.064f+radius*x),radius*y,radius*z+.11f*Sin(PI*t)+(low?.073f:0))*span;
+                    var v=new Vector3(s*(-.064f+radius*x),radius*y,radius*z+.11f*Sin(PI*t)+(low?.073f:0));
+                    return p+LobeProfile(v,s,low,u,t,false)*span;
                 }
                 Color Marking(float u,float t)
                 {
@@ -251,12 +278,24 @@ namespace Wildform
                 Finish.Enamel,30,26,Vector3.forward,0,
                 (t,a)=>Mix(Mix(Colors.Base,Colors.Belly,Ease(-.15f,.29f,s*Sin(a))),
                             Colors.Ink,Ease(.84f,.94f,t)));
-            if(HasLegs || !Has(Trait.Streamlined))return;
-            float z=rump+.119f;
-            var at=Surface(z,s>0?-.674f:PI+.674f);
-            mesh.Tube(t=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t),
-                t=>new Vector2(.238f,.063f)*Pow(1-t,.653f)*rank,
-                t=>Mix(Colors.Belly,Colors.Ink,t*.463f),_=>Backbone(z),Finish.Enamel,20,14,Vector3.forward);
+        }
+
+        // Each auxiliary foil has its own socket. A long trailing edge on the
+        // primary fin must never pull the pelvic pair off the back of the fish.
+        void Finlets(int s,float rank,float mount,bool fitted)
+        {
+            int count=genes[Modifier.FinPairs]-1;
+            for(int i=0;i<count;i++)
+            {
+                float z=Lerp(mount,rump+.119f,(i+1f)/count);
+                var at=Surface(z,s>0?-.674f:PI+.674f);
+                if(fitted)at=Reshape(at);
+                int first=mesh.Count;
+                mesh.Tube(t=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t),
+                    t=>new Vector2(.238f,.063f)*Pow(1-t,.653f)*rank,
+                    t=>Mix(Colors.Belly,Colors.Ink,t*.463f),_=>Backbone(z),Finish.Enamel,20,14,Vector3.forward);
+                Bud(Trait.BladeFins,first,at);
+            }
         }
 
         void Frills(Vector3 p,int s,float rank,int joint,int tip)
@@ -265,7 +304,9 @@ namespace Wildform
             {
                 float f=j/5f;
                 float arc=Lerp(Has(Trait.Mane)||Has(Trait.Shell)?.583f:.729f,.114f,f);
-                var start=Surface(ShoulderZ+j*.012f,s>0?arc:PI-arc)-Vector3.right*(s*.061f);
+                var start=Surface(Slide(ShoulderZ,Modifier.FinPosition)+j*.012f,s>0?arc:PI-arc);
+                if(FittedFins)start=Reshape(start);
+                start-=Vector3.right*(s*.061f);
                 var end=p+new Vector3(s*(.232f+.326f*rank),.796f-.974f*f,.458f+.406f*rank)*(.62f+rank*.56f);
                 var a=genes.AspectOf(Trait.GillFrills);
                 if(a!=Aspect.None)
@@ -299,6 +340,7 @@ namespace Wildform
             }
             if(Has(Trait.MantleFins)) { RippleFins(glide); return; }
             bool blade=Has(Trait.BladeFins);
+            if(blade && Has(Branch.Rorqual)) { TrimFlippers(glide); return; }
             bool frill=Has(Trait.GillFrills);
             float stroke=Tau*motion.fin;
             float amplitude=Lerp(frill?2.84f:4.07f,frill?6:13,Max(walk,glide));

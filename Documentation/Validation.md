@@ -6,32 +6,88 @@ The checks below run in Unity 6000.3.10f1. Open the project and use the **Wildfo
 
 | Menu action | What it checks |
 | --- | --- |
-| Validate growth system | 122 upgrades, five ranks, 14,762 ordered pairs of different traits, slot replacements, the example sequence, history branching, invalid saves, the 30-, 84-, 96-, 105- and 119-entry legacy saves, earlier saves with 50, 65, 78 or 80 path slots, 1,024 seeded designs and the menu tile mapping. All 87 specializations are checked for eligibility, upgrades, conflicts, save round trips, undo, redo and independence from other paths. |
-| Check all aspect designs | Compare vertex positions on 15,540 models across all five Aspect ranks at every base rank, plus all eligible specializations at rank five. Verify local ownership and a moving pose for each combination. The check ignores color and material when testing whether shapes differ. |
-| Check part aspects | Verify the ownership and rank of every painted surface, then bake idle, slow and fast poses on 89 individual parts and 20 fully equipped forms. The rules test covers 13,350 combinations of part, base rank, element and aspect rank. It checks incompatible targets, replacements, history, migration and recipe cleanup. |
-| Check specialization models | Compare each of 435 successive ranks with its previous shape, vertex colors and pattern settings. Bake an animated pose for each and reject empty meshes or invalid positions. |
-| Check part growth | All ranks of Many eyes, Jointed legs, Thread legs, Tentacles and Grasping arms. All 120 body, head and neck rank choices, 48 skull and neck pairings, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and growth sequences for each profile, every tail type, Shell, Grasping arms, Feather wings, Veil fins and Puffer spines. |
-| Check ground contact | 77 designs including the twenty starting forms, the starter blob, seven winged builds and 49 leg and foot pairings. The test bakes 1,848 idle, slow and stopping poses. It checks that a support point stays within 0.002 Unity units of the stage or the swimmer's current height. Each legged design must lift a foot. |
-| Check movement | 78 designs, 50,544 animation frames and 5,500 skinned mesh samples. Each rig goes from idle to slow to fast and back to idle. The test checks breathing, the speed of loaded soles, the number of suspensions per gallop, continuous support on pillar, thread and sprawling legs, body waves, mantle contraction, lift, wing stroke and settling after landing. It includes the twenty forms, every leg type with and without wings, legless fliers, fins and the starter. Two crowded builds check clearance between rear toes and front heels. Each wing family flies from the Snake's low stance, and a separate comparison measures open and folded span across all five ranks on the starter body. |
+| Validate growth system | 122 upgrades, five ranks, 14,762 ordered pairs of different traits, slot replacements, the example sequence, history branching, invalid saves, the 30-, 84-, 96-, 105- and 119-entry legacy saves, earlier saves with 50, 65, 78 or 80 path slots, 89- and 94-slot share codes with custom proportions, 1,024 seeded designs, 1,024 randomized modular designs and the menu tile mapping. All 95 specializations are checked for eligibility, upgrades, conflicts, save round trips, undo, redo and independence from other paths. |
+| Validate modular anatomy | Bake original and edited models, count leg sockets, compare segment pitch and girth, verify the final increments of stance, leg spacing, neck rise, antler branching and mantle width, exercise all styles at the first stage, check motion samples, follow long manes through gait changes and verify a material edit reuses the current mesh. The growth rules also check all modifier bounds, typed command tokens, exact replays, recipe navigation and the host callback. |
+| Validate recipe replay | Test the 25 forms, 12 variations and blank creature as both starts and targets. Rebuild every intermediate save from an encoded edit. Compare the recipe guide with the saved state and replay the active history. |
+| Check all aspect designs | Compare vertex positions on 15,960 models across all five Aspect ranks at every base rank, all eligible specializations at rank five and the six whale targets on the complete animal. Verify local ownership and a moving pose for each combination. The check ignores color and material when testing whether shapes differ. |
+| Check part aspects | Verify the ownership and rank of every painted surface, then bake idle, slow and fast poses on 89 individual parts and 25 fully equipped forms. The rules test covers 13,350 combinations of part, base rank, element and aspect rank. It checks incompatible targets, replacements, history, migration and recipe cleanup. |
+| Check specialization models | Compare each of 475 successive ranks with its previous shape, vertex colors and pattern settings. Bake an animated pose for each and reject empty meshes or invalid positions. |
+| Check part growth | All ranks of Many eyes, Jointed legs, Thread legs, Tentacles and Grasping arms. Verify chest lift relative to the pelvis, eight animated arm tips and restoration of all five pairs when the web is removed. All 120 body, head and neck rank choices, 48 skull and neck pairings, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and growth sequences for each profile, every tail type, Shell, Grasping arms, Feather wings, Veil fins and Puffer spines. |
+| Check ground contact | 82 designs including the 25 starting forms, the starter blob, seven winged builds and 49 leg and foot pairings. The test bakes 1,968 idle, slow and stopping poses. It checks that a support point stays within 0.002 Unity units of the stage or the swimmer's current height. Each legged design must lift a foot. |
+| Check movement | 87 designs, 56,624 animation frames and 6,530 skinned mesh samples. Each rig goes from idle to slow to fast and back to idle. The test checks breathing, the speed of loaded soles, the number of suspensions per gallop, continuous support on pillar, thread and sprawling legs, body waves, vertical fluke travel and shoulder stability, mantle contraction, lift, wing stroke and settling after landing. It includes the 25 forms, every leg type with and without wings, legless fliers, fins and the starter. Two crowded builds check clearance between rear toes and front heels. Each wing family flies from the Snake's low stance, and a separate comparison measures open and folded span across all five ranks on the starter body. |
 | Check serpentine flight | Seven designs with all three wing families, short and long bodies, and both legged and legless forms. The test measures two axes of travel and the delay along the spine over 840 flight frames, then verifies that pitch and vertical displacement clear on landing. It reads the deformation buffers used for rendering. |
-| Check attachment clearance | The twenty forms and 72 deterministic mixed designs at eleven poses each, including four at fast speed. The Windows release checks the 20 recipes for intersections. |
+| Check attachment clearance | The 25 forms, 12 variations, six maximum eye and ear settings, 14 Octopus and Gorilla combinations with additional equipment and 72 deterministic mixed designs at eleven poses each, including four at fast speed. The Windows release checks all 37 recipes for intersections. |
+| Check extended proportions | 30 designs and 477 skinned poses covering every eligible neck, leg, tail and wing type. The test exercises the six maximum sizes together, floor clearance, flight and landing, buoyancy, traveling waves, and malformed or orphaned size data. |
 
-The contact check also inspects the entire mesh of each starting form during the gait test and every equipped ability. It checks 4,422 whole-mesh poses for non-finite vertices and points more than 0.002 units below the stage. The undulation shader changes horizontal position on the ground. When a sinuous body is airborne it also moves the surface vertically. A baked mesh alone excludes that final deformation.
+The contact check also inspects the entire mesh of each starting form during the gait test and every equipped ability. It checks 5,496 whole-mesh poses for non-finite vertices and points more than 0.002 units below the stage. The undulation shader changes horizontal position on the ground. When a sinuous body is airborne it also moves the surface vertically. A baked mesh alone excludes that final deformation.
 
-The movement check follows the legs at 60 Hz from the first step to the last. It subtracts the ankle's roll around the contact point before measuring forward slip. Over 0.035 units of cumulative forward drift during a support interval fails the check. During a steady gait, successive flat-foot samples must advance in the same direction at the same speed within 0.01 units per second. For undulating bodies the check also verifies the shader has a shoulder weight for every vertex. All weights must be zero when there are no wings.
+The movement check follows the legs at 60 Hz from the first step to the last. It subtracts the ankle's roll around the contact point before measuring forward slip. Over 0.035 units of cumulative forward drift during a support interval fails the check. During a steady gait, successive flat-foot samples must advance in the same direction at the same speed within 0.01 units per second.
+
+For undulating bodies, the movement check also inspects the shader inputs for the head, neck, wings, fins, frills and flower. It checks the symmetry of antlers and swept horns at rest and compares their skinned vertices with the moving skull. To inspect the rendered motion, start with a blank creature, raise **Sinuous body** and **Antlers** to five and switch between slow and fast. From above, watch the distance between the tines as a bend passes under the rack. Repeat with **Spiked antlers** and **Palmate antlers**.
+
+The movement check also tests **Snake** with Sprawling legs, Jointed legs and Slender legs with folded wings. It samples two points along the walking spine to check that the bend alternates sides and reaches the rear point later. It verifies that the shader leaves the solved soles in place and that the resting curve returns after stopping.
+
+### Verify sharing
+
+**Validate growth system** includes [transfer checks](../Assets/Wildform.Designer/Editor/TransferValidation.cs) for all 25 forms, the blank creature, undo and redo, incomplete and oversized codes, unknown versions, invalid ranks, and orphaned paths and aspects. The [proportion control checks](../Assets/Wildform.Designer/Editor/ProportionControlsValidation.cs) exercise eligibility, size limits, reset, undo, redo, sharing, replay and form navigation.
+
+To check discrete edits manually, open **Water Dragon** and edit **Long body**. The starting length is 3.1×. Press plus once to reach 3.2×, then undo once to restore 3.1×. Hold plus to repeat, move the pointer off the button and verify that repetition stops. Each undo removes one tick. Press **Backspace** to reset and use **I** to find the recipe target. With **Sauropod**, change both neck length and stage. The Towering neck style should stay fitted.
+
+Open **Dragonfly**, select **Body → Segmented body** and raise **Segments** from 12 to 13. The camera should keep its overhead angle as it fits the longer body. Undo and redo from the part editor, then hold plus on **Segment length**. Each tick should leave the segment count and camera angle alone.
+
+1. On desktop, select Mossbell and press **J**. Choose **Export to clipboard** and paste the complete code into a text file.
+2. Choose Dragon. Copy the code back and choose **Import from clipboard**. Check that Mossbell's flower and leaves return. Undo and redo once. The journal slots should be unchanged.
+3. Delete the last character from the code and try importing it. The editor should report an invalid code and leave the creature and history intact.
+4. Open the complete code in the web designer and export it again. Check that the code matches. Rotate and zoom the creature before requesting a portrait. Confirm that the image shows the whole creature without the editor and that the live camera keeps its view.
 
 ### Verify a recipe
 
 1. Start with a blank creature. Press **I** to open Recipes.
-2. Choose a form with **A / D**. **Find next part** takes you to an upgrade. Set its rank and reopen the recipe with **I**.
+2. Choose a form with **A / D**. **Find next edit** takes you to a part or setting. Set its rank and reopen the recipe with **I**.
 3. Follow the remaining rows. Remove unlisted upgrades. The guide shows **Exact match** and the Forms panel checks the matching portrait.
 4. Save and reload. Try changing the neck, switching the feet and undoing both changes. Use **1 / 2 / 3** to compare idle, slow and fast. Follow the [movement guide](Motion.md) to check each animation and drag to inspect the underside.
 
-The rule check follows these suggestions from the blank creature and each existing form to every target. The part growth check also reconstructs all twenty forms in reverse catalogue order, one rank at a time. After a save round trip it compares vertex positions, triangles, colors, bone names and skin weights with the preset and verifies the joint indices and weight sums. The [field guide](FieldGuide.md) lists all 254 rank assignments across the twenty forms.
+The rule check follows these suggestions from the blank creature and each starting form to every starting form. It also replays every variation from the basis listed in [Examples](Examples/README.md). The part growth check also reconstructs all 25 forms in reverse catalogue order, one rank at a time. After a save round trip it compares vertex positions, triangles, colors, bone names and skin weights with the preset and verifies the joint indices and weight sums. The [field guide](FieldGuide.md) lists the ranks, paths, aspects and proportion settings for the 25 forms.
 
 ### What the tests cover
 
 The intersection test compares distinct tracked attachments after skinning. Both mane types may brush ears, crowns, mantle fins and upper legs. The ground check still measures the entire mane. The torso has to overlap the tissue around limb roots. Overlapping fur, feather layers, same-trait pairs and some small details are outside this check. These are sampled poses and combinations. The tests cannot establish clearance for every possible design or every instant of an animation.
+
+## Modular anatomy and design codes
+
+The [shape checks](../Assets/Wildform.Designer/Editor/ShapeValidation.cs) exercise 546 settings across all 122 catalogue entries. These use 132 shared and part-specific controls. The token check covers 2,594 commands in both directions. A design using all 106 simultaneously available settings, the longest path field and local Aspects fits in 498 characters with its WF1 prefix. The test reads it back with a trailing Windows line break.
+
+A separate runtime check rebuilt all 1,444 start and target pairs. It verified 130,894 individual steps including loads at intermediate states. The longest route took 217 steps. All 12 [variation files](Examples/README.md) matched their in-game designs after replaying the 1,297 edits in their step lists. The host owns the meaning of those changes in gameplay.
+
+Additional tests during development included these comparisons.
+
+- Both Windows runtimes expanded 1,024 pairs of generated designs into the same 330,213 edits. The generator combined random designs with settings at both limits. It checked each command, focused recipe step, intermediate save and final design.
+
+- The codes and sampled geometry of 243 original designs matched the earlier build, including the 25 named starting forms.
+- The floor check covered 8,032 poses on 469 creatures. A separate check for loose manes sampled 5,692 poses on 309 designs. Both inspected skinned vertices with a 0.002-unit tolerance.
+- A sweep through 757 models included combinations at both limits, every style on a low base stage and a group with the longest segmented bodies and twelve pairs of limbs. The largest sampled mesh had 481,297 vertices. Combinations near these limits can be expensive, particularly in a browser.
+- The Windows test player passed 136 input checks at each of 1600 × 900 and 1024 × 768. Simulated keyboard, pointer and gamepad input covered fitting, held changes, undo and redo, shape resets, styles, Aspects, recipes, appearance controls and live history replay. These tests used virtual input devices.
+- A render comparison fixed the shader clock and compared 880 images against their controls, including positive and negative steps, both limits and unchanged settings. These covered eyes, skin, markings, affinities and traits.
+
+To inspect the changes, follow the [illustrated segment and color comparisons](Examples/README.md#shape-a-body). View the last two creatures in idle, slow and fast motion. Try both positive and negative adjustments and replace a body plan to check that shared dimensions survive the change.
+
+## Blue Whale
+
+**Wildform → Check whale aspects** checks 90 models for the three individual paths and 180 models on the complete whale. The latter cover six parts, six Aspects and five ranks. The check rejects repeated shapes, details without an owner, pigment on a different part and invalid animated vertices.
+
+**Wildform → Render whale aspects** saves `Whales.png` and `WhaleParts.png` to `Builds/Aspects`. The columns in the detail sheet show Fire, Frost, Bloom, Storm, Moon and Sun. Read down each column for body, head, flukes, flippers, dorsal fin and eyes.
+
+To inspect the vertical stroke, press **F**, choose **Blue Whale** in the bottom right, and turn to the side. Press **2** and **3** to compare Swim and Burst. The [movement check](../Assets/Wildform.Designer/Editor/MotionValidation.cs) measures both halves of the stroke, limits sideways motion at the flukes and checks that the shoulders stay steady.
+
+A separate run baked 1,548 poses on 115 designs, including the Blue Whale with additional parts and all 24 earlier forms equipped with Whale flukes. All sampled vertices were finite. The three new paths passed 90 specialized Aspect checks. A ten-second sample at each speed measured about 1.98 units of vertical travel at the fluke tips in Swim and 2.55 in Burst. Sideways displacement stayed below 0.06 units.
+
+## Tall stance and flexible arms
+
+The attachment test checked 218,845 pairs of parts across 110 designs. Of those, 7,024 needed triangle tests. Each new form was tested with seven combinations, including three types of wings, fins and tails, antlers and spines, and a mane with a plume tail. No tracked attachments crossed in the sampled poses.
+
+A separate check added one rank-five upgrade at a time to Octopus and Gorilla, keeping every original trait. All 133 builds had finite vertices and cleared the floor within 0.002 units across 1,596 idle, slow and fast poses. This sweep checked ground clearance. The attachment test above checks intersections between parts.
+
+The focused Aspect check covered the five new paths, both earlier Tentacles paths and all five base Tentacles ranks. All 360 variants passed the geometry and ownership checks. To inspect the motion, select **Octopus** with **F** and switch between **Creep** and **Rush**. Watch the tips while the arms are planted. On **Gorilla**, add **Feather wings** and watch the shoulders during takeoff.
 
 ## Camera and auto-rotate
 
@@ -68,7 +124,7 @@ The 60 fps Windows preview in `Wildform-Skyflight.mp4` shows five combinations. 
 
 ## Aspect design checks
 
-The geometry test compares the unpainted vertex positions of each upgrade against its 30 element and rank combinations. It also compares those 30 shapes with one another. It checks 13,350 models across the five base ranks and 2,190 models covering the 73 eligible specializations. A separate render review can check all 2,670 combinations at base rank five. The comparison sheets use a close camera fitted to the selected part, so scale can change between cells.
+The geometry test compares the unpainted vertex positions of each upgrade against its 30 element and rank combinations. It also compares those 30 shapes with one another. It checks 13,350 models across the five base ranks and 2,430 models covering the 81 eligible specializations. A separate render review can check all 2,670 combinations at base rank five. The comparison sheets use a close camera fitted to the selected part, so scale can change between cells.
 
 The part check also compares a plain Paddle tail with every Frost rank. It checks that the same rows carry the ice caps, that the original plates give way to ice at rank III, that rank IV adds facets and that only rank V has a transparent wake. The comparison renderer saves all six stages of the basic Thick tail and its five paths in `Paddle.png`.
 

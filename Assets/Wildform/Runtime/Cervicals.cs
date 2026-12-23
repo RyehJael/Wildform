@@ -11,6 +11,8 @@ namespace Wildform
         const float Occiput=-.265f, NeckBase=.096f;
         readonly Trait? skullType,neckType;
         readonly int cervical;
+        int[] neckChain;
+        float neckScale;
         int faceFirst,faceEnd;
         bool hasProfile,Shaped;
         float reach,headY,headX,skullWidth,skullHeight,skullDepth;
@@ -22,8 +24,9 @@ namespace Wildform
         readonly System.Collections.Generic.List<(int first,int last,Matrix4x4 frame)> mounts=new();
         void Mount(int first,Vector3 seat,Quaternion turn,Vector3 size)
         {
-            if(!hasProfile)return;
-            var frame=Matrix4x4.TRS(Skull(seat),turn,size)*Matrix4x4.Translate(-seat);
+            if(!hasProfile && !Has(Trait.Sinuous))return;
+            var origin=hasProfile?Skull(seat):BodyMap(seat);
+            var frame=Matrix4x4.TRS(origin,turn,size)*Matrix4x4.Translate(-seat);
             mounts.Add((first,mesh.Count,frame));
         }
 
@@ -43,6 +46,9 @@ namespace Wildform
 
         void PlanCervicals()
         {
+            neckScale=genes.Scale(Proportion.NeckLength);
+            stance=L(Branch.TallStance);
+            mantleRank=L(Branch.OctopusMantle);
             towerRank=L(Branch.TowerNeck);
             bluntRank=L(Branch.BluntMuzzle);
             felineRank=L(Branch.FelineMuzzle);
@@ -51,22 +57,23 @@ namespace Wildform
             spearRank=L(Branch.SpearBeak);
             longJaw=Has(Trait.Snout) || Has(Branch.ArmoredJaw) || longBite>0
                 || Has(Trait.EquineHead) && !HasSlot(Slot.Mouth);
-            hasProfile=skullType.HasValue || neckType.HasValue || longJaw;
-            Shaped=hasProfile || HasSlot(Slot.Build) || HasLegs;
-            if(!hasProfile) return;
-            headRank=SlotRank(Slot.Head);
-            neckRank=SlotRank(Slot.Neck);
+            hasProfile=skullType.HasValue || neckType.HasValue || longJaw || stance>0;
+            Shaped=hasProfile || customFrame || HasSlot(Slot.Build) || HasLegs || genes[Proportion.BodyThickness]!=0;
+            if(!hasProfile && !Has(Trait.Sinuous))return;
             // Sample the head and shoulders separately. A thin or tall body
             // should change the skull's scale without distorting a horn or ear.
             var pivot=BodyMap(new Vector3(0,lift,-.49f));
             var unit=BodyMap(new Vector3(1,lift+1,-.49f))-pivot;
+            skullWidth=unit.x;
+            skullHeight=unit.y;
+            if(!hasProfile)return;
+            headRank=SlotRank(Slot.Head);
+            neckRank=SlotRank(Slot.Neck);
             baseAxis=BodyMap(new Vector3(0,lift,NeckBase));
             var span=BodyMap(new Vector3(1,lift+1,NeckBase))-baseAxis;
             baseRadii=new Vector2(span.x,span.y);
             headX=pivot.x;
             headY=pivot.y;
-            skullWidth=unit.x;
-            skullHeight=unit.y;
             skullDepth=1+.54f*L(Trait.Streamlined);
             float h=headRank;
             float early=EarlyGrowth(h),late=LateGrowth(h);
@@ -244,18 +251,104 @@ namespace Wildform
                 temple-=.197f*fineJaw;
             }
             reach=.195f*h+length*extend;
+            // Lengthen the entire shoulder-to-poll span, including the short
+            // portion inside the original loft. Keep the face at its own scale.
+            reach+=(neckScale-1)*(NeckBase-Occiput+length*extend);
             reach+=.225f*felineRank*extend;
             headY+=.493f*felineRank*extend;
             if(bluntRank>0)reach+=.32f*bluntRank;
-            headY+=raise*elevate*(1-.368f*L(Trait.Sinuous));
+            headY+=raise*elevate*neckScale*(1-.368f*L(Trait.Sinuous));
             if(bluntRank>0)headY+=.32f*bluntRank;
             if(fineJaw>0)headY-=.126f*fineJaw;
             if(Has(Trait.Streamlined)) headY=Lerp(headY,baseAxis.y+.031f,L(Trait.Streamlined));
             if(Has(Trait.Mantled)) headY=Lerp(headY,baseAxis.y+.113f,L(Trait.Mantled));
             arch*=elevate; nod*=elevate;
+            // Ease into a tall neck at the chest and flatten out again at
+            // the poll. The curve is zero at both ends of the shared loft.
+            nod-=.143f*(1-1/neckScale)*Max(0,headY-baseAxis.y);
             neckWaist=relief*(neckType.HasValue?.312f+.688f*LateGrowth(n):1);
+            PlanPosture();
             // Prevent deep chins from lifting a legless body's true support.
             headY=Max(headY,floor+skullHeight*height*(1+.93f*L(Trait.EquineHead)+.16f*L(Trait.DomedHead))+.047f);
+            if(baleen>0)
+            {
+                BaleenProfile();
+                if(Has(Trait.FlushNeck))reach+=.47f*baleen*neckRank*(neckScale-1);
+            }
+
+            // Make these edits after styling. A flush neck, beaked skull or
+            // broad rostrum must still respond to the same independent steps.
+            if(longJaw)bridgeLength*=genes.Scale(Modifier.MuzzleLength);
+            skullWidth*=genes.Scale(Modifier.HeadWidth);
+            skullHeight*=genes.Scale(Modifier.HeadHeight);
+            skullDepth*=genes.Scale(Modifier.HeadLength);
+            brow+=genes[Modifier.Brow]*.021f;
+            jawDrop+=genes[Modifier.Jaw]*.019f;
+            arch+=.035f*genes[Modifier.NeckArch]*Sqrt(neckScale);
+            float rise=.057f*genes[Modifier.NeckRise]*Sqrt(neckScale);
+            if(genes.HasChanges(Modifier.NeckWidth))
+                neckWaist=1-(1-neckWaist)*genes.Scale(Modifier.NeckWidth);
+            if(genes.HasChanges(Modifier.HeadHeight) || genes.HasChanges(Modifier.NeckRise) ||
+                genes.HasChanges(Modifier.Jaw))
+            {
+                float limit=floor+skullHeight*height*(.89f+Max(0,jawDrop)+.32f*L(Trait.EquineHead))+.02f;
+                // As the chin nears the floor, continue the grazing motion
+                // by extending the neck forward instead of burying the jaw.
+                if(rise<0)reach+=.62f*Max(0,-rise-Max(0,headY-limit));
+                headY=Max(headY+rise,limit);
+            }
+        }
+
+        int BuildNeck()
+        {
+            if(!neckType.HasValue)return body;
+            if(neckScale<=1)return Joint("Neck",new Vector3(0,lift,-.048f),body);
+            // The head is the last link. FitSkeleton will carry these pivots
+            // through exactly the same curve as the surrounding neck rings.
+            int count=2+CeilToInt(neckScale-1);
+            neckChain=new int[count+2];
+            neckChain[0]=body;
+            for(int i=1;i<=count;i++)
+            {
+                float z=Lerp(NeckBase,Occiput,(i-.5f)/count);
+                neckChain[i]=Joint("Neck "+i,new Vector3(0,lift,z),neckChain[i-1]);
+            }
+            return neckChain[count];
+        }
+
+        Skin NeckSkin(float z)
+        {
+            if(neckChain!=null)return Chain(neckChain,InverseLerp(NeckBase,Occiput,z));
+            if(cervical==body)return new Skin(head,body,Ease(Occiput,NeckBase,z));
+            return z<-.083f ? new Skin(head,cervical,Ease(Occiput,-.083f,z))
+                             : new Skin(cervical,body,Ease(-.083f,NeckBase,z));
+        }
+
+        void AnimateNeck()
+        {
+            if(neckChain==null)return;
+            // Distribute the gait and gaze over the vertebrae. A long neck
+            // absorbs more of the stride at its base to steady the head.
+            int count=neckChain.Length-2;
+            float steady=1-1/neckScale;
+            var brace=Quaternion.Slerp(Quaternion.identity,Quaternion.Inverse(bones[body].localRotation),steady);
+            var target=bones[cervical].localRotation;
+            float response=1/Sqrt(neckScale);
+            var previous=Quaternion.identity;
+            for(int i=1;i<=count;i++)
+            {
+                float t=i/(float)count;
+                float lag=t*(1.3f+neckScale*.41f);
+                float sway=(1-walk)*(1-air)*Sin(age*1.27f-lag)+walk*Sin(gait-lag)+air*Sin(wingAngle-lag);
+                float wave=3.7f*response*steady*Sin(PI*t);
+                // Absolute bends die out at the poll so the skull retains
+                // its independent nod and turn, even with many links.
+                var bend=Quaternion.Slerp(Quaternion.identity,target,t*response)
+                    *Quaternion.Euler(wave*.46f*Sin(age*1.74f-lag),wave*sway,-wave*.72f*sway);
+                var turn=Quaternion.Inverse(previous)*bend;
+                bones[neckChain[i]].localRotation=i==1 ? brace*turn : turn;
+                previous=bend;
+            }
         }
 
         float Bridge(float u)
@@ -264,6 +357,12 @@ namespace Wildform
             {
                 float k=Clamp01((u-.51f)/.49f);
                 return k*k*(2.46f-1.46f*k);
+            }
+            if(genes.HasChanges(Modifier.SnoutStop))
+            {
+                float start=.58f+.012f*genes[Modifier.SnoutStop];
+                float f=Clamp01((u-start)/(1-start));
+                return f*f*(2-f);
             }
             float t=Clamp01((u-.58f)/.42f);
             return t*t*(2-t);
@@ -290,7 +389,9 @@ namespace Wildform
             return .5f*(low+high)-z;
         }
 
-        Vector3 Skull(Vector3 p)
+        Vector3 Skull(Vector3 p) => Posture(p,Cranium(p));
+
+        Vector3 Cranium(Vector3 p)
         {
             float front=Ease(.527f,1.009f,-p.z/nose);
             float lateral=skullWidth*(1+temple*front);
@@ -411,10 +512,26 @@ namespace Wildform
             }
             if(Has(Trait.Streamlined))
             {
-                float point=Ease(.38f,1.04f,u)*L(Trait.Streamlined);
+                float point=Ease(.38f,1.04f,u)*L(Trait.Streamlined)*(1-baleen);
                 y=y*(1-.32f*point)+.079f*point;
                 z-=.18f*point;
             }
+            if(longJaw)
+            {
+                float face=Ease(.52f,.96f,u);
+                lateral*=1+face*(genes.Scale(Modifier.MuzzleWidth)-1);
+                if(genes.HasChanges(Modifier.MuzzleDepth) || genes.HasChanges(Modifier.SnoutStop))
+                {
+                    float stop=genes[Modifier.SnoutStop]/16f;
+                    float transition=Ease(.54f+.16f*stop,.96f-.153f*stop,u);
+                    y=Lerp(y,(p.y-lift)*skullHeight*genes.Scale(Modifier.MuzzleDepth)-.184f*skullHeight,transition);
+                    float dome=stop*Rounded((u-.544f)/.189f);
+                    y+=dome*.311f*skullHeight*forehead;
+                    lateral*=1-.32f*stop*transition;
+                }
+                y+=.021f*genes[Modifier.MuzzleCurve]*face*face;
+            }
+            if(Has(Branch.ApeMuzzle))y+=ApeDome(p);
             return new Vector3(headX+p.x*lateral,headY+y,z);
         }
 
@@ -427,13 +544,17 @@ namespace Wildform
                     if(i>=m.first && i<m.last)return m.frame.MultiplyPoint3x4(p);
             if(hasProfile && ((i>=faceFirst && i<faceEnd) || (i>=maneFirst && i<maneLast)))
                 return Skull(p);
-            return Reshape(p);
+            if(i<faceFirst || !Has(Trait.Sinuous))return Reshape(p);
+            var anchor=WaveAnchor(i);
+            return FitToSpine(p,anchor.joint,anchor.weight);
         }
 
-        Vector3 Reshape(Vector3 p)
+        Vector3 Reshape(Vector3 p) => Posture(p,FitTrunk(p));
+
+        Vector3 FitTrunk(Vector3 p)
         {
             if(!hasProfile || p.z>=NeckBase) return BodyMap(p);
-            if(p.z<=Occiput) return Skull(p);
+            if(p.z<=Occiput) return Cranium(p);
             float s=InverseLerp(NeckBase,Occiput,p.z);
             float t=s*s*(3-2*s);
             float bow=Sin(PI*s);
@@ -448,7 +569,7 @@ namespace Wildform
             float x=Lerp(baseAxis.x,headX,t);
             float axis=Lerp(baseAxis.y,headY,t)+collar*(arch+nod*Sin(2*PI*s));
             axis+=.011f*L(Trait.Sinuous)*collar;
-            Vector3 top=Skull(p);
+            Vector3 top=Cranium(p);
             float horizontal=Lerp(p.x*baseRadii.x,top.x-headX,t)*(1-.128f*muscle);
             float vertical=Lerp((p.y-lift)*baseRadii.y,top.y-headY,t);
             if(neckType is Trait neck && Power(neck)>0)

@@ -91,7 +91,7 @@ namespace Wildform.EditorTools
             var points=new List<Vector3>();
             var indices=new List<int>();
             var candidates=new List<Triangle>();
-            int pairs=0,detailed=0;
+            int designs=0,pairs=0,detailed=0;
 
             Triangle Face(int i) => new(points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
             bool Crosses(Region a,Region b)
@@ -115,6 +115,7 @@ namespace Wildform.EditorTools
 
             void Check(Genome genome,string label)
             {
+                designs++;
                 using var creature=new Creature(parent.transform,genome,shader);
                 var renderer=creature.Root.GetComponent<SkinnedMeshRenderer>();
                 creature.Model.GetTriangles(indices,0);
@@ -165,7 +166,37 @@ namespace Wildform.EditorTools
 
             try
             {
-                foreach(var form in Form.All)Check(form.Genome,form.Name);
+                for(int index=0;index<Form.RecipeCount;index++)
+                {
+                    var recipe=Form.RecipeAt(index);
+                    Check(recipe.Genome,recipe.Name);
+                }
+                if(extras>0)
+                {
+                    // On narrow heads the brow, ear and horn must share a
+                    // small patch of skull even during a listening gesture.
+                    var mare=Array.Find(Variations.All,v=>v.Name=="Solar Mare").Genome;
+                    var unicorn=Array.Find(Form.All,v=>v.Name=="Unicorn").Genome;
+                    foreach(var id in new[]{Modifier.EyeSpacing,Modifier.EyeHeight,Modifier.EyeSize,
+                        Modifier.EarWidth,Modifier.EarTilt})
+                        Check(mare.With(id,Modifiers.Get(id).Max),"Solar Mare "+id);
+                    Check(unicorn.With(Modifier.EarWidth,Modifiers.Get(Modifier.EarWidth).Max),"Unicorn wide ears");
+                }
+                // Exercise the full sweep of the arm web and the shoulders
+                // with separate equipment at rest, during launch and in flight.
+                if(extras>0)
+                foreach(var form in Form.All)
+                {
+                    var g=form.Genome;
+                    if(g[Branch.WebbedArms]==0 && g[Branch.KnuckleWalk]==0)continue;
+                    Check(g.With(Trait.Wings,5).With(Trait.Horn,4),form.Name+" feather wings");
+                    Check(g.With(Trait.Fins,4).With(Trait.TuftTail,4).With(Trait.Frost,5),form.Name+" fins");
+                    Check(g.With(Trait.Antlers,4).With(Trait.Spines,4).With(Trait.Verdant,4),form.Name+" antlers");
+                    Check(g.With(Trait.BatWings,5).With(Trait.SweptHorns,4),form.Name+" bat wings");
+                    Check(g.With(Trait.MothWings,5).With(Trait.Feelers,4),form.Name+" moth wings");
+                    Check(g.With(Trait.DorsalFin,5).With(Trait.CrescentTail,4),form.Name+" dorsal fin");
+                    Check(g.With(Trait.Mane,5).With(Trait.PlumeTail,4),form.Name+" mane");
+                }
                 for(int i=0;i<extras;i++)
                 {
                     var random=new System.Random((i+Form.All.Length)*971);
@@ -177,7 +208,7 @@ namespace Wildform.EditorTools
                     }
                     Check(g,"Mixed design "+(i+1));
                 }
-                Debug.Log($"Wildform attachment check passed. {Form.All.Length+extras} designs, {poses} poses each, {pairs} pairs, {detailed} triangle tests.");
+                Debug.Log($"Wildform attachment check passed. {designs} designs, {poses} poses each, {pairs} pairs, {detailed} triangle tests.");
             }
             finally
             {

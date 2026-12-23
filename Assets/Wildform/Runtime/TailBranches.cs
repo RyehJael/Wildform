@@ -304,7 +304,7 @@ namespace Wildform
                 var chain=new int[tail.Length];
                 chain[0]=hip;
                 float angle=spread*arc;
-                Vector3 Path(float t)=>DisplayCurve(seat,length,angle,t,false);
+                Vector3 Path(float t)=>DisplayCurve(seat,length,angle,t,false)+Vector3.forward*(tailExtension*t);
                 for(int k=1;k<chain.Length;k++)
                     chain[k]=Joint("Display "+i+"."+k,Path((k-.7f)/chain.Length),chain[k-1]);
                 tailFan.Add((chain,spread));
@@ -317,7 +317,8 @@ namespace Wildform
                     int first=mesh.Count;
                     float a=covert?arc*(i-.5f*Sign(i))/(pairs-1):angle;
                     var across=new Vector3(Cos(a),-Sin(a),-.081f*Sin(3*a));
-                    Vector3 Quill(float t)=>DisplayCurve(seat,length,a,t,covert);
+                    Vector3 Quill(float t)=>DisplayCurve(seat,length,a,t,covert)
+                        +Vector3.forward*(tailExtension*t*(covert?.756f:1));
                     // Sample more closely through the ocellus than the stem.
                     float U(float t)=>t+.121f*Sin(PI*t);
                     mesh.Tube(t=>Quill(U(t)),t=>DisplayProfile(U(t),rank,covert),

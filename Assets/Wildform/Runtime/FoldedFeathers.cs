@@ -35,12 +35,20 @@ namespace Wildform
                 hover=animal.L(Branch.HoverWings);
                 float rank=animal.wingMaturity;
                 float display=animal.wingDisplay;
+                float overlap=Sqrt(animal.genes.Scale(Proportion.Wingspan))-1;
+                float primaries=Sqrt(animal.genes.Scale(Modifier.FeatherLength))-1;
+                overlap+=primaries*.66f;
                 float start=Max(.099f,seat.z-.21f*scale);
                 float room=Max(.35f,animal.TailJoin()-start);
                 float reach=.596f+.26f*animal.L(Branch.SoaringWings)+.56f*hover;
                 if(!animal.Has(Trait.PlumeTail))reach+=.177f*display;
                 if(animal.Has(Trait.SpiritTails))reach=-.24f;
-                float length=Min((2.89f+.54f*hover+.22f*display)*scale,room+reach*scale)*(.57f+.43f*rank);
+                // Longer primaries overlap when folded. Leave the brush
+                // fan's clearance intact as the stack becomes deeper.
+                if(!animal.Has(Trait.SpiritTails))reach+=.43f*overlap;
+                float length=Min((2.89f+.54f*hover+.22f*display+.64f*overlap)*scale,room+reach*scale)*(.57f+.43f*rank);
+                if(animal.genes.HasChanges(Modifier.Wingspan) && overlap<0)
+                    length*=1+.79f*overlap;
                 float arc=Min(length,room*.48f);
                 float clearance=animal.HasSlot(Slot.Tail)?.50f*animal.width+.07f:.225f;
                 bool hips=animal.HasLegs && !animal.Has(Trait.Stilts);
@@ -49,9 +57,13 @@ namespace Wildform
                     animal.Has(Trait.Quills)||animal.Has(Trait.VeilFins);
                 float top=ridge?.72f:1.35f;
                 float bottom=hips?-.004f:-.408f;
+                float shoulder=animal.L(Branch.KnuckleWalk);
+                bottom+=.524f*shoulder;
+                lift+=.398f*shoulder;
                 float spread=(.54f+.46f*rank)*(1-.29f*hover);
+                spread*=Pow(animal.genes.Scale(Modifier.WingWidth),.28f);
                 float coat=.024f+.086f*animal.L(Trait.Feathers);
-                loft=(.55f+.45f*rank)*(1-.16f*hover)*(1+.073f*display);
+                loft=(.55f+.45f*rank)*(1-.16f*hover)*(1+.073f*display+.24f*overlap);
 
                 // Follow the chest, then let the primaries slide past the
                 // narrowing rump on a tangent instead of curling under it.
@@ -196,6 +208,9 @@ namespace Wildform
                 };
                 end=Lerp(end,row==0?.48f+.515f*hand:.406f-.061f*row,hover);
                 end+=.018f*Sin(41*u+row)-.045f*Ease(.943f,1,u);
+                if(row>3)end=Max(start+.063f,end-.016f*(row-3));
+                if(row==0 && owner.genes.HasChanges(Modifier.WingSweep))
+                    end+=.0047f*hand*owner.genes[Modifier.WingSweep];
                 float lower=row==0?.037f+1.056f*u-.218f*hand:.036f+.88f*u;
                 // The innermost secondaries tuck beneath the scapulars
                 // where the upper back falls away behind the shoulder.

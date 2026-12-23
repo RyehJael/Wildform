@@ -76,6 +76,9 @@ namespace Wildform
             var source=Reshape(Surface(from,PI*.5f));
             // A narrow leading bank follows the actual spine under the
             // billows, even at the first rank on a very long neck.
+            to+=genes[Modifier.HairCoverage]*.009f;
+            radius*=Sqrt(genes.Scale(Modifier.HairVolume));
+            run*=genes.Scale(Modifier.HairLength)*(1+.035f*genes[Modifier.HairFlow]);
             float Along(float t)=>Lerp(from,to,t);
             Vector3 Bank(float t)=>Reshape(Surface(Along(t),PI*.5f))+Vector3.up*(radius*.28f);
             mesh.Tube(Bank,t=>new Vector2(1,.71f)*radius*Pow(Max(0,Sin(PI*t)),.319f),
@@ -105,7 +108,7 @@ namespace Wildform
                     {
                         Vector3 Spiral(float t)
                         {
-                            float theta=t*2.76f*PI;
+                            float theta=t*(2.76f+.093f*genes[Modifier.HairCurl])*PI;
                             float r=h*(.059f+.923f*t);
                             return c+side*h*(.769f-.48f*t*t)+
                                 new Vector3(0,Sin(theta)*r,Cos(theta)*r+.37f*t*t);

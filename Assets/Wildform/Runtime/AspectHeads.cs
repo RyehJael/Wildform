@@ -12,6 +12,12 @@ namespace Wildform
             int first=mesh.Count;
             var a=genes.AspectOf(part);
             float k=Power(part);
+            if(baleen>0)
+            {
+                BaleenAspect(a,k);
+                Bud(part,first,Rostrum(1,.345f,0));
+                return;
+            }
             float size=.55f+.45f*headRank;
             bool earsHere=HasSlot(Slot.Ears);
             bool crest=HasSlot(Slot.Crown);

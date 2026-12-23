@@ -1,127 +1,142 @@
 WILDFORM
 Creature Designer
 
-Extract the whole folder, then open Wildform.exe. Keep Wildform_Data,
-MonoBleedingEdge, D3D12 and the runtime libraries next to the executable.
+Extract the entire folder and open Wildform.exe. Keep Wildform_Data,
+MonoBleedingEdge, D3D12 and the runtime libraries beside it.
 
-Choose Creature Designer to start with the white blob. Click + to grow a
-part or - to lower its rank. Each upgrade has five ranks. The last minus
-removes it. One undo restores a replaced part.
+FIT A PART
 
-ADD A LOCAL ASPECT
+Choose Creature Designer to start with a white blob. Click a body plan
+on the right. The creature changes immediately. Open another category
+to add a head, legs, a tail, wings or markings. A check marks a fitted
+part. Click it again at any time to edit it.
 
-Select any equipped body part and press V, or hold RT and press A.
-Choose Fire, Frost, Bloom, Storm, Moon or Sun. Use the usual rank controls.
-Press V or controller Y in Aspects to choose a different part.
-Each part gets one element with its own five ranks. Try Fire on Spade
-tail, Bloom on Fan ears or Storm on Flowing mane. Use Moon on Veined
-wings to see the translucent film. Switching paths keeps the element.
-On Crocodile, give Thick tail Frost. Watch the tips freeze at rank I,
-the plates turn to jagged ice at III and mist fall from the paddle at V.
+Press F for 25 starting forms. Press F again for 12 variations.
+Try modifying a form while it moves.
+Use Z to undo any change, including replacing a part or loading a form.
 
-CHOOSE A PATH
+SHAPE IT
 
-46 upgrades unlock 87 paths at rank five. Try Lithe frame, Diamond head
-or Slender neck for Runner’s frame, Viper head or Cobra hood.
-Click the gold sprout, select Choose path, or press Enter / controller A.
-Select a path and use + / - or the D-pad to change its rank. Esc / B
-returns to the parent. The last minus in a path keeps its parent at five.
+Each row controls one feature. Press + or - to take one step. Hold
+either button to repeat. Each step has its own undo. Dragging on the
+creature only turns the camera. More shows additional controls.
 
-Each parent supports one path. Changing paths starts the new one at rank
-one. Lowering or replacing the parent removes its path. Undo restores it.
-Older plant upgrades become Fan ears, Tapered tail and Shell with Bloom.
-Night lily becomes Moon on Shell. An existing local Aspect takes priority.
+Try Body → Segmented body. Set Segments to 8, then press + three
+times on Segment length for 1.3×. Increase Thickness. Add a ninth
+segment and see how it takes the same length. Try Jointed legs under
+Legs, change Pairs to 6, then press 2 to watch them walk. Compare
+your creature with Segments.jpg in the Examples folder.
 
-START FROM A FORM
+Use the round arrow to reset one setting. Reset shape restores the
+part's natural proportions and counts. Remove clears the entire part.
+You can shrink below 1×. Body length reaches 10×, neck length 8×,
+tail length 6× and wingspan 5×. Try up to 40 segments or 12 leg pairs.
 
-Open Forms with F or LB from Body. Choose Kitsune, Dragon, Elephant,
-Phoenix, Snake, Shark, Squid, Unicorn, Griffin, Stegosaurus, Moose, Hummingbird,
-Giraffe, Crocodile, Butterfly, Mossbell, Pterodactyl, Lion, Angelfish or
-Pufferfish. Click a portrait or press A on a controller to apply it.
-Change any part or undo the choice.
+TRY A DIFFERENT PALETTE
 
-BUILD BY HAND
+Choose Butterfly and open Traits. Set Amber pigment → Hue to 130°
+for green wing panels. Select Melanism to adjust the dark veins.
+In Affinity or Traits, change pattern size, position and hue. Reset
+look returns the current part to its original colors. See Colors.jpg
+in the Examples folder for six combinations to try.
 
-Open Recipes with I or choose Form recipes from the Options menu.
-Browse with A and D or the controller bumpers. Find next part selects
-an upgrade without changing the creature. Match its rank, then press I
-to see your progress. You can also click any row in the recipe.
+CHANGE THE BASE, STYLE OR ASPECT
 
-A check marks each matching rank. Leave unlisted upgrades at zero.
-The recipe shows Exact match when you have rebuilt the whole form.
+Base stage changes the original silhouette from 1 to 5. You can shape
+a part and choose a style at any stage. Choose Styles or press T.
+Use Apply style to start at stage 3 or press + to start at stage 1.
+Lower a style to zero to return to the base. Switching styles keeps
+your settings and local Aspect. Replacing the part clears its own
+settings. Shared trunk dimensions follow compatible body plans.
+
+Press V on an equipped body part. Choose Fire, Frost, Bloom, Storm,
+Moon or Sun. Each part has its own element with five visual stages.
+Press V or controller Y again to choose another part. Try Bloom on
+Fan ears, Frost on Thick tail or Storm on Flowing mane.
+
+FOLLOW A RECIPE
+
+Open Recipes with I. Browse designs with A and D or the bumpers.
+Use W and S, the wheel or the D-pad to read longer checklists.
+Find next edit jumps to a part or setting. Click any row to inspect
+the part. Apply one step makes the next change for you. Keep going
+until the recipe says Exact match. G replays your editing session.
+
+Choose Tiger under Forms → Variations. Press I and choose Start from
+Lion. Press Space to apply the first edit or hold it to repeat. Each
+change can be undone. Try Dragonfly from blank or Dolphin from Shark.
+The Examples folder contains the finished designs, a guide and the
+individual steps for each one.
 
 WATCH THE MOVEMENT
 
-Use 1 for idle, 2 for slow movement and 3 for fast movement. Click the
-three buttons beneath the creature, or press Space or controller X to
-cycle. Movement plays in place. Speed controls also work with the UI
-hidden. Turn on Auto-rotate beside the movement buttons or press O
-to orbit once every 30 seconds. Zoom and hide the interface as it turns.
-Press O again to stop, or take over with a drag, arrows or the right stick.
-Press C to stop rotation and reset the view.
+Use 1 for idle, 2 for slow movement or 3 for fast movement. Space
+or controller X cycles through the three. Movement plays in place.
+Turn on Auto-rotate beside the movement buttons or press O to orbit.
+Use C to stop rotation and restore the suggested view.
 
-- Compare the Kitsune's run, the Unicorn's gallop and the Elephant's
-  quick, grounded steps. Try the Phoenix's walk before it takes off.
-- Select the Hummingbird and press 3 for Hover. Other wings allow Fly. Choose
-  slow or idle to land. Removing wings restores the underlying gait.
-- Try Slither and Dash on the Snake, Swim and Burst on the Shark,
-  then Swim and Jet on the Squid. Watch its mantle contract.
+- On Butterfly, try Veined wings → More. Adjust Taper, Hindwing
+  length and Separation. Switch from fast to idle to see them fold.
+- On Shark, set Crescent tail → Fin angle to 90°. Try Swim stroke
+  under Streamlined. Compare the result with Blue Whale.
+- On Lion, raise Mane from stage 4 to 5. Grow out the volume, or
+  adjust Tuft size and Tip curl under Tufted tail.
+- On Unicorn, lengthen Flowing mane and turn up Flow. Press 3.
+- On Water Dragon, adjust Length in the body panel. Remove Blade fins
+  and Amphibious to slither. Add legs to try walking.
+- On Octopus, change Pairs, Curl and Flexibility under Tentacles.
+- On Gorilla, change Posture under Raised chest and try other hands.
+- On Moose, adjust Palm width and Branching under Antlers.
+- On Kitsune, grow more pairs of tails or adjust Spread.
+- On any coated creature, adjust hue and gloss in Skin. Color the
+  markings separately in Markings and the irises in Eyes.
 
-TRY THE ANATOMY
-
-- On Angelfish, change Disc body from 5 to 1 and back. Turn to the
-  front to see the body thin as it deepens. Try Moon on Veil fins.
-- On Pufferfish, select Puffer body and press Enter or controller A
-  to preview Inflate. Try Frost on Puffer spines and Bloom on Reef head.
-
-- Watch the Kitsune from the front. Each extra rank of Spirit tails
-  adds two brushes around the central tail, up to nine.
-- Compare Hooves on Slender legs and Pillar legs. Try Talons & paws
-  for a bird's forefeet and a cat's hind feet.
-- Lion starts with Mane 4. In Back, raise Mane to 5 for a fuller ruff.
-  Restore rank 4 to match the recipe. To try the feline paths separately,
-  choose Feline muzzle on Tapered muzzle 5 or Big cat stride on Spring legs 5.
-- On Unicorn, press 3 to gallop and watch the long locks sweep over the
-  shoulder. Change Flowing mane from 5 to 3 to see the shorter fall.
-- On the Squid, lower Grasping arms in Mouth from five to four.
-  The long feeding tentacles retract and the eight short arms remain.
-- For a slither, use Sinuous body without legs or feet. Feet alone
-  give a short-legged stance. Try the Snake in motion from above.
-- Give the Stegosaurus Fungal plates. Grow a Tufted tail to five
-  and try Flaming tail or Frost tail. These work with any affinity.
-- Pick Mossbell. Lower Bloom on Shell to one, then raise it to five
-  to open the lotus. Switch to Moon on Shell for a night lily.
-- Remove Melanism, Amber pigment and Pearl dust from Butterfly to see
-  the pale Mosaic wings. Try Moon affinity for a different palette.
-- Try the Butterfly's six-legged Step and the Pterodactyl's Fly.
-- Tilt below the horizon to see the underside of wings and fins.
+CONTROLS
 
                                 Keyboard / mouse       Controller
-Local aspect                    V                      RT + A
-Choose aspect target            V in Aspects           Y in Aspects
+Choose a part                   W A S D or click       D-pad
+Fit or edit a part              Enter                  A
+Switch category                 Q / E                  LB / RB
+Choose a setting                W / S                  D-pad up / down
+Adjust one step                 A / D or - / +         D-pad left / right
+Reset one setting               Backspace              Press right stick
+Open styles                     T                      Y in part editor
+Remove part                     Remove button          LT + Y
+Preview motion                  Enter in editor        A in part editor
+Local Aspect                    V                      RT + A
+Choose Aspect target            V or [ / ]             Y in Aspects
 Starting forms                  F                      LB from Body
+Switch to variations            F again                Y in Forms
 Recipes                         I                      Options menu
 Browse recipes                  A / D                  LB / RB
-Find next part                  Enter                  A
-Choose a trait                  W / S or click         D-pad up / down
-Switch category                 Q / E                  LB / RB
-Gain or lose a rank             D / A or + / -         D-pad right / left
-Add or preview ability          Enter                  A
+Read next recipe page           W / S or scroll        D-pad up / down
+Start a variation at its base   R in recipe            Y in recipe
+Find next edit                  Enter                  A
+Apply one recipe step           Space                  X
 Rotate and tilt                 Drag or arrows         Right stick
 Auto-rotate                     O or switch            Options menu
 Zoom                            Wheel or PgUp/PgDn     RT / LT
-Reset camera                    C or middle click      Press right stick
+Reset camera                    C or middle click      RS in part browser
 Cycle idle / slow / fast        Space                  X
 Choose speed directly           1 / 2 / 3
 Hide or show interface          Tab                    Press left stick
-Random creature                 R                      Y
+Random creature                 R                      Y in part browser
 Undo / redo                     Z / Y                  Options menu
-Replay growth                   G                      Options menu
+Replay edits                    G                      Options menu
 Start over                      Delete                 Options menu
 Save and load                   J or book icon         View / Select
+Export or import a design       Ctrl+C / Ctrl+V        Book, last row
 Controls                        F1                     Options menu
 Options                         M                      Menu / Start
 Back                            Esc                    B
 
-You can save three designs locally. The book saves the finished form.
-Replay and undo follow the current editing session. Save before quitting.
+SAVE AND SHARE
+
+Press J to save a finished design to one of three local slots. Save
+before quitting. Replay and undo follow the current editing session.
+
+Choose Export to clipboard. Paste the entire WF1: code into a message
+or text file. To try a .wildform file, open it in a text editor, copy
+the code and choose Import from clipboard. Importing is undoable and
+leaves the journal slots intact. Use an updated designer on both ends
+to transfer the new settings.

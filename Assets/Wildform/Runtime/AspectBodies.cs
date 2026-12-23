@@ -36,6 +36,7 @@ namespace Wildform
                 Trait.Lithe=>Rounded((u-.475f-.12f*y)/.21f)*Rounded((y-.48f)/.41f),
                 Trait.Upright=>Rounded((u-.21f+.12f*y)/.166f)*Rounded((y-.04f)/.66f),
                 Trait.Sinuous=>Rounded((u-.227f)/(.081f+.092f*q))*Rounded((y-.327f)/.53f),
+                Trait.Streamlined when rorqual>0=>Rounded((u-.42f)/.31f)*Rounded((y-.71f)/.32f),
                 Trait.Streamlined=>Rounded((u-.312f-.073f*y)/.181f)*Rounded((y-.19f)/.417f),
                 Trait.Mantled=>Rounded((u-.218f)/.097f)*(.88f+.12f*y),
                 Trait.DiscBody=>Rounded((u-DiscBar(0,y))/.081f)+
@@ -43,7 +44,7 @@ namespace Wildform
                     (bodyStage>=4?Rounded((u-DiscBar(-1,y))/.063f):0),
                 Trait.PuffBody=>Rounded((u-.49f)/.367f)*Rounded((y-(HasLegs?.395f:-.246f))/.44f),
                 _=>Ease(.234f,.574f,u)*(.651f+.349f*y)*
-                    (.52f-.48f*Cos(19.28f*(bodyStart+bodySpan*u)))
+                    (.52f-.48f*Cos(RingPhase(bodyStart+bodySpan*u)))
             };
             float cut=bodyElement switch {
                 Aspect.Fire=>.92f+.23f*Sin(17*u+5*y),
@@ -100,6 +101,7 @@ namespace Wildform
                     case Trait.Lithe: HipBrush(s);break;
                     case Trait.Upright: BreastFan(s);break;
                     case Trait.Sinuous: SerpentHood(s);break;
+                    case Trait.Streamlined when rorqual>0: WhaleMantle(s);break;
                     case Trait.Streamlined: GillCovers(s);break;
                     case Trait.Mantled: MantleCuff(s);break;
                     case Trait.Segmented: Abdomen(s);break;
@@ -483,8 +485,14 @@ namespace Wildform
         void Abdomen(int s)
         {
             float size=bodyScale;
-            float spacing=2*PI/19.28f;
-            float rearRing=(Floor(BodyZ(.95f)/spacing-.5f)+.5f)*spacing;
+            float spacing=ringPitch;
+            float rearRing=shapedRings?segmentRoot+(genes[Modifier.Segments]-.5f)*spacing:
+                (Floor(BodyZ(.95f)/spacing-.5f)+.5f)*spacing;
+            if(shapedRings)
+            {
+                while(rearRing>BodyZ(.99f))rearRing-=spacing;
+                size*=Min(1,spacing/Genome.RingPitch);
+            }
             int count=Min(bodyStage,1+Max(0,FloorToInt((rearRing-BodyZ(.31f))/spacing)));
             for(int i=0;i<count;i++)
             {

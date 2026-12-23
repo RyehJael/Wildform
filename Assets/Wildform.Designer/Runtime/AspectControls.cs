@@ -32,13 +32,14 @@ namespace Wildform
 
         void FocusAspect(Trait? part)
         {
+            InShape=false;
             Page=AspectPage;
             int index=part.HasValue?Targets.IndexOf(part.Value):-1;
             InTargets=index<0 && Targets.Count>1;
             TargetIndex=Mathf.Max(0,index);
             AspectTarget=Targets.Count==0?null:Targets[TargetIndex];
             Row=AspectTarget.HasValue?AspectRow(Displayed.AspectOf(Selected)):0;
-            if(AspectTarget.HasValue && !InTargets)glade.Reveal(Selected);
+            if(AspectTarget.HasValue && !InTargets)glade?.Reveal(Selected);
             if(RecipePart!=AspectTarget)RecipePart=null;
             repeatAt=float.PositiveInfinity;
         }
@@ -60,7 +61,8 @@ namespace Wildform
             }
             Page=part.HasValue?Catalogue.PageOf(part.Value):0;
             Row=part.HasValue?Catalogue.RowOf(part.Value):0;
-            if(part.HasValue)glade.Reveal(part.Value);
+            EditShape();
+            if(part.HasValue)glade?.Reveal(part.Value);
         }
 
         void RankAspect(int row,int delta)
@@ -76,7 +78,7 @@ namespace Wildform
             var next=g.WithAspect(part,aspect,Mathf.Clamp(rank+delta,0,Catalogue.MaxRank));
             if(next==g)return;
             Change(next);
-            glade.Reveal(part);
+            glade?.Reveal(part);
             if(other!=Aspect.None && other!=aspect)Tell(other+" replaced on "+g.Ability(part).Name);
         }
 
@@ -87,7 +89,7 @@ namespace Wildform
             var aspect=g.AspectOf(part);
             if(aspect==Aspect.None)return;
             Change(g.WithAspect(part,aspect,0));
-            glade.Reveal(part);
+            glade?.Reveal(part);
             Tell(aspect+" removed from "+g.Ability(part).Name);
         }
 

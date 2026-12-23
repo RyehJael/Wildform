@@ -16,7 +16,9 @@ Shader "Wildform/Pedestal"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             float4 _Contact;
-            float4 _Tracks[12];
+            // Two footprints per pair. Continuous spines still use the first twelve stations.
+            float4 _Tracks[24];
+            float _ContinuousShadow;
             float _Supports;
             float4 _Bloom;
             struct Input { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float4 param:TEXCOORD0; };
@@ -97,12 +99,26 @@ Shader "Wildform/Pedestal"
                 if (_Supports>0)
                 {
                     float closest = 0;
-                    [unroll] for(int j=0;j<12;j++)
+                    if (_ContinuousShadow>0)
                     {
-                        float4 contact = _Tracks[j];
+                        // Uniform stations along the moving spine let a long
+                        // serpent cast a continuous, tapering contact shadow.
+                        float along = saturate((i.world.z-_Tracks[0].y)/max(.001,_Tracks[11].y-_Tracks[0].y))*11;
+                        int k = min((int)along,10);
+                        float4 contact = lerp(_Tracks[k],_Tracks[k+1],along-k);
                         float2 delta = i.world.xz-contact.xy;
                         float weight = saturate(1-dot(delta,delta)*contact.z*.56);
-                        closest=max(closest,contact.w*weight*weight);
+                        closest=contact.w*weight*weight;
+                    }
+                    else
+                    {
+                        [unroll] for(int j=0;j<24;j++)
+                        {
+                            float4 contact = _Tracks[j];
+                            float2 delta = i.world.xz-contact.xy;
+                            float weight = saturate(1-dot(delta,delta)*contact.z*.56);
+                            closest=max(closest,contact.w*weight*weight);
+                        }
                     }
                     deep = lerp(deep,closest,_Supports);
                     occlusion *= 1-.28*_Supports;

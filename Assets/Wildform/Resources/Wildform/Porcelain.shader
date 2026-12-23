@@ -2,6 +2,7 @@ Shader "Wildform/Porcelain"
 {
     Properties
     {
+        [HideInInspector] _SkinScale ("Skinned model scale", Vector) = (1,1,1,0)
         [HideInInspector] _BendRange ("Bend range", Vector) = (0,0,0,0)
         [HideInInspector] _WriteDepth ("Write depth", Float) = 1
         [HideInInspector] _Source ("Source", Float) = 1
@@ -12,12 +13,15 @@ Shader "Wildform/Porcelain"
     #define BEND_SAMPLES 96
     CBUFFER_START(UnityPerMaterial)
         float4 _Form, _Hide, _Magic, _Traits, _Ecology, _Accent, _Ink, _Glow, _Belly;
+        float4 _PatternEdit, _SurfaceEdit, _TintEdit;
+        float4 _AffinityEdit, _FrostingEdit, _WarningEdit, _StarEdit, _SeamEdit, _VeinEdit, _RippleEdit;
         float4 _Vision, _Coat, _Marks, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
         float4 _AspectCue, _AspectChange, _BasePigment;
         float _Pulse, _WriteDepth, _Source, _Destination;
-        float4 _BendRange;
+        float4 _BendRange, _SkinScale;
         float _FeatherFold, _Feline;
         float4 _Reef;
+        float4 _Whale, _WhalePanels;
         float4 _BendData[BEND_SAMPLES];
         float4 _BendLift[BEND_SAMPLES];
     CBUFFER_END
@@ -76,14 +80,20 @@ Shader "Wildform/Porcelain"
         grad=(v+t*(2*q+3*t*r))*rate;
     }
 
-    void BendBody(inout float3 p, inout float3 n, float station, float3 mount)
+    void BendSample(float station, out int i, out float t)
     {
-        if (_BendRange.z < .5) return;
+        float coord = clamp((station-_BendRange.x)*_BendRange.y,0,BEND_SAMPLES-3);
+        i = min((int)coord,BEND_SAMPLES-4);
+        t = coord-i;
+    }
+
+    void BendSkin(inout float3 p, inout float3 n, float station, float3 mount)
+    {
         float folded = mount.z > 0 ? _FeatherFold : 0;
         station = lerp(lerp(station,mount.x,mount.y),mount.z,folded);
-        float coord = clamp((station-_BendRange.x)*_BendRange.y,0,BEND_SAMPLES-3);
-        int i = min((int)coord,BEND_SAMPLES-4);
-        float t = coord-i;
+        int i;
+        float t;
+        BendSample(station,i,t);
         float rate = _BendRange.y*(1-mount.y*(1-folded));
         float4 curve, grad;
         Span(_BendData[i],_BendData[i+1],_BendData[i+2],_BendData[i+3],t,rate,curve,grad);
@@ -132,6 +142,66 @@ Shader "Wildform/Porcelain"
             1+grad.z+dcs*w+cs*dw-slope.z*v+sn*dv*slope.y);
         n = normalize(cross(dy,dz)*n.x+cross(dz,dx)*n.y+cross(dx,dy)*n.z);
     }
+
+    void TurnSection(inout float2 offset, inout float2 normal, float sine)
+    {
+        float s = clamp(sine,-1,1);
+        float c = sqrt(1-s*s);
+        offset = c*offset + s*float2(offset.y,-offset.x);
+        normal = c*normal + s*float2(normal.y,-normal.x);
+    }
+
+    void BendBody(inout float3 p, inout float3 n, float station, float4 mount)
+    {
+        if (_BendRange.z < .5) return;
+        float3 rigid = p, normal = n;
+        if (mount.w > 0)
+        {
+            // Turn the entire part around one spinal section. Applying the
+            // skin's distance falloff here would still shear a wide crown.
+            int i;
+            float t;
+            BendSample(mount.x,i,t);
+            float4 curve, unused;
+            Span(_BendData[i],_BendData[i+1],_BendData[i+2],_BendData[i+3],t,0,curve,unused);
+            rigid.xz -= float2(curve.y,mount.x);
+            TurnSection(rigid.xz,normal.xz,curve.w);
+            if (_BendRange.z > 1.5)
+            {
+                float4 lift;
+                Span(_BendLift[i],_BendLift[i+1],_BendLift[i+2],_BendLift[i+3],t,0,lift,unused);
+                rigid.y -= lift.y;
+                TurnSection(rigid.yz,normal.yz,lift.z);
+                rigid.y += lift.y+lift.x;
+            }
+            rigid.xz += float2(curve.y+curve.x,mount.x+curve.z);
+        }
+        else if (mount.z < 0)
+        {
+            // Let solved legs keep their skinned position. Return control
+            // to the airborne bend as the feet leave the ground.
+            float planted = _BendRange.z < 1.5 ? 1 : _BendLift[1].w;
+            mount.w = -mount.z * planted;
+            mount.y *= 1-planted;
+        }
+        if (mount.w < 1) BendSkin(p,n,station,mount.xyz);
+        p = lerp(p,rigid,mount.w);
+        n = normalize(lerp(n,normal,mount.w));
+    }
+
+    void DeformSkin(inout float3 p, inout float3 n, float station, float4 mount, float4 detail)
+    {
+        if (_BendRange.z < .5 && _AspectCue.w < 1.5) return;
+        // Unity skins with the actor's scale already applied. Pivot points,
+        // spine samples and attached effects are all in the unscaled rig.
+        float3 scale = max(_SkinScale.xyz, 1e-6);
+        p /= scale;
+        n *= scale;
+        AspectFlutter(p,detail);
+        BendBody(p,n,station,mount);
+        p *= scale;
+        n = normalize(n / scale);
+    }
     ENDHLSL
     SubShader
     {
@@ -158,7 +228,7 @@ Shader "Wildform/Porcelain"
                 float4 color:COLOR;
                 float4 param:TEXCOORD0;
                 float4 bind:TEXCOORD1;
-                float3 mount:TEXCOORD2;
+                float4 mount:TEXCOORD2;
                 float3 patternPos:TEXCOORD3;
                 float4 element:TEXCOORD4;
                 float4 detail:TEXCOORD5;
@@ -180,8 +250,7 @@ Shader "Wildform/Porcelain"
                 Interp o;
                 o.element=_AspectCue.w>.5?v.element:0;
                 o.detail=_AspectCue.w>1.5?v.detail:0;
-                AspectFlutter(v.vertex.xyz,v.detail);
-                BendBody(v.vertex.xyz,v.normal,v.bind.w,v.mount);
+                DeformSkin(v.vertex.xyz,v.normal,v.bind.w,v.mount,v.detail);
                 o.world = TransformObjectToWorld(v.vertex.xyz);
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
@@ -204,9 +273,25 @@ Shader "Wildform/Porcelain"
                     pupil=length(uv*float2(.953,1.613));
                     iris=lerp(float3(.34,.88,.81),float3(.974,.604,.17),uv.y+.43);
                 }
-                if(_Vision.x==3) iris=lerp(iris,float3(.083,.062,.116),.72+.23*rank);
+                if(_Vision.x==3)
+                {
+                    // Reveal a little of the underlying iris when tinting a
+                    // dark bead. Keep the center black and the reflections white.
+                    float tint=saturate(abs(_TintEdit.y)*.87);
+                    iris=lerp(iris,float3(.083,.062,.116),(.72+.23*rank)*(1-.68*tint));
+                }
                 if(_Vision.x==6) iris=lerp(iris,float3(1,.336,.194),.65);
+                if(_TintEdit.y!=0)iris=RotatePigment(iris,_TintEdit.y);
                 float3 c = lerp(float3(.037,.047,.076),iris,.91*smoothstep(.67,.807,pupil)*(1-smoothstep(.769,.97,d)));
+                if (_Vision.x==1 && _Reef.w>0)
+                {
+                    // A horizontal aperture sits in a striated brass iris.
+                    float aperture=length(float2(uv.x*1.23,uv.y*(3.61+rank)-.07));
+                    float ray=sin(77*atan2(uv.y,uv.x)+3*d);
+                    float3 brass=lerp(iris,1.36*iris,saturate(.48+.19*ray-.41*uv.y));
+                    float ring=smoothstep(.9,1.05,aperture)*(1-smoothstep(.76,.984,d));
+                    c=lerp(c,lerp(float3(.052,.021,.047),brass,ring),_Reef.w);
+                }
                 if (_Vision.x==2 && _Feline>0)
                 {
                     float r=length(uv*float2(1.41,.93));
@@ -255,6 +340,8 @@ Shader "Wildform/Porcelain"
                     return half4(color,round(i.detail.x)==10?0:surface.a);
                 }
                 if (kind!=7 && kind<16) c = Pattern(c,i.bind,i.patternPos,i.param,kind==15?5:kind,n,i.world,glow);
+                if(kind==1 && _WhalePanels.w>0 && i.element.w>.001)
+                    c=WhaleMarking(c,i.bind,i.param,i.element,glow);
                 if(kind==16)
                 {
                     float fire=sin(_Time.y*8-9*i.param.w+3*i.param.x);
@@ -288,6 +375,8 @@ Shader "Wildform/Porcelain"
                 float spec = saturate(dot(n,normalize(l+v)));
                 float gloss = kind==3 || kind==6 ? .26 : kind==4 ? .54 : .065;
                 gloss += .066*_Hide.y+.19*_Coat.z;
+                if (kind==1 || kind==0 || kind==10 || kind==12)
+                    gloss = saturate(gloss*(1+_SurfaceEdit.y)+.38*max(0,_SurfaceEdit.y));
                 if (kind==7) gloss = .019;
                 if (kind==13) gloss=.132;
                 float fill=saturate(dot(n,normalize(float3(.87,.341,-.423))));
@@ -315,10 +404,9 @@ Shader "Wildform/Porcelain"
             #pragma vertex CastShadow
             #pragma fragment ShadowPassFragment
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
-            Varyings CastShadow(Attributes v, float4 bind : TEXCOORD1, float3 mount : TEXCOORD2, float4 detail : TEXCOORD5)
+            Varyings CastShadow(Attributes v, float4 bind : TEXCOORD1, float4 mount : TEXCOORD2, float4 detail : TEXCOORD5)
             {
-                AspectFlutter(v.positionOS.xyz,detail);
-                BendBody(v.positionOS.xyz,v.normalOS,bind.w,mount);
+                DeformSkin(v.positionOS.xyz,v.normalOS,bind.w,mount,detail);
                 return ShadowPassVertex(v);
             }
             ENDHLSL

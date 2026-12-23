@@ -121,11 +121,15 @@ namespace Wildform
             float power=Power(Trait.Plates);
             bool narrow=HasSlot(Slot.Sides);
             float span=Max(.41f,TailJoin()-.315f);
-            int rows=Max(3,RoundToInt(span/.412f));
+            // Grow the shelf as well as the row count on very long trunks.
+            // Keep four samples per gill when the rows become small on screen.
+            int rows=Max(3,RoundToInt((stretch<=11?span:span-stretch+DetailSpan)/.412f));
+            int gills=rows<=32?22:15;
+            int radial=gills*4,rings=rows<=32?30:18;
             float step=span/rows;
             for(int row=0;row<rows;row++)
             {
-                float z=.141f+step*(row+.5f);
+                float z=Slide(.141f+step*(row+.5f),Modifier.BackPosition);
                 float u=(row+.5f)/rows;
                 int sign=row%2==0?1:-1;
                 var socket=Surface(z,PI*.5f-sign*(narrow?.096f:.223f));
@@ -141,7 +145,6 @@ namespace Wildform
                     t=>new Vector2(1,.824f)*size*(.092f+.061f*Pow(2*t-1,2)),
                     t=>Mix(Colors.Base,cream,Ease(.19f,.821f,t)),_=>skin,Finish.Petal,10,15);
                 BlendSocket(first,.109f);
-                const int radial=88,rings=30;
                 for(int j=0;j<=rings;j++)
                 {
                     float t=j/(float)rings;
@@ -151,7 +154,7 @@ namespace Wildform
                     for(int i=0;i<radial;i++)
                     {
                         float a=2*PI*i/radial;
-                        float gill=.5f+.5f*Cos(22*a+.649f*r);
+                        float gill=.5f+.5f*Cos(gills*a+.649f*r);
                         float flute=1+.052f*r*Sin(7*a+row)+.041f*r*Sin(5*a);
                         float y=underside?-.094f*Cos(PI*t)-.036f*gill*r:
                             .171f*Pow(Clamp01(-Cos(PI*t)),.818f);

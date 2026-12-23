@@ -9,87 +9,103 @@ namespace Wildform
     {
         void RecipePage(Rect box)
         {
-            // A recipe is a read-only view of ordinary editable ranks. Opening
-            // the next difference selects a row without changing the design.
             var form=game.Recipe;
+            var target=form.Genome;
             var g=game.Displayed;
-            var next=form.NextPart(g);
-            int same=0;
-            float cx=box.x+185, left=box.x+357, y=box.y+165;
+            var next=game.NextEdit;
+            float cx=box.x+185, left=box.x+357;
             float width=box.xMax-left-36;
-            Centered(Center(cx,box.y+159,216,42),form.Name,29,Ivory,true);
+            bool variation=game.RecipeIndex>=Form.All.Length;
+            TextAt(Center(cx,box.y+154,198,43),form.Name,29,Ivory,TextAnchor.MiddleCenter,true,fit:true);
             for(int side=-1;side<=1;side+=2)
             {
-                var button=Center(cx+side*123,box.y+159,42,42);
+                var button=Center(cx+side*123,box.y+154,42,42);
                 bool hover=Target(button,Command.BrowseRecipe,side);
                 Frame(button,hover?Hex(0x245346):Ink,hover?Gold:Edge,20);
                 Glyph(side<0?Mark.Left:Mark.Right,button.center.x,button.center.y,23,hover?Gold:Ivory);
             }
-            Paint(Center(cx,box.y+333,314,307),Pen.Aura,Alpha(Gold,.157f));
-            Portrait(game.RecipeIndex,Center(cx,box.y+331,308,246));
-            Centered(Center(cx,box.y+480,300,30),game.Pad?"LB / RB    Browse forms":"A / D    Browse forms",16,Smoke);
-            TextAt(Box(left+13,box.y+113,115,33),"Category",16,Gold);
-            TextAt(Box(left+160,box.y+113,191,33),"Upgrade",16,Gold);
-            TextAt(Box(left+width-97,box.y+113,70,33),"Rank",16,Gold,TextAnchor.MiddleRight);
-            float step=Mathf.Min(42,518f/form.Genome.Count);
-            int row=0;
-            for(int page=0;page<Catalogue.Groups.Length;page++)
-            foreach(var part in Catalogue.Groups[page])
+            float imageY=box.y+(variation?291:320);
+            Paint(Center(cx,imageY,314,291),Pen.Aura,Alpha(Gold,.157f));
+            Portrait(game.RecipeIndex,Center(cx,imageY,variation?260:308,variation?208:246));
+            if(variation)
             {
-                int target=form.Genome[part];
-                if(target==0)continue;
-                bool matched=g[part]==target && (form.Genome.AspectRank(part)>0 || g.AspectRank(part)==0);
-                if(matched)same++;
-                float at=y+row++*step;
-                var r=Center(left+width*.5f,at,width,step-2);
-                bool hover=Target(r,Command.FindPart,(int)part);
-                if(hover || row%2==1)Plate(r,hover?Hex(0x245346):Hex(0x133932),5);
-                TextAt(Box(left+13,at-15,116,30),Catalogue.Pages[page],16,matched?Mint:Smoke);
-                Illustration(part,left+134,at,step*.79f);
-                TextAt(Box(left+160,at-15,209,30),Catalogue.Get(part).Name,17,hover?Gold:Ivory);
-                if(g.AspectRank(part)>0)AspectIcon(g.AspectOf(part),left+width-64,at,Mathf.Min(23,step*.83f));
-                TextAt(Box(left+width-105,at-15,70,30),target.ToString(),17,matched?Mint:Gold,TextAnchor.MiddleRight);
-                if(matched)Glyph(Mark.Check,left+width-17,at,17,Mint);
-                var aspect=form.Genome.AspectOf(part);
-                if(aspect!=Aspect.None)
-                {
-                    at=y+row++*step;
-                    matched=g.SameAspect(form.Genome,part);
-                    if(matched)same++;
-                    var aspectRow=Center(left+width*.5f,at,width,step-2);
-                    hover=Target(aspectRow,Command.FindPart,(int)part);
-                    Plate(aspectRow,hover?Hex(0x245346):Hex(0x183b35),5);
-                    TextAt(Box(left+24,at-15,97,30),"Aspect",15,Gold);
-                    AspectIcon(aspect,left+134,at,step*.74f);
-                    TextAt(Box(left+160,at-15,213,30),aspect.ToString(),16,hover?Gold:Ivory);
-                    TextAt(Box(left+width-105,at-15,70,30),form.Genome.AspectRank(part).ToString(),17,matched?Mint:Gold,TextAnchor.MiddleRight);
-                    if(matched)Glyph(Mark.Check,left+width-17,at,17,Mint);
-                }
-                var branch=form.Genome.Path(part);
-                if(branch==null)continue;
-                at=y+row++*step;
-                matched=g[branch.Id]==form.Genome[branch.Id];
-                if(matched)same++;
-                var pathRow=Center(left+width*.5f,at,width,step-2);
-                hover=Target(pathRow,Command.FindPart,(int)part);
-                Plate(pathRow,hover?Hex(0x245346):Hex(0x183b35),5);
-                TextAt(Box(left+24,at-15,97,30),"Path",15,Gold);
-                Glyph(Mark.Sprout,left+134,at,18,Mint);
-                TextAt(Box(left+160,at-15,213,30),branch.Upgrade.Name,16,hover?Gold:Ivory);
-                TextAt(Box(left+width-105,at-15,70,30),form.Genome[branch.Id].ToString(),17,matched?Mint:Gold,TextAnchor.MiddleRight);
-                if(matched)Glyph(Mark.Check,left+width-17,at,17,Mint);
+                bool atStart=form.Basis==null?g.Empty:g.Matches(form.Basis.Genome);
+                string basis=form.Basis?.Name??"blank";
+                Button(Center(cx,box.y+427,278,40),Command.RecipeStart,
+                    atStart?"At start   ·   "+basis:"Start from "+basis+(game.Pad?"   Y":"   R"),15,false,0,!atStart);
             }
-            string status=!next.HasValue?"Exact match":same+" / "+form.Genome.Count+" ranks matched";
-            Centered(Center(cx,box.y+543,310,40),status,20,Mint);
-            bool effect=next.HasValue && !g.SameAspect(form.Genome,next.Value) && g[next.Value]==form.Genome[next.Value];
-            string hint=effect?(form.Genome.AspectRank(next.Value)>0?
-                form.Genome.AspectOf(next.Value)+" "+form.Genome.AspectRank(next.Value)+" on "+Catalogue.Get(next.Value).Name:
-                "Remove "+g.AspectOf(next.Value)+" on "+Catalogue.Get(next.Value).Name):"Leave unlisted parts at rank zero.";
-            Centered(Center(cx,box.y+581,300,35),hint,15,effect?Gold:Pale);
-            string buttonText=(game.Pad?"A    ":"")+(!next.HasValue?"Back to designer":effect?"Find aspect":"Find next part");
-            Button(Center(cx,box.y+636,265,49),next.HasValue?Command.FindPart:Command.Cancel,
-                buttonText,18,true,(int)next.GetValueOrDefault());
-            Centered(Center(cx,box.y+686,317,31),game.Pad?"B    Close":"Select a row to inspect that part.",15,Smoke);
+            Centered(Center(cx,box.y+473,300,30),game.Pad?"LB / RB    Browse forms":"A / D    Browse forms",16,Smoke);
+            TextAt(Box(left+13,box.y+109,119,33),"Category",16,Gold);
+            TextAt(Box(left+153,box.y+109,192,33),"Part or detail",16,Gold);
+            TextAt(Box(left+width-97,box.y+109,70,33),"Target",16,Gold,TextAnchor.MiddleRight);
+
+            float step=Mathf.Min(42,501f/Mathf.Max(1,game.SheetEnd-game.SheetStart));
+            for(int i=game.SheetStart;i<game.SheetEnd;i++)
+            {
+                var item=game.Checklist[i];
+                var part=item.Part;
+                bool selected=next.HasValue && item.Is(next.Value);
+                float y=box.y+145+(i-game.SheetStart+.5f)*step;
+                var r=Center(left+width*.5f,y,width,step-2);
+                bool hover=Target(r,Command.RecipeItem,i);
+                bool main=item.Kind==EditKind.Part;
+                Plate(r,hover?Hex(0x245346):selected?Hex(0x244c3b):main?Hex(0x173d36):Hex(0x10322f),5);
+                string category,label,value;
+                float x=left+126;
+                switch(item.Kind)
+                {
+                    case EditKind.Style:
+                        category="Style";
+                        var style=target.Path(part)??g.Path(part);
+                        label=style.Upgrade.Name;
+                        value=target[style.Id]>0?target[style.Id].ToString():"Remove";
+                        Glyph(Mark.Sprout,x,y,18,Mint);
+                        break;
+                    case EditKind.Aspect:
+                        category="Aspect";
+                        var aspect=target.AspectOf(part);
+                        if(aspect==Aspect.None)aspect=g.AspectOf(part);
+                        label=aspect.ToString();
+                        value=target.AspectRank(part)>0?target.AspectRank(part).ToString():"Remove";
+                        AspectIcon(aspect,x,y,step*.74f);
+                        break;
+                    case EditKind.Shape:
+                        category=target.HasChanges(item.Setting)?"Shape":"Reset";
+                        var info=Modifiers.Get(item.Setting);
+                        label=info.LabelFor(part);
+                        value=info.Format(target[item.Setting]);
+                        Glyph(Mark.Diamond,x,y,13,Mint);
+                        break;
+                    default:
+                        category=Catalogue.Pages[Catalogue.PageOf(part)];
+                        label=Catalogue.Get(part).Name;
+                        value=target.Has(part)?target[part].ToString():"Remove";
+                        Illustration(part,x,y,step*.82f);
+                        break;
+                }
+                TextAt(Box(left+(main?13:25),y-14,89,28),category,main?16:15,selected?Gold:Smoke,fit:true);
+                TextAt(Box(left+153,y-14,width-264,28),label,main?17:16,main||hover?Ivory:Pale,fit:true);
+                TextAt(Box(left+width-106,y-14,76,28),value,17,item.Matched?Mint:Gold,TextAnchor.MiddleRight,fit:true);
+                if(item.Matched)Glyph(Mark.Check,left+width-14,y,16,Mint);
+                if(selected)Glyph(Mark.Right,left+width-14,y,15,Gold);
+            }
+            if(game.RecipeSheets>1)
+            {
+                float middle=left+width*.5f,y=box.y+678;
+                Tool(Center(middle-129,y,40,40),Command.RecipeSheet,Mark.Up,"Previous page",true,false,-1);
+                Tool(Center(middle+129,y,40,40),Command.RecipeSheet,Mark.Down,"Next page",true,false,1);
+                string keys=game.Pad?"D-pad":"W / S";
+                Centered(Center(middle,y,214,34),keys+"    ·    Page "+(game.RecipeSheet+1)+" of "+game.RecipeSheets,16,Pale);
+            }
+
+            string status=!next.HasValue?"Exact match":game.TargetsMet+" / "+game.Checklist.Count+" targets matched";
+            Centered(Center(cx,box.y+514,315,40),status,20,Mint);
+            string hint=next.HasValue?game.StepHint(next.Value):"Every part and setting matches.";
+            TextAt(Center(cx,box.y+552,304,36),hint,16,Pale,TextAnchor.MiddleCenter,fit:true);
+            string buttonText=(game.Pad?"A    ":"")+(next.HasValue?"Find next edit":"Back to designer");
+            Button(Center(cx,box.y+606,265,48),next.HasValue?Command.FindPart:Command.Cancel,
+                buttonText,18,true,next.HasValue?(int)next.Value.Part:0);
+            if(next.HasValue)Button(Center(cx,box.y+664,265,43),Command.MatchStep,game.Pad?"X    Apply one step":"Apply one step    Space",16);
         }
 
         void DialogBox()
@@ -98,7 +114,7 @@ namespace Wildform
             Plate(Center(W*.5f,Mid,W,H),Alpha(Hex(0x041818),.76f),0);
             float cx=W*.5f;
             float height = game.Window switch {
-                Dialog.Recipe => 728, Dialog.Guide => 790, Dialog.Journal => 482, Dialog.Options => 713, _ => 265 };
+                Dialog.Recipe => 728, Dialog.Guide => 790, Dialog.Journal => WildformGame.ClipboardEnabled?623:482, Dialog.Options => 713, _ => 265 };
             float width = game.Window==Dialog.Recipe?842:game.Window == Dialog.Guide ? 768 : game.Window == Dialog.Journal ? 682 : 496;
             var box = Center(cx,Mid,width,height);
             Frame(box,Ink,Gold,18,1.6f);
@@ -117,32 +133,37 @@ namespace Wildform
             {
                 string[,] rows={
                     {"Designer","Keyboard & mouse","Controller"},
-                    {"Select a trait","W / S","D-pad up / down"},
-                    {"Example forms","F","LB from Body"},
+                    {"Choose a part","W / A / S / D","D-pad"},
+                    {"Fit or edit a part","Enter","A"},
+                    {"Forms / variations","F   /   F again","LB from Body / Y"},
                     {"Form recipes","I","Options menu"},
                     {"Switch category","Q / E","LB / RB"},
-                    {"Add or remove rank","D / A     or     + / −","D-pad right / left"},
-                    {"Add or preview ability","Enter","A"},
-                    {"Open rank 5 paths","Enter or sprout","A"},
+                    {"Select a setting","W / S","D-pad up / down"},
+                    {"Adjust one step","A / D   or   − / +","D-pad left / right"},
+                    {"Reset a setting","Backspace","Right stick click"},
+                    {"Preview motion","Enter in part editor","A in part editor"},
+                    {"Open styles","T","Y in part editor"},
+                    {"Remove part","Remove button","LT + Y"},
                     {"Edit part aspects","V","RT + A"},
                     {"Choose aspect target","V   or   [ / ]","Y in Aspects"},
                     {"Rotate","Drag    or    arrow keys","Right stick"},
                     {"Auto-rotate","O","Options menu"},
                     {"Zoom","Scroll    or    PgUp / PgDn","RT / LT"},
-                    {"Reset camera","C","Press right stick"},
+                    {"Reset camera","C","RS outside part editor"},
                     {"Idle / slow / fast","Space   or   1 / 2 / 3","X"},
-                    {"Randomize","R","Y"},
-                    {"Replay growth","G","Options menu"},
+                    {"Randomize","R","Y in part browser"},
+                    {"Replay edits","G","Options menu"},
                     {"Undo / redo","Z / Y","Options menu"},
                     {"Save / load","J","View button"},
                     {"Hide interface","Tab","Press left stick"},
                     {"Options / back","M / Esc","Menu / B"}
                 };
+                float spacing=588f/rows.GetLength(0);
                 for(int i=0;i<rows.GetLength(0);i++)
                 for(int j=0;j<3;j++)
                 {
                     float x=box.x+51+(j==0?0:j==1?229:486);
-                    TextAt(Box(x,top+110+i*28,245,28),rows[i,j],16,i==0?Gold:j==0?Ivory:Pale);
+                    TextAt(Box(x,top+110+i*spacing,245,spacing),rows[i,j],16,i==0?Gold:j==0?Ivory:Pale);
                 }
                 Button(Center(cx,box.yMax-54,204,46),Command.Cancel,game.Pad?"B   Back":"Back",17,true);
             }
@@ -155,8 +176,8 @@ namespace Wildform
                     var row=Center(cx,y,width-64,83);
                     Frame(row,Hex(0x143b33),Hex(0x35584c));
                     TextAt(Box(row.x+16,y-32,262,36),"Slot "+(i+1),21,Ivory,TextAnchor.MiddleLeft,true);
-                    string label=saved==null?"Empty":saved.Count+(saved.Count==1?" trait":" traits")+"   ·   Growth "+saved.Growth;
-                    TextAt(Box(row.x+16,y+2,196,27),label,14,Smoke);
+                    string label=saved==null?"Empty":saved.PartCount+(saved.PartCount==1?" part":" parts")+"   ·   "+saved.ModifierCount+(saved.ModifierCount==1?" setting":" settings");
+                    TextAt(Box(row.x+16,y+2,170,27),label,14,Smoke,fit:true);
                     if(saved!=null)
                     {
                         int count=0;
@@ -180,7 +201,17 @@ namespace Wildform
                     Button(Center(row.xMax-177,y,104,43),Command.Store,"Save",17,game.MenuIndex==2*i,i);
                     Button(Center(row.xMax-63,y,104,43),Command.Load,"Load",17,game.MenuIndex==2*i+1,i,saved!=null);
                 }
-                Centered(Center(cx,box.yMax-48,width-38,38),game.Pad?"D-pad   Choose       A   Select       B   Back":"Saved on this device. Loading can be undone.",15,Smoke);
+                if(WildformGame.ClipboardEnabled)
+                {
+                    Line(box.x+34,top+412,width-68,Edge);
+                    Centered(Center(cx,top+441,width-70,32),"Share the current design",21,Ivory,true);
+                    Button(Center(cx-150,top+491,284,48),Command.ExportCode,"Export to clipboard",17,game.MenuIndex==6);
+                    Button(Center(cx+150,top+491,284,48),Command.ImportCode,"Import from clipboard",17,game.MenuIndex==7);
+                    Centered(Center(cx,top+543,width-42,30),game.TransferNote ??
+                        "Copy a Wildform code to share it, or paste one to edit it here.",16,game.TransferNote==null?Pale:Gold);
+                }
+                Centered(Center(cx,box.yMax-43,width-38,38),game.Pad?"D-pad   Choose       A   Select       B   Back":
+                    WildformGame.ClipboardEnabled?"Imports and loads can be undone. Save to a slot to keep your changes.":"Saved in this browser. Loading can be undone.",15,Smoke);
             }
             else if (game.Window==Dialog.Options)
             {

@@ -43,6 +43,34 @@ float3 Relief(float3 n, float3 world, float h)
     return normalize(max(abs(det),.00000001)*n - gradient);
 }
 
+// Rotate around the neutral axis so highlights and dark pupils stay neutral.
+float3 RotatePigment(float3 c,float angle)
+{
+    float s,co;
+    sincos(angle,s,co);
+    const float3 neutral=float3(.57735027,.57735027,.57735027);
+    return saturate(c*co+cross(neutral,c)*s+neutral*dot(neutral,c)*(1-co));
+}
+
+float3 MotifPoint(float3 coord,float4 edit)
+{
+    return coord*edit.x+float3(0,.29*edit.y,edit.y);
+}
+
+float3 TintLayer(float3 before,float3 paint,float hue)
+{
+    if(hue==0)return paint;
+    float mask=saturate(5*length(paint-before));
+    return lerp(paint,RotatePigment(paint,hue),mask);
+}
+
+float3 MarkFinish(float3 before,float3 paint)
+{
+    paint=TintLayer(before,paint,_TintEdit.z);
+    if(_PatternEdit.z!=1)paint=saturate(lerp(before,paint,_PatternEdit.z));
+    return paint;
+}
+
 float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, inout float3 normalWS, float3 world, out float glow)
 {
     glow = 0;
@@ -67,6 +95,27 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
             color=lerp(color,_Belly.rgb,1-smoothstep(-.07,.57,q.z-.21*q.y+.08*noise));
         color = lerp(color,_Belly.rgb,belly*.73*transition*(1-.81*_Coat.w)*(1-.94*_Structure.y));
         color = lerp(color,_Belly.rgb,face*.19);
+        if (kind==1 && _Whale.x>0)
+        {
+            // Broken silver islands in bind space stay fixed as the back flexes.
+            float3 water=float3(pos.x,p.y,p.z);
+            float cloud=Grain(water*2.4);
+            float spots=Grain(water*9.7+.44*cloud)+.37*Grain(water*24.3)+.4*cloud;
+            float mask=smoothstep(-.82,-.18,q.y)*smoothstep(-2.9,-.6,p.z)*_Whale.x;
+            color=lerp(color,_Belly.rgb,mask*(.162*smoothstep(.97,1.33,spots)+.044*cloud));
+            color*=1-mask*(.137*(1-smoothstep(.49,.81,spots))+.05*(1-cloud));
+        }
+        if (kind==1 && _Whale.y>0)
+        {
+            // The grooves fan out around the jaw and disappear at the navel.
+            float pleats=_Whale.y*(1-smoothstep(-.43,-.13,uv.y))*
+                smoothstep(-1,-.83,q.z)*(1-smoothstep(.5,2.85,p.z));
+            float arc=atan2(uv.x,max(.001,-uv.y))*82;
+            pleats*=1-smoothstep(1.35,3.15,fwidth(arc));
+            float groove=pow(.5+.5*cos(arc),3)*pleats;
+            color=lerp(color,_Belly.rgb,.52*pleats)*(1-.28*groove);
+            normalWS=Relief(normalWS,world,-.006*groove);
+        }
         if (kind==1 && _Reef.z>0)
         {
             float crown=smoothstep(.05,.86,q.y)*(1-smoothstep(-.52,.17,q.z));
@@ -93,18 +142,23 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     if(kind==11) covering = 1-.91*smoothstep(.67,.83,uv.y)*smoothstep(.09,.26,uv.w)*(1-smoothstep(.61,.89,uv.w));
     float allowed = lerp(1,upper*.75+.25,kind == 1 ? 1 : (kind==12 ? 1-smoothstep(.36,.96,uv.w) : 0))*(1-.88*face);
     float affinity = _Magic.x, intensity = _Magic.y;
-    float flame = sin(7.5*along+2.2*field.y+sin(9*field.x))+.42*cos(15*along-2*p.y);
-    float cells = Cells(field*1.8+float3(.45,.1,.15));
-
+    // Affinity and its styles share one coordinate field. Restore the
+    // original coordinates before applying skin, markings and adaptations.
+    float3 unscaledP=p, unscaledField=field;
+    float startAlong=along;
     if (intensity > 0)
     {
+        p=MotifPoint(p,_AffinityEdit);
+        field=MotifPoint(field,_AffinityEdit);
+        along=field.z+.233*field.y;
+        float flame = sin(7.5*along+2.2*field.y+sin(9*field.x))+.42*cos(15*along-2*p.y);
         float wave = q.y+.37*flame+.29*noise;
         if (affinity == 2) wave = abs(wave-.22)*1.6+.24*cos(12*along);
         if (affinity == 3) wave = q.y+.4*sin(7*field.z+6*q.y)+.32*cos(8*field.x+field.z);
         if (affinity == 4) wave = .14+abs(frac(2.14*field.z+field.x)-.5)*1.6-abs(q.y-.05);
         if (affinity == 5) wave = q.y+.4*cos(3*along-3*q.y)+.45*noise;
         if (affinity == 6) wave = q.y+.46*sin(10*along-6*side);
-        float border = .84-.65*intensity;
+        float border = .84-.65*intensity-.29*_AffinityEdit.y;
         float fill = smoothstep(border-.028,border+.036,wave);
         float bright = 1-smoothstep(.013,.049,abs(wave-border+.082));
         float3 tint = lerp(_Accent.rgb,_Ink.rgb,.16+.25*saturate(q.y));
@@ -148,6 +202,32 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         normalWS=Relief(normalWS,world,.029*lace*ice);
     }
 
+    p=unscaledP; field=unscaledField; along=startAlong;
+    color=TintLayer(original,color,_AffinityEdit.z);
+    float cells = Cells(field*1.8+float3(.45,.1,.15));
+
+    if(kind==0 || kind==1 || kind==5 || kind==10 || kind==11 || kind==12 || kind==13)
+    {
+        if(_TintEdit.x!=0)color=RotatePigment(color,_TintEdit.x);
+        if(_SurfaceEdit.z!=0)
+        {
+            float grey=dot(color,float3(.299,.587,.114));
+            color=saturate(lerp(grey.xxx,color,1+_SurfaceEdit.z));
+        }
+        if(_SurfaceEdit.w!=0)
+            color=lerp(color,_SurfaceEdit.w>0?1:0,.86*abs(_SurfaceEdit.w));
+    }
+    // Keep surface texture and affinity fixed when moving the markings.
+    float3 beforeMark = color;
+    float3 savedP=p, savedQ=q, savedField=field;
+    float savedAlong=along, savedCells=cells;
+    float3 shift=float3(0,0,_PatternEdit.y);
+    p=p*_PatternEdit.x+shift;
+    field=field*_PatternEdit.x+shift;
+    q.y=q.y*_PatternEdit.x+.35*_PatternEdit.y;
+    along=field.z+.233*field.y;
+    if (_PatternEdit.x!=1 || _PatternEdit.y!=0)
+        cells=Cells(field*1.8+float3(.45,.1,.15));
     // Stalking stripes and forest camouflage can span feathers, toes and a tail tip.
     if (_Hide.z>0)
     {
@@ -159,7 +239,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     {
         // A 3D Voronoi network wraps the entire rest surface. Distance to
         // the runner-up site traces the narrow cream seams between patches.
-        float3 at=fitted*float3(2.18,1.95,1.91)+.099*noise;
+        float3 at=(fitted*_PatternEdit.x+shift)*float3(2.18,1.95,1.91)+.099*noise;
         float3 cell=floor(at);
         float first=8,second=8,hue=0;
         [loop] for(uint k=0u;k<27u;k++)
@@ -217,7 +297,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     if(_Marks.z>0)
     {
         float orbit = lerp(.453,.755,_Structure.z);
-        float mask=length(float2((side-orbit)*1.31,(q.y-.143-(side-orbit)*.54)));
+        float mask=length(float2((side-orbit)*1.31*_PatternEdit.x,(q.y-.143-(side-orbit)*.54)));
         color=lerp(color,lerp(_Ink.rgb,float3(.69,.072,.115),.59),
             (1-smoothstep(.073+.148*_Marks.z,.104+.163*_Marks.z,mask))*(1-smoothstep(-.68,-.41,q.z))*.84);
         color=lerp(color,_Belly.rgb,smoothstep(.084,.21,-q.y)*face);
@@ -236,24 +316,28 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         float3 dorsal=lerp(_Ink.rgb,float3(.365,.523,.621),.64*smoothstep(-.1,1,q.y));
         color=lerp(color,lerp(_Belly.rgb,dorsal,edge),.42+.48*_Marks.w);
     }
+    color=MarkFinish(beforeMark,color);
+    p=savedP; field=savedField; q=savedQ;
+    cells=savedCells; along=savedAlong;
+    float3 coatCoord=p*_SurfaceEdit.x;
     if(kind==1 || kind==12 || kind==0 || kind==10)
     {
         if(_Coat.x>0)
         {
-            float f=sin(48*p.z+10*cos(p.y*9)+7*p.x);
+            float f=sin(48*coatCoord.z+10*cos(coatCoord.y*9)+7*coatCoord.x);
             color*=1+.023*_Coat.x*f*(1-face)*(1-.96*_Structure.y);
         }
         if (_Coat.y>0)
         {
-            float bumps=Cells(field*(12-5*_Coat.y));
+            float bumps=Cells(field*_SurfaceEdit.x*(12-5*_Coat.y));
             color*=1-.25*smoothstep(.29,.43,bumps)*_Coat.y;
             normalWS=Relief(normalWS,world,.016*_Coat.y*(1-smoothstep(.1,.44,bumps)));
         }
     }
     if(_Coat.w>0 && (kind==1 || kind==12 || kind==0 || kind==10 || kind==11))
     {
-        float folds=sin(p.y*59+noise*4.2+cos(p.z*10)+Grain(p*8)*3.14);
-        float wrinkles=Grain(p*float3(12,32,17))*.54+.33*Grain(p*float3(48,74,57))+.13*folds;
+        float folds=sin(coatCoord.y*59+noise*4.2+cos(coatCoord.z*10)+Grain(coatCoord*8)*3.14);
+        float wrinkles=Grain(coatCoord*float3(12,32,17))*.54+.33*Grain(coatCoord*float3(48,74,57))+.13*folds;
         float crease=smoothstep(.718,.987,folds);
         float value=(.54+.46*_Coat.w)*(wrinkles-.5);
         float strength=kind==11?.73:1;
@@ -264,66 +348,95 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     // erase all evidence of the first, even with a strong elemental affinity.
     if (_Traits.x>0)
     {
-        float frost = q.y+.31*side+.41*noise+.12*sin(14*along);
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_FrostingEdit);
+        float stride=motif.z+.233*motif.y;
+        float frost = q.y+.31*side+.41*noise+.12*sin(14*stride);
         float fringe = smoothstep(1.13-.73*_Traits.x,1.35-.73*_Traits.x,frost);
-        float speck = 1-smoothstep(.084,.124,Cells(field*4.6));
+        float speck = 1-smoothstep(.084,.124,Cells(motif*4.6));
         color = lerp(color,float3(.842,.966,1),saturate(fringe*.54+speck*.453)*allowed);
+        color=TintLayer(underlying,color,_FrostingEdit.z);
     }
     if (_Traits.w>0)
     {
-        float seam = abs(Grain(field*4.53)-.52);
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_SeamEdit);
+        float seam = abs(Grain(motif*4.53)-.52);
         float copper = (1-smoothstep(.013,.043+.024*_Traits.w,seam))*allowed;
         color = lerp(color,float3(1,.551,.215),copper*(.53+.45*_Traits.w));
+        color=TintLayer(underlying,color,_SeamEdit.z);
     }
     if (_Ecology.y>0)
     {
-        float ripples = sin(17*field.y+6*field.z+2.53*noise);
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_RippleEdit);
+        float ripples = sin(17*motif.y+6*motif.z+2.53*noise);
         color = lerp(color,float3(.24,.951,.912),smoothstep(.94-.24*_Ecology.y,1,ripples)*allowed*.81);
+        color=TintLayer(underlying,color,_RippleEdit.z);
     }
     if (_Ecology.x>0)
     {
-        float branch = abs(sin(field.z*12+abs(sin(field.y*9+p.x*5))*1.24+field.y*4.6));
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_VeinEdit);
+        float3 at=MotifPoint(p,_VeinEdit);
+        float branch = abs(sin(motif.z*12+abs(sin(motif.y*9+at.x*5))*1.24+motif.y*4.6));
         color = lerp(color,float3(.64,.96,.38),allowed*(1-smoothstep(.041,.13+.144*_Ecology.x,branch))*.78);
+        color=TintLayer(underlying,color,_VeinEdit.z);
     }
     if (_Traits.z>0)
     {
-        float stars = 1-smoothstep(.062,.126,Cells(p*5.41+noise*.32));
-        stars *= (.19+_Dusk.x*1.42)*smoothstep(.49-.33*_Traits.z,.59-.33*_Traits.z,Grain(p*6.3))*allowed;
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_StarEdit);
+        float3 at=MotifPoint(p,_StarEdit);
+        float stars = 1-smoothstep(.062,.126,Cells(at*5.41+noise*.32));
+        stars *= (.19+_Dusk.x*1.42)*smoothstep(.49-.33*_Traits.z,.59-.33*_Traits.z,Grain(at*6.3))*allowed;
         color = lerp(color,float3(.82,.83,1),stars);
         glow += stars;
         if(_Dusk.x>0)
         {
-            float nebula=Grain(field*3+noise*.32);
+            float nebula=Grain(motif*3+noise*.32);
             color+=float3(.28,.157,.562)*smoothstep(.34,.69,nebula)*_Dusk.x*allowed;
         }
         if(_Dusk.y>0)
         {
-            float2 led=float2(frac(p.z*5.7)-.5,frac(p.y*3+p.x+.27*sin(p.z*3.1))-.5);
+            float2 led=float2(frac(at.z*5.7)-.5,frac(at.y*3+at.x+.27*sin(at.z*3.1))-.5);
             float bulbs=(1-smoothstep(.083,.151+.064*_Dusk.y,length(led)))*allowed;
             color=lerp(color,float3(.084,.934,.962),bulbs);
             glow+=bulbs*(.41+.51*_Dusk.y);
         }
+        color=TintLayer(underlying,color,_StarEdit.z);
     }
     if (_Traits.y>0)
     {
-        float edge = abs(Cells(field*1.38+.077)-.201-.041*_Traits.y);
+        float3 underlying=color;
+        float3 motif=MotifPoint(field,_WarningEdit);
+        float3 at=MotifPoint(p,_WarningEdit);
+        float stride=motif.z+.233*motif.y;
+        float edge = abs(Cells(motif*1.38+.077)-.201-.041*_Traits.y);
         float ring = (1-smoothstep(.026,.049+.022*_Traits.y,edge))*allowed;
         color = lerp(color,float3(.172,.088,.252),(1-smoothstep(.072,.097,edge))*allowed*.87);
         color = lerp(color,float3(.742,1,.128),ring*(.176+.824*_Climates.z));
         glow += ring*.38*_Climates.z;
         if(_Climates.w>0)
         {
-            float stripe=smoothstep(.04,.23,sin(14*along+noise*1.8+2.79*p.y));
+            float stripe=smoothstep(.04,.23,sin(14*stride+noise*1.8+2.79*at.y));
             color=lerp(color,lerp(float3(.058,.031,.106),float3(1,.79,.044),stripe),allowed*(.42+.57*_Climates.w));
         }
+        color=TintLayer(underlying,color,_WarningEdit.z);
     }
     color = lerp(original,color,covering);
     if(_Structure.x>0 && (kind==1 || kind==0))
     {
-        float cell = Cells((p+.043*noise)*float3(21,23,17));
-        float tone = Grain(p*float3(8,8,5));
+        float3 skin=lerp(p,fitted+float3(.37,.16,0)*noise,_Reef.w)*_SurfaceEdit.x;
+        float cell = Cells((skin+.043*noise)*float3(21,23,17));
+        float tone = Grain(skin*float3(8,8,5));
         float pigment = 1-smoothstep(.128,.219,cell+.148*noise);
         float active = _Structure.x*smoothstep(-.66,.27,q.y+.381*noise);
+        // The arm's underside turns up when it coils. Fade the mantle
+        // pattern toward the suckers in the arm's own moving frame.
+        if(kind==0 && uv.w<=-1.99)
+            active=_Structure.x*(1-smoothstep(.43,1.79,-uv.w-2))*
+                (1-smoothstep(.06,.87,uv.x))*(.57-.298*uv.y);
         color=lerp(color,_Ink.rgb,active*(.236*tone+.591*pigment));
         color=lerp(color,_Glow.rgb,.47*active*smoothstep(.612,.788,tone));
         color=lerp(color,_Belly.rgb,.37*_Structure.x*(1-active));
@@ -374,7 +487,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         float longitude = atan2(q.y,abs(q.x)+.001);
         float2 grid = float2(longitude*8.2,p.z*10.5)+.059*noise;
         if (kind != 1 && kind != 12) grid = float2(p.y*5+p.z*3,p.z*5+p.x*4);
-        grid*=1-.623*_Evolution.x;
+        grid*=(1-.623*_Evolution.x)*_SurfaceEdit.x;
         float d = HexEdge(grid);
         if(_Evolution.y>0)
         {
@@ -418,8 +531,8 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     }
     if (_Hide.x>0 && (kind == 1 || kind == 0 || kind == 10 || kind==12))
     {
-        float fuzz=Grain(p*float3(94,127,36)+noise*4);
-        float guard=Grain(p*float3(46,51,13)+noise*3);
+        float fuzz=Grain(coatCoord*float3(94,127,36)+noise*4);
+        float guard=Grain(coatCoord*float3(46,51,13)+noise*3);
         color *= 1+(fuzz-.5)*(.076+.093*_Hide.x)+(guard-.5)*.111*_Hide.x;
         normalWS=Relief(normalWS,world,.0013*_Hide.x*(fuzz+.61*guard));
     }
@@ -427,7 +540,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     {
         // Small, staggered contour feathers beneath the longer breast plumes.
         float plume=1-_Structure.y*smoothstep(.04,.602,q.z);
-        float2 feather=float2(atan2(q.y,q.x+.0001)*8,p.z*6.37);
+        float2 feather=float2(atan2(q.y,q.x+.0001)*8,p.z*6.37)*_SurfaceEdit.x;
         feather.x+=.5*floor(feather.y);
         float2 st=frac(feather)-.5;
         float arc=st.y+.943*st.x*st.x;
@@ -464,6 +577,9 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         freckles = min(freckles,length(delta-float2(.083,.012)));
         color = lerp(color,float3(1,.963,.796),1-smoothstep(.018,.027,freckles));
     }
+    beforeMark=color;
+    p=p*_PatternEdit.x+shift;
+    field=field*_PatternEdit.x+shift;
     if(_Enchantment.z>0 && (kind==1 || kind==12 || kind==0 || kind==10 || kind==5 || kind==11 || kind==14))
     {
         // Mirror the dust across the midline and sample it in bind space.
@@ -495,11 +611,14 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         color=lerp(color,lerp(float3(.24,.91,1),_Glow.rgb,.46),lit);
         glow+=lit*(.64+.35*sin(2*_Time.y+3*p.z));
     }
+    color=MarkFinish(beforeMark,color);
+    p=savedP; field=savedField;
     if(_Enchantment.y>0 && (kind==1 || kind==12 || kind==0 || kind==10))
     {
         float k=_Enchantment.y;
         float2 uvFacet=float2((p.z+.19*q.y)*4.15,atan2(q.y,q.x+.001)*3.83);
         if(kind!=1)uvFacet=float2((p.x+p.z)*4,p.y*5);
+        uvFacet*=_SurfaceEdit.x;
         float2 f=frac(uvFacet);
         float id=Hash3(float3(floor(uvFacet),step(f.x,f.y)));
         float seam=min(abs(f.x-f.y),min(min(f.x,1-f.x),min(f.y,1-f.y)));
@@ -509,6 +628,12 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         color=lerp(color,gem+sparkle*.22+rim*_Glow.rgb*.48,k*(.96-.41*face));
         glow+=k*rim*(.29+.21*cos(_Time.y*2+id*16));
         normalWS=Relief(normalWS,world,.009*k*saturate(seam*6));
+    }
+    if(_Coat.z>0 && _SurfaceEdit.x!=1 && (kind==1 || kind==12 || kind==0))
+    {
+        float striae=Grain(coatCoord*float3(69,83,22));
+        color*=1+.16*_Coat.z*(striae-.5);
+        normalWS=Relief(normalWS,world,.00073*_Coat.z*striae);
     }
     return color;
 }

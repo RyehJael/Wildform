@@ -14,10 +14,10 @@ namespace Wildform
         float unfurl;
         static readonly int FoldId=Shader.PropertyToID("_FeatherFold");
 
-        // Give a wing on an undulating body the wave phase of its own
-        // shoulder. Retain the skin blend at the root and leave the pigment
-        // coordinates alone. A rigid hand should never ripple like a tail.
-        void AnchorFlight()
+        // Keep the wave anchors separate from the pigment coordinates.
+        // X is the socket station, Y the flight blend and W the rigid frame.
+        // Z holds the folded feather station or the negative IK weight.
+        void BindWaveAnchors()
         {
             // Allow the resting S to uncoil in flight. Measure its spare
             // length once, so framing stays steady as successive crests pass.
@@ -33,7 +33,12 @@ namespace Wildform
                     last=next;
                 }
             }
-            var mounts=new Vector3[mesh.Count];
+            var mounts=new Vector4[mesh.Count];
+            for(int i=0;i<mounts.Length;i++)
+            {
+                var anchor=WaveAnchor(i);
+                if(anchor.joint>=0)mounts[i]=new Vector4(pivots[anchor.joint].z,0,0,anchor.weight);
+            }
             foreach(var bud in buds)
             {
                 if(bud.part is not (Trait.Wings or Trait.MothWings or Trait.BatWings))continue;
@@ -43,23 +48,30 @@ namespace Wildform
                     float support=(w.boneIndex0==body?w.weight0:0)+(w.boneIndex1==body?w.weight1:0);
                     // The folded vane rests on the moving ribs. Use its
                     // own station until it spreads away from the torso.
-                    float rib=bud.part==Trait.Wings?mesh.Position(i).z+featherDelta[i].z:0;
-                    mounts[i]=new Vector3(bud.socket.z,1-support,rib);
+                    float rib=bud.part==Trait.Wings?Max(0,mesh.Position(i).z+featherDelta[i].z):0;
+                    mounts[i]=new Vector4(bud.socket.z,1-support,rib,0);
                 }
             }
-            // A tucked leg travels with its hip. Keep the ankle and toes
-            // together, fading the anchor into the torso at the socket.
+            // A tucked leg travels with its hip. On the ground the limb
+            // solver already follows the bent socket, right down to the toes.
             for(int j=0;j<pairCount*2;j++)
             {
                 var limb=limbs[j];
                 for(int i=limb.first;i<limb.last;i++)
                 {
                     var w=mesh.WeightAt(i);
-                    float support=(w.boneIndex0==body||w.boneIndex0==hip?w.weight0:0)
-                        +(w.boneIndex1==body||w.boneIndex1==hip?w.weight1:0);
-                    mounts[i]=new Vector2(limb.root.z,1-support);
+                    var mount=limb.mount;
+                    float support=(w.boneIndex0==mount.A||w.boneIndex0==mount.B?w.weight0:0)
+                        +(w.boneIndex1==mount.A||w.boneIndex1==mount.B?w.weight1:0);
+                    float solved=1-support;
+                    mounts[i]=new Vector4(limb.root.z,genes.CanFly?solved:0,-solved,0);
                 }
             }
+            // The web spans two solved arm chains, outside either limb range.
+            if(Has(Branch.WebbedArms))
+                foreach(var bud in buds)
+                    if(bud.part==Trait.Tentacles && bud.first>=limbs[2*pairCount-1].last)
+                        for(int i=bud.first;i<bud.last;i++)mounts[i].z=-1;
             model.SetUVs(2,mounts);
         }
 
@@ -87,17 +99,21 @@ namespace Wildform
             var inverse=root.worldToLocalMatrix;
             var points=new System.Collections.Generic.List<Vector3>();
             var sweep=renderer.localBounds;
-            for(int frame=0;frame<=poses;frame++)
+            // A tall skull can clear even the raised wing tips. Include the
+            // whole animal at altitude and the arc of an unfolding long wing.
+            if(neckScale>1 || spanScale>1)sweep.Encapsulate(Bounds.max+Vector3.up*altitude);
+            for(int frame=spanScale>1?-3:0;frame<=poses;frame++)
             {
                 bool carry=frame==poses;
-                FlightStroke(Tau*frame/poses,carry?0:1,carry?0:1,0,true);
+                float open=frame<0?-.25f*frame:carry?0:1;
+                FlightStroke(Tau*frame/poses,open,frame<0?0:open,0,true);
                 for(int i=0;i<bones.Count;i++)
                     matrices[i]=inverse*bones[i].localToWorldMatrix*Matrix4x4.Translate(-pivots[i]);
                 for(int i=0;i<silhouette.Length;i+=carry?1:2)
                 {
                     var w=mesh.WeightAt(i*interval);
                     var p=silhouette[i];
-                    if(carry && featherDelta!=null)p+=featherDelta[i*interval];
+                    if(open<1 && featherDelta!=null)p+=featherDelta[i*interval]*(1-open);
                     var sample=Vector3.Lerp(matrices[w.boneIndex0].MultiplyPoint3x4(p),
                         matrices[w.boneIndex1].MultiplyPoint3x4(p),w.weight1);
                     if(carry)silhouette[i]=sample;
@@ -119,7 +135,8 @@ namespace Wildform
             bool hanging=Has(Trait.Pillars) && Has(Trait.TaperTail);
             bool tuft=Has(Trait.TuftTail) && (Has(Branch.CatStride) || Has(Branch.LongStride));
             bool ribbon=Has(Trait.Sinuous) && air>0;
-            if(ribbon || Axial || hanging || tuft || Has(Branch.PaddleTail) ||
+            bool longBody=genes[Proportion.BodyLength]>0;
+            if(longBody || tailScale>1 || neckScale>1 || ribbon || Axial || hanging || tuft || Has(Branch.PaddleTail) ||
                 Has(Trait.SilkenTail) || Has(Trait.Trunk) || Has(Trait.SpiritTails))
             {
                 // Frame both sides of the tail sweep. The bind pose has a
@@ -131,6 +148,30 @@ namespace Wildform
                     swept.Encapsulate(basis*(new Vector3(x,y,z)-Bounds.center));
                     swept.Encapsulate(basis*(new Vector3(-x,y,z)-Bounds.center));
                 }
+                // Keep the camera still over a whole stride. Account for
+                // the long lever on either side of the torso at each end,
+                // without fitting the empty corners of a large bounding box.
+                if(longBody || neckScale>1)
+                {
+                    var skull=pivots[head];
+                    float travel=Vector3.Distance(skull,pivots[body])*(.044f+.035f*walk+.047f*air);
+                    Include(.39f+travel,skull.y+travel,Bounds.min.z);
+                    Include(.39f+travel,skull.y-travel,Bounds.min.z);
+                    view=swept;
+                }
+                if(longBody || tailScale>1)
+                {
+                    float lever=Abs(pivots[hip].z-pivots[body].z);
+                    float reach=tailScale>1?(Bounds.max.z-pivots[tail[1]].z)/Sqrt(tailScale):0;
+                    float swing=Axial?.91f:.47f+.077f*lever+.15f*reach;
+                    float tip=tailScale>1?pivots[tail[^1]].y:pivots[hip].y;
+                    float lift=Axial?.33f:.12f+.058f*lever+.084f*reach;
+                    float z=Bounds.max.z;
+                    if(Axial && Has(Trait.Sinuous))z+=.046f*z;
+                    Include(swing,tip+lift,z);
+                    Include(swing,tip-lift,z);
+                    view=swept;
+                }
                 if(Axial)
                 {
                     bool snake=Has(Trait.Sinuous);
@@ -138,6 +179,13 @@ namespace Wildform
                     float aft=snake?.688f:Has(Trait.CrescentTail)?1.23f:.83f;
                     Include(fore,pivots[head].y,Bounds.min.z);
                     Include(aft,snake?.094f:pivots[hip].y,Bounds.max.z);
+                    if(flukeStroke>0)
+                    {
+                        float sweep=flukeStroke*Lerp(.36f,1.55f,walk);
+                        float edge=1.97f*L(Branch.FlukeTail);
+                        Include(edge,pivots[hip].y+sweep,Bounds.max.z);
+                        Include(edge,pivots[hip].y-sweep,Bounds.max.z);
+                    }
                     view=swept;
                 }
                 if(ribbon)
@@ -210,7 +258,7 @@ namespace Wildform
             }
             if(flightEnvelope!=null)
             {
-                float framing=Max(Ease(0,.309f,motion.launch),wingPreview);
+                float framing=Max(Ease(0,.309f-.09f*longWing,motion.launch),wingPreview);
                 if(framing>0)
                 {
                     var min=view.min;
@@ -226,12 +274,14 @@ namespace Wildform
             }
             // Keep a glimpse of the ground during launch without tracking the
             // vertical oscillation on each stroke or every jet pulse.
-            view.center+=basis*Vector3.up*(air*motion.level*.911f+swim*.407f+(1-air)*veilLift);
+            view.center+=basis*Vector3.up*(air*motion.level*(.911f+.079f*longWing)+swim*.407f+(1-air)*veilLift);
             view.Expand(.212f*air+.164f*swim+walk*run*.154f);
             return view;
         }
 
         float wingPreview;
+        float longWing=>Max(0,1-1/spanScale);
+        float shoulderHeight=>pivots[wings[0]].y/spanScale;
 
         static Quaternion WingFrame(int side,float rise,float sweep,Vector3 trailing)
         {
@@ -255,8 +305,17 @@ namespace Wildform
             float room=pivots[hip].z-pivots[wings[i]].z;
             float tuck=HasSlot(Slot.Tail)?Ease(1,2,room)*(1-L(Trait.SpiritTails)):1;
             var closed=broad?Quaternion.Euler(8*(1-low),0,s*(59+breath)):
-                Quaternion.Euler(23-9*tuck,-s*(6+38*tuck),s*(16-20*tuck+.53f*breath));
+                Quaternion.Euler(23-9*tuck,-s*(6+38*tuck),s*(16-20*tuck+29*longWing+.53f*breath));
+            // Long, narrow wings settle in two low fans over the back.
+            // Stack the pair more steeply when a long span needs clearance.
+            float narrow=LobeTaper;
+            if(narrow>0)
+            {
+                var fanRest=Quaternion.Euler(3-3*low,-s*(12+13*tuck),s*(7+breath+12*longWing));
+                closed=Quaternion.Slerp(closed,fanRest,narrow);
+            }
             float stroke=broad?Lerp(24,11+41*Cos(phase),effort):Lerp(22,-6+31*Cos(phase),effort);
+            stroke+=7*longWing*effort*(1-Cos(phase));
             float fan=broad?5.6f*Sin(phase-.446f):11*Sin(phase-.47f);
             var flight=Quaternion.Euler(.227f*fan,s*fan,s*stroke);
             // Spread the forewing ahead of the hindwing. A wide crown
@@ -264,7 +323,7 @@ namespace Wildform
             if(!broad)
             {
                 float crown=Max(L(Trait.Antlers),L(Trait.SweptHorns));
-                flight*=Quaternion.AngleAxis(-43*display*(1-crown),Vector3.right);
+                flight*=Quaternion.AngleAxis(-43*display*(1-crown)*(1-narrow),Vector3.right);
             }
             bones[wings[i]].localRotation=Quaternion.Slerp(closed,flight,extend);
             var tip=Quaternion.Euler(0,s*fan*.34f*extend,s*(.64f*rest+11*Sin(phase-.837f)*extend));
@@ -275,7 +334,7 @@ namespace Wildform
                 // long ribbons to trail on either side of the spine.
                 var rear=Quaternion.Euler(1+4*tuck,-s*(14+tuck*(15-8*L(Branch.RibbonWings))),s*(44-6*tuck+breath));
                 bones[hindwingTips[i]].localRotation=Quaternion.Slerp(Quaternion.Inverse(closed)*rear,
-                    Quaternion.identity,extend)*tip;
+                    Quaternion.identity,extend+(1-extend)*narrow)*tip;
             }
         }
 
@@ -293,10 +352,10 @@ namespace Wildform
             }
             float fan=Max(1-foldLimit,L(Trait.Shell)*.85f);
             float sail=L(Branch.SailWings);
-            shoulder=WingFrame(s,23+rest+7*low,80-32*fan,new Vector3(s*.15f,-1,.21f));
+            shoulder=WingFrame(s,23+rest+7*low+13*longWing,80-32*fan,new Vector3(s*.15f,-1,.21f));
             elbow=WingFrame(s,42+rest+twitch+6*low-3*sail,-56+27*fan,
                 new Vector3(s*(.1f-.35f*sail),-.23f+.28f*sail,1));
-            wrist=WingFrame(s,-5+rest+twitch-11*sail+11*low,92+6*sail-29*fan,
+            wrist=WingFrame(s,-5+rest+twitch-11*sail+11*low+16*longWing,92+6*sail-29*fan,
                 new Vector3(-s*(.1f+.22f*sail),-1,.14f));
         }
 
@@ -322,9 +381,12 @@ namespace Wildform
             float recovery=Max(0,-Sin(phase));
             float fold=recovery*recovery;
             float power=Max(0,Sin(phase));
+            // Growth can increase the required altitude during flight.
+            // Wait for actual clearance before allowing the full stroke.
+            if(!fitting && spanScale>1)height*=Clamp01(motion.level/altitude);
             float effort=Ease(.073f,.79f,height);
             // A wing preview on a low body has no takeoff height to spare.
-            float low=1-Ease(.682f,1.253f,pivots[wings[0]].y);
+            float low=1-Ease(.682f,1.253f,shoulderHeight);
             float carried=membrane?.055f:Has(Trait.MothWings)?.11f:0;
             float reach=1+display*Lerp(carried*(1-low),ExtraReach,Ease(.03f,.95f,extend));
             // Raise the outer hand through a ground preview and the first
@@ -334,8 +396,14 @@ namespace Wildform
             float groundLift=display*(1-Ease(.78f,1,height))*(2.6f*low+flare*extend);
             float down=Lerp(19-(14-11*low)*test,membrane?-24:-29,effort);
             float upper=Lerp(down+effort*21,membrane?57:62,.5f+.5f*Cos(phase));
-            float middle=Lerp(down-8,56,.5f+.5f*Cos(phase-.247f))-fold*11;
-            float hand=Lerp(down-14,52,.5f+.5f*Cos(phase-.58f))-fold*(membrane?17:29);
+            // A broad knuckle-walking shoulder limits the inner stroke.
+            // The wrist and primaries still sweep through the full arc.
+            if(Has(Trait.Wings))upper+=L(Branch.KnuckleWalk)*Max(0,16-upper);
+            // A longer wing flexes later at each hinge. Hold the hand
+            // higher on recovery, especially while clearing the ground.
+            float middle=Lerp(down-8,56,.5f+.5f*Cos(phase-.247f-.13f*longWing))-fold*11;
+            float hand=Lerp(down-14,52,.5f+.5f*Cos(phase-.58f-.31f*longWing))
+                -fold*(membrane?17:29)*(1-.51f*longWing);
             upper=Lerp(upper,13,soaring);
             middle=Lerp(middle,5,soaring);
             hand=Lerp(hand,8+3*Sin(age*3.09f),soaring);
@@ -353,7 +421,7 @@ namespace Wildform
                     RestLobes(i,s,rest,twitch,extend,phase,effort,low,display);
                     continue;
                 }
-                float clearance=1-Ease(.86f,1.82f,pivots[wings[i]].y/WingSize());
+                float clearance=1-Ease(.86f,1.82f,pivots[wings[i]].y/(spanScale*WingSize()));
                 FoldWing(s,rest,twitch,clearance,out var shoulder,out var elbow,out var wrist);
                 if(membrane)
                 {

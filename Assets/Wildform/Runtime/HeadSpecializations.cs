@@ -77,6 +77,7 @@ namespace Wildform
             int first=mesh.Count;
             Color dark=Mix(Colors.Ink,Hex(0x35211b),.693f);
             int count=24+genes[Branch.TowerNeck]*5;
+            float step=(NeckBase-Occiput-.029f)/count;
             Vector3 At(float z)=>Reshape(Surface(z,.5f*PI));
             for(int i=0;i<count;i++)
             {
@@ -89,9 +90,14 @@ namespace Wildform
                     Lerp(.5f,1,Pow(Sin(PI*f),.476f));
                 var root=p-n*.064f;
                 var tip=p+n*h-along*(.072f+.042f*Sin(i*3.65f));
+                // Widen each tuft along the curve as its neighbours spread.
+                // A constant tuft count keeps the face and crest aligned
+                // throughout the neck's growth blend.
+                float spacing=Vector3.Distance(At(z-step*.5f),At(z+step*.5f));
+                float half=.109f+.53f*spacing*(1-1/Max(1,neckScale));
                 var skin=Backbone(z);
                 mesh.Tube(t=>Curve(root,p+n*h*.62f,tip,t),
-                    t=>new Vector2(.061f,.109f)*Pow(1-t*t,.739f),
+                    t=>new Vector2(.061f,half)*Pow(1-t*t,.739f),
                     t=>Mix(dark,Colors.Ink,t*t*.427f),_=>skin,Finish.Velvet,9,9);
             }
             mounts.Add((first,mesh.Count,Matrix4x4.identity));

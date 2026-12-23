@@ -15,7 +15,15 @@ namespace Wildform
             => sprouts.Add((part,rank,first,mesh.Count,socket));
         int tailStart;
         bool morph;
-        void Bud(Trait part,int first,Vector3 socket) => buds.Add((part,first,mesh.Count,socket));
+        void Bud(Trait part,int first,Vector3 socket)
+        {
+            var slot=Catalogue.Get(part).Slot;
+            if(slot==Slot.Back)ShapeBack(part,first,socket);
+            else if(part is Trait.BladeFins or Trait.Fins or Trait.GillFrills)ShapeFin(first,socket);
+            else SculptAttachment(part,first,socket);
+            RecordBud(part,first,socket);
+        }
+        void RecordBud(Trait part,int first,Vector3 socket)=>buds.Add((part,first,mesh.Count,socket));
 
         int featherGrowth=-1;
         float featherRetraction;
@@ -85,9 +93,20 @@ namespace Wildform
             }
 
             var vertices=previous.model.vertices;
-            for(int i=tailStart-BodySides;i<end;i++)
-                delta[i]=vertices[previous.tailStart+i-tailStart]-mesh.Position(i);
-            int oldEnd=previous.tailStart+TailRings*BodySides;
+            // A longer tail can have more rings. Resample from the shared
+            // pelvic ring through the old tip, keeping the meridians aligned.
+            for(int ring=0;ring<=TailRings;ring++)
+            {
+                float u=ring*previous.TailRings/(float)TailRings;
+                int lower=Min((int)u,previous.TailRings-1);
+                for(int j=0;j<BodySides;j++)
+                {
+                    int i=tailStart+(ring-1)*BodySides+j;
+                    int a=previous.tailStart+(lower-1)*BodySides+j;
+                    delta[i]=Vector3.Lerp(vertices[a],vertices[a+BodySides],u-lower)-mesh.Position(i);
+                }
+            }
+            int oldEnd=previous.tailStart+previous.TailRings*BodySides;
             bool sameElement=genes.AspectOf(kind)==previous.genes.AspectOf(kind);
             if(sameElement && previous.faceFirst-oldEnd==faceFirst-end)
             {
@@ -158,7 +177,9 @@ namespace Wildform
             morph=true;
         }
 
-        void PrepareGrowth(Creature previous)
+        // A single shape adjustment keeps the gait phase without allocating a
+        // blend shape that would be replaced before it could play.
+        void ContinueMotion(Creature previous)
         {
             age=previous.age;
             motion=previous.motion;
@@ -179,6 +200,11 @@ namespace Wildform
                     limb.shift=old.shift;
                 }
             }
+        }
+
+        void PrepareGrowth(Creature previous)
+        {
+            var before=previous.genes;
             Trait? change=null;
             int differences=0;
             bool profileEdit=true;

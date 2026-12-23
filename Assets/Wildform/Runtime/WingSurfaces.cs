@@ -7,6 +7,38 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
+        float LobeTaper=>genes[Modifier.WingTaper]/20f;
+
+        // Both kinds of veined wing share the same two pairs. A tapered
+        // lobe has a narrow leading edge, a bowed tip and a shallow camber.
+        // All veins, highlights and local aspects use the same coordinates.
+        Vector3 LobeProfile(Vector3 v,int side,bool rear,float u,float t,bool broad)
+        {
+            float taper=LobeTaper;
+            if(taper>0)
+            {
+                float a=PI*u;
+                float end=Pow(Max(0,Sin(a)),.647f);
+                float along=(.106f+.894f*end)*(broad?3.17f:2.53f)*(rear?.897f:1);
+                float chord=(.237f+.181f*end)*(rear?1.14f:1);
+                float sweep=rear?.244f:-.127f;
+                float tip=along*t;
+                var blade=new Vector3(side*(tip-.071f*(1-t)),
+                    (.078f+.049f*(rear?0:1))*tip+.105f*Sin(PI*t)+.057f*Sin(2*a)*t,
+                    (rear?.102f:-.05f)+sweep*tip-chord*Cos(a)*t);
+                v=Vector3.Lerp(v,blade,taper);
+            }
+            if(rear && genes.HasChanges(Modifier.HindwingLength))
+            {
+                float scale=genes.Scale(Modifier.HindwingLength);
+                v.x*=Lerp(1,scale,Ease(0,.23f,t));
+                v.y*=Sqrt(scale);
+            }
+            if(genes.HasChanges(Modifier.WingSeparation))
+                v.z+=(rear?1:-1)*genes[Modifier.WingSeparation]*.032f*Abs(v.x)*Ease(0,.21f,t);
+            return v;
+        }
+
         // Construct both lobes from a common hinge. The costal edge, cell
         // walls, marginal spots and underside all sample the same camber.
         void VeinedWings(Vector3 mount,int side,int joint,int tip,float size)
@@ -59,7 +91,7 @@ namespace Wildform
                     v.z+=(rear?.086f:-.036f)+Sin(PI*t)*(rear?-.052f+.084f*u:.036f);
                     v.y=Abs(v.x)*.216f+t*(rear?-.061f:.138f)+.116f*Sin(PI*t)
                         +.027f*Sin(PI*(u*3+t))*t;
-                    return mount+scale*v;
+                    return mount+scale*LobeProfile(v,side,rear,u,t,true);
                 }
                 Color Pigment(float u,float t)
                 {

@@ -1,8 +1,8 @@
 # Wildform field guide
 
-Press **F** to choose a form. To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. Each diamond counts as one rank. An arrow means the upgrade on the left must reach five before you can choose the path on the right. Other traits can be added in any order.
+Press **F** to choose a form. Press it again for the [twelve variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
-Press **I** to see the same recipes in the designer. Browse with **A / D**. Choose **Find next part** or click a row to jump to the corresponding upgrade. The green diamond marks the target rank. Tap **I** again after each edit to see what still differs.
+Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 
 The Forms panel checks your current traits against each recipe. A check mark appears on the matching portrait, even if you built the creature from scratch.
 
@@ -243,7 +243,7 @@ The tall neck carries a short crest and paired velvet horns. Try raising and low
 | Legs | Slender legs **5** → Long stride **5** |
 | Feet | Hooves **5** → Split hooves **2** |
 | Tails | Tufted tail **5** |
-| Markings | Camouflage **5** → Reticulated coat **5** |
+| Markings | Spots **5** → Reticulated coat **5** |
 
 ## Crocodile
 
@@ -364,25 +364,126 @@ On the **Body** tab select **Puffer body** and preview **Inflate**. Lower the bo
 | Tails | Fan tail **3** |
 | Sides | Fan fins **2** |
 | Back | Puffer spines **4** |
-| Markings | Camouflage **4** |
+| Markings | Spots **4** |
 | Traits | Amber pigment **4** |
+
+## Water Dragon
+
+Select **Swim** or **Burst** and watch the wave travel from the shoulders to the tail. Remove both **Blade fins** and **Amphibious** to return to **Slither** and **Dash**. To make a longer swimmer, increase **Length** in **Sinuous body** or **Long body**, up to 10×.
+
+| Category | Upgrade, rank and size |
+| --- | --- |
+| Body | Long body **5** at **3.1×**, Stout build **5**, Sinuous body **5** |
+| Head | Ridged head **4** |
+| Neck | Arched neck **5** |
+| Eyes | Keen eyes **4** |
+| Ears | Frilled ears **4** |
+| Crown | Swept horns **5** with Sun aspect **5** |
+| Tails | Tapered tail **5** at **1.7×** |
+| Sides | Blade fins **5** |
+| Back | Flowing mane **5** |
+| Skin | Scales **4** |
+| Affinity | Frost **4** |
+| Traits | Amphibious **3** |
+
+## Sauropod
+
+Try **Walk** from the side. Shorten the neck to see how the joints share each turn, then restore **Length** to 2.7×. Increasing the height of the legs slows each stride.
+
+| Category | Upgrade, rank and size |
+| --- | --- |
+| Body | Long body **5** at **2.4×**, Stout build **5** at **1.7×** |
+| Head | Petite head **3** |
+| Neck | Tall neck **5** at **2.7×** → Towering neck **5** |
+| Eyes | Beady eyes **3** |
+| Mouth | Tapered muzzle **2** |
+| Legs | Pillar legs **5** at **2×** |
+| Feet | Broad pads **5** |
+| Tails | Tapered tail **5** at **3×** |
+| Skin | Pebbled skin **4** |
+| Traits | Leaf camouflage **2** |
+
+## Octopus
+
+Start with **Raised chest** and choose **Tall stance**. The rounded **Octopus mantle** grows from **Domed head** in the Head tab. Keep **Raised chest** equipped when you add it.
+
+In **Legs**, raise **Tentacles** to five, then choose **Webbed arms**. The ten separate limbs become eight arms joined at the base. Tilt the view to see the pale suckers inside the curls. Try adding **Beak** in the empty Mouth slot, then undo to restore the recipe.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Stout build **3**, Raised chest **5** → Tall stance **5** |
+| Head | Domed head **5** → Octopus mantle **5** |
+| Neck | Flush neck **5** |
+| Eyes | Slit pupils **5** |
+| Legs | Tentacles **5** → Webbed arms **5** |
+| Skin | Color cells **5** |
+
+## Gorilla
+
+Turn to the side and press **2** for **Walk**. Watch the long arms carry the shoulders over the knuckles. Lower **Tall stance** a few ranks to see how the chest settles toward the hips. Raise it back to five for the full height.
+
+To try the face and limbs separately, choose **Ape muzzle** on **Tapered muzzle** or **Knuckle walk** on **Spring legs**. You can change the head, ears or coat while keeping both paths.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **1**, Stout build **4**, Raised chest **5** → Tall stance **5** |
+| Head | Blunt head **5** |
+| Neck | Thick neck **3** |
+| Eyes | Keen eyes **3** |
+| Ears | Round ears **2** |
+| Mouth | Tapered muzzle **5** → Ape muzzle **5** |
+| Legs | Spring legs **5** → Knuckle walk **5** |
+| Feet | Paws **4** |
+| Skin | Fur **2** |
+
+## Blue Whale
+
+Look down along the single ridge on the snout to find the two blowholes. Orbit below the jaw to see the throat grooves fan out. From the side, press **2** for a long swimming stroke or **3** for a faster burst. From above, watch the flippers bank and the tips of the flukes follow the tail through each turn.
+
+| Category | Upgrade and rank |
+| --- | --- |
+| Body | Long body **5**, Stout build **5**, Streamlined **5** → Whale body **5** |
+| Head | Blunt head **5** → Baleen head **5** |
+| Neck | Flush neck **5** |
+| Eyes | Beady eyes **3** |
+| Tails | Crescent tail **5** → Whale flukes **5** |
+| Sides | Blade fins **5** |
+| Back | Dorsal fin **1** |
+| Skin | Sleek skin **3** |
+
+### Whale Aspects
+
+Press **V** and choose a part. The whale uses **Streamlined** for the body, **Blunt head** for the head and **Crescent tail** for the flukes. **Blade fins**, **Dorsal fin** and **Beady eyes** have their own designs too. Each grows through five ranks independently.
+
+| Aspect | Body | Baleen head | Flukes |
+| --- | --- | --- | --- |
+| Fire | Vents and glowing seams | Paired flame spouts | A wake of curling fire |
+| Frost | A ridge of ice and fine cracks | A fan of brow crystals | A serrated ice fringe |
+| Bloom | A vine bearing flowers and kelp | Flowering tendrils | Layered leaf blades |
+| Storm | Cloud banks crossed by lightning | Forks of light above the jaw | Split lightning tips |
+| Moon | Pearls under shimmering sails | Silver cheek crescents | Curled crescent tips |
+| Sun | A collar of fluted rays | A sun disk above the snout | Long rays around a central disk |
+
+Try Moon on the body, Fire on the head, Frost on the flukes, Bloom on the flippers, Sun on the dorsal fin and Storm on the eyes. Turn the whale to see the markings follow the tail through a swim stroke.
 
 ## Specializations
 
-The 87 paths are available across 46 upgrades. Arrows in the recipes show which path to choose after the parent reaches rank five. Choose that upgrade’s gold sprout, press Enter or press A on the controller. Each path starts at rank one and can grow to rank five.
+The 95 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
 
-| Parent at rank five | Choose one path |
+| Fitted part | Choose one path |
 | --- | --- |
 | Lithe frame | Runner’s frame |
-| Raised chest | Humped back |
-| Streamlined | Ray body |
-| Domed head | Battering dome |
+| Raised chest | Humped back · Tall stance |
+| Streamlined | Ray body · Whale body |
+| Blunt head | Baleen head |
+| Domed head | Battering dome · Octopus mantle |
 | Diamond head | Viper head |
 | Wedge head | Jackal head |
 | Slender neck | Cobra hood |
 | Arched neck | Swan neck |
 | Thick neck | Bull neck |
 | Thick tail | Spiked tail · Elongated tail · Club tail · Spear tail · Paddle tail |
+| Crescent tail | Whale flukes |
 | Antlers | Palmate antlers · Spiked antlers |
 | Beak | Hooked beak · Probing beak · Broad bill · Spear beak |
 | Horn | Spiral horn · Forked horn · Velvet horns |
@@ -393,7 +494,7 @@ The 87 paths are available across 46 upgrades. Arrows in the recipes show which 
 | Train of plumes | Eye fan · Flame train |
 | Paws | Snow paws · Gripping paws |
 | Hooves | Split hooves · Feathered fetlocks · Thunder hooves |
-| Tentacles | Sucker rows · Barbed arms |
+| Tentacles | Sucker rows · Barbed arms · Webbed arms |
 | Jointed legs | Armored legs · Blade legs |
 | Pointed ears | Leaf ears · Split ears |
 | Feather wings | Soaring wings · Sunburst wings · Hover wings |
@@ -407,15 +508,15 @@ The 87 paths are available across 46 upgrades. Arrows in the recipes show which 
 | Poisonous | Warning rings · Venom bands |
 | Nocturnal | Star field · Light organs |
 | Tall neck | Towering neck |
-| Tapered muzzle | Overhanging muzzle · Feline muzzle |
+| Tapered muzzle | Overhanging muzzle · Feline muzzle · Ape muzzle |
 | Sawtooth jaws | Long jaws |
 | Slender legs | Long stride |
-| Spring legs | Sprawling legs · Big cat stride |
+| Spring legs | Sprawling legs · Big cat stride · Knuckle walk |
 | Pillar legs | Raised haunches |
 | Talons | Perching feet · Sunfire talons |
 | Ridge plates | Kite plates · Ridge armor · Fungal plates |
 | Feathers | Jewel plumage |
-| Camouflage | Reticulated coat |
+| Spots | Reticulated coat |
 | Blade crest | Storm crest |
 | Tufted tail | Flaming tail · Frost tail |
 | Membrane wings | Sail wings |

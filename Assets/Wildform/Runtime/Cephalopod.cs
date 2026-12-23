@@ -26,26 +26,30 @@ namespace Wildform
                     t=>new Vector2(.143f,.089f)*(size*Pow(1-t,.64f)),t=>Mix(Mouth,Bone,t*t*.562f),
                     _=>i==0?head:jaw,Finish.Enamel,16,14);
             }
-            int pairs=genes[Trait.ArmCrown];
+            int pairs=genes[Modifier.ArmPairs];
             for(int pair=0;pair<pairs;pair++)
             for(int side=-1;side<=1;side+=2)
             {
                 int s=side;
                 int begin=mesh.Count;
-                bool club=pair==4;
-                float angle=club?1.576f:(pair+.5f)*PI/Min(4,pairs);
+                bool club=pairs>=5 && pair==pairs-1;
+                float angle=club?1.576f:(pair+.5f)*PI/(pairs>=5?pairs-1:pairs);
                 var outward=new Vector3(s*Sin(angle),Cos(angle),0);
                 var across=new Vector3(s*Cos(angle),-Sin(angle),0);
                 float length=(club?4.246f:2.485f+.343f*Sin(pair*1.86f+.35f))*size;
                 length*=Has(Trait.Streamlined)?.64f:1;
-                float radius=size*(club?.083f:.161f);
+                length*=genes.Scale(Modifier.MuzzleLength);
+                float radius=size*(club?.083f:.161f)*genes.Scale(Modifier.MuzzleWidth)*Sqrt(Min(1,5f/pairs));
                 float drop=Max(.04f,(hasProfile?headY/skullHeight:lift)-.221f);
                 Vector3 Path(float t)
                 {
                     float curl=Sin(PI*t);
                     float spread=(club?.281f+.694f*t:.269f+.869f*t+.134f*Sin(t*PI*2));
                     float wave=club?.289f*Sin(t*PI*2.13f):.13f*Sin(PI*t*2.17f+pair*1.264f);
+                    spread*=Lerp(1,genes.Scale(Modifier.ArmSpread),Ease(0,.73f,t));
+                    wave*=Sqrt(genes.Scale(Modifier.ArmFlex));
                     var offset=size*(outward*spread+across*(wave*t+.106f*curl));
+                    offset.y+=genes[Modifier.MuzzleCurve]*.062f*t*t;
                     offset.y-=size*(club?.335f:.268f)*t;
                     offset.y+=size*(club?.141f:.362f)*t*t*t;
                     // Avoid flattening the distal suckers against the stage on
@@ -148,6 +152,7 @@ namespace Wildform
                     float tension=Pulse(motion.wave-.037f*(i+1));
                     float pull=drive*(.64f+1.68f*tension)*(arm.club?.57f:1)*(1.888f-.202f*i);
                     float power=(1.074f+.511f*i)*(arm.club?.671f:1)*(1-.564f*drive);
+                    power*=genes.Scale(Modifier.ArmFlex);
                     float pitch=power*(Sin(wave)+speed*.784f*current)-Cos(a)*pull;
                     float sweep=power*Cos(wave)+Sign(a)*lash*3.37f+Sin(a)*pull;
                     bones[arm.chain[i]].localRotation=Quaternion.Euler(pitch,sweep,Sin(wave)*2.183f);
@@ -177,10 +182,22 @@ namespace Wildform
             }
         }
 
-        void MantleFin(int s,float rank,int index)
+        void MantleFin(int s,float rank,int index,bool fitted)
         {
             float end=HasSlot(Slot.Tail)?TailJoin()-.021f:rear-.027f;
             float span=Min(end-.12f,.807f+1.329f*rank);
+            float fan=0;
+            Vector3 Fit(Vector3 p)=>fitted && Shaped?Reshape(p):p;
+            if(genes.HasChanges(Modifier.FinPosition) || genes.HasChanges(Modifier.FinWidth))
+            {
+                float edge=end;
+                float requested=span*genes.Scale(Modifier.FinWidth);
+                span=Min(edge-.049f,requested);
+                fan=requested-span;
+                float shift=genes[Modifier.FinPosition]/16f;
+                if(shift>0)span*=1-shift*.54f;
+                else end+=(edge-span-.046f)*shift;
+            }
             float mid=end-span*.493f;
             // A legged hybrid needs the fin above the hip. Follow the flank
             // through the narrowing mantle so the margin stays buried.
@@ -190,7 +207,7 @@ namespace Wildform
             for(int j=0;j<FinRays;j++)
             {
                 float z=Lerp(end-span,end,j/(FinRays-1f));
-                finRays[index,j]=Joint("Fin ray "+index+"."+j,Surface(z,arc),hip);
+                finRays[index,j]=Joint("Fin ray "+index+"."+j,Fit(Surface(z,arc)),hip);
             }
             wings[index]=finRays[index,FinRays/2];
             wingTips[index]=finRays[index,FinRays-1];
@@ -205,7 +222,11 @@ namespace Wildform
                 float ray=t*(FinRays-1);
                 int id=Min(FinRays-2,FloorToInt(ray));
                 int root=finRays[index,id], tip=finRays[index,id+1];
-                float reach=(.767f+1.496f*rank)*Pow(sine,.76f)*(.657f+.948f*t);
+                float reach=genes.Scale(Modifier.FinLength)*(.767f+1.496f*rank)*Pow(sine,.76f)*(.657f+.948f*t);
+                // The root stops growing at the throat. Let the leading
+                // and trailing lobes keep opening with each width step.
+                // Taper the overhang to zero at both ends of the seam.
+                float lobe=fan*(.091f*sine-.434f*Sin(2*PI*t));
                 float thick=.096f*Sqrt(sine);
                 var edge=Surface(z,arc);
                 float seam=Min(.192f,Abs(edge.x)*.351f);
@@ -225,7 +246,8 @@ namespace Wildform
                     };
                     float r=u*(1+fold*power*u*u);
                     bend+=power*fold*u*.42f;
-                    var pt=edge+new Vector3(s*(reach*r-seam),bend+thick*Sin(a),.303f*sine*r);
+                    var pt=Fit(edge+new Vector3(s*(reach*r-seam),bend+thick*Sin(a),(.303f+.068f*genes[Modifier.FinSweep])*sine*r));
+                    if(fan>0)pt.z+=lobe*Ease(.08f,1,u);
                     var color=Mix(Colors.Base,Colors.Belly,.546f*Ease(.409f,.976f,u));
                     var skin=u<.09f?new Skin(body,hip,Lerp(Backbone(z).T,1,Ease(.021f,.09f,u))):
                         u<.236f?new Skin(hip,root,Ease(.09f,.236f,u)):new Skin(root,tip,ray-id);
@@ -241,7 +263,7 @@ namespace Wildform
             }
             if(aspect!=Aspect.None)DetailRange(first,aspect==Aspect.Moon?Detail.Veil:
                 aspect==Aspect.Storm?Detail.Blossom:SurfaceOf(aspect));
-            Bud(Trait.MantleFins,first,Surface(mid,arc));
+            Bud(Trait.MantleFins,first,Fit(Surface(mid,arc)));
         }
     }
 }

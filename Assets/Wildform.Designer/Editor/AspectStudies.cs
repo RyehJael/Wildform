@@ -21,6 +21,9 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render aspect comparisons")]
         public static void Render()=>RenderRank(Catalogue.MaxRank);
 
+        [MenuItem("Wildform/Render whale aspects")]
+        public static void Whale()=>RenderRank(Catalogue.MaxRank,selection:"whale");
+
         public static void RenderRank(int rank,string folder=null,string selection=null)
         {
             if(rank<1 || rank>Catalogue.MaxRank)throw new ArgumentOutOfRangeException(nameof(rank));
@@ -32,7 +35,7 @@ namespace Wildform.EditorTools
             }
             var root=folder??Option("-studyFolder","Builds/Aspects");
             Directory.CreateDirectory(root);
-            var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,0,1,2,3,4,5,6,7,8,9,10,11")).Split(',');
+            var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,whale,0,1,2,3,4,5,6,7,8,9,10,11")).Split(',');
             var scene=EditorSceneManager.NewPreviewScene();
             var previous=RenderTexture.active;
             var shader=Resources.Load<Shader>("Wildform/Porcelain");
@@ -54,7 +57,7 @@ namespace Wildform.EditorTools
                 SceneManager.MoveGameObjectToScene(group,scene);
 
                 void Draw(Genome g,Trait? target,float yaw,float angle,Texture2D sheet,int col,int row,int w,int h,
-                    MotionSpeed motion=MotionSpeed.Idle)
+                    MotionSpeed motion=MotionSpeed.Idle,bool nearSide=false)
                 {
                     using var animal=new Creature(group.transform,g,shader);
                     for(int i=0;i<24;i++)animal.Animate(1/30f,motion,null,1,1);
@@ -70,6 +73,7 @@ namespace Wildform.EditorTools
                     {
                         if(target.HasValue && (ownership[i].w<.09f ||
                             RoundToInt(ownership[i].z/ownership[i].w)!=1+(int)target.Value))continue;
+                        if(nearSide && points[i].x<0)continue;
                         var p=inverse*animal.Root.TransformPoint(points[i]);
                         min=Vector3.Min(p,min); max=Vector3.Max(p,max);
                     }
@@ -104,6 +108,32 @@ namespace Wildform.EditorTools
                 }
                 foreach(string entry in pages)
                 {
+                    if(entry=="whale")
+                    {
+                        var whale=Form.All.Single(f=>f.Genome[Branch.Rorqual]>0).Genome;
+                        var views=new (Trait part,float yaw,float pitch)[]{
+                            (Trait.Streamlined,71,16),(Trait.BroadHead,54,23),(Trait.CrescentTail,122,59),
+                            (Trait.BladeFins,93,32),(Trait.DorsalFin,78,10),(Trait.BeadEyes,90,0)
+                        };
+                        var chart=new Texture2D(6*375,views.Length*250,TextureFormat.RGB24,false);
+                        var lineup=new Texture2D(2*960,3*408,TextureFormat.RGB24,false);
+                        for(int j=0;j<Aspects.All.Length;j++)
+                        {
+                            var a=Aspects.All[j];
+                            var full=whale;
+                            for(int i=0;i<views.Length;i++)
+                            {
+                                var (part,yaw,pitch)=views[i];
+                                full=full.WithAspect(part,a,rank);
+                                Draw(whale.WithAspect(part,a,rank),part,yaw,pitch,chart,j,i,375,250,
+                                    nearSide:part is Trait.BeadEyes or Trait.BladeFins);
+                            }
+                            Draw(full,null,64,18,lineup,j%2,j/2,960,408);
+                        }
+                        Save(chart,"WhaleParts");
+                        Save(lineup,"Whales");
+                        continue;
+                    }
                     if(entry=="reef")
                     {
                         var reef=new Texture2D(2*780,2*600,TextureFormat.RGB24,false);

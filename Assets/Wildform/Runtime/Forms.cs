@@ -8,6 +8,19 @@ namespace Wildform
         public readonly string Name;
         public Genome Genome { get; private set; }
         public readonly float Angle;
+        public readonly Form Basis;
+        readonly float? elevation;
+
+        /// <summary>Package any custom design as an editable recipe. An optional
+        /// starting form documents where to begin a step-by-step reconstruction.</summary>
+        public Form(string name,Genome design,float angle=42,float? elevation=null,Form basis=null)
+        {
+            Name=name??throw new System.ArgumentNullException(nameof(name));
+            Genome=design??throw new System.ArgumentNullException(nameof(design));
+            Angle=angle;
+            Basis=basis;
+            this.elevation=elevation;
+        }
 
         Form(string name,float angle,params (Trait Part,int Rank)[] parts)
         {
@@ -17,11 +30,21 @@ namespace Wildform
             foreach (var pair in parts) Genome=Genome.With(pair.Part,pair.Rank);
         }
 
+        Form Extend(params (Proportion Part,int Steps)[] sizes)
+        {
+            foreach(var (part,steps) in sizes)
+            {
+                Genome=Genome.With(part,steps);
+                if(Genome[part]!=steps)throw new System.InvalidOperationException(Name+" cannot extend "+part);
+            }
+            return this;
+        }
+
         Form Specialize(params Branch[] paths)
         {
             foreach(var path in paths)
             {
-                if(Genome[Branches.Get(path).Parent]!=Catalogue.MaxRank)
+                if(!Genome.Has(Branches.Get(path).Parent))
                     throw new System.InvalidOperationException(Name+" cannot grow "+path);
                 Genome=Genome.With(path,Catalogue.MaxRank);
             }
@@ -42,47 +65,30 @@ namespace Wildform
             return this;
         }
 
-        // Find a required upgrade before suggesting the removal of unlisted
-        // parts. This lets a slot replacement fix two differences at once.
-        public Trait? NextPart(Genome current)
-        {
-            Trait? extra=null;
-            foreach(var group in Catalogue.Groups)
-            foreach(var part in group)
-            {
-                if(Genome.SamePart(current,part))continue;
-                if(Genome.Has(part))return part;
-                extra??=part;
-            }
-            return extra;
-        }
+        // Recipes and game integrations share exactly the same step rules.
+        public Trait? NextPart(Genome current) => current.NextStep(Genome)?.Part;
+        public Genome Step(Genome current,Trait part) => current.NextStep(Genome,part)?.Apply(current)??current;
 
-        public Genome Step(Genome current,Trait part)
-        {
-            int rank=current[part], goal=Genome[part];
-            if(rank!=goal)return current.With(part,rank+(goal>rank?1:-1));
-            if(!Genome.SameAspect(current,part))
-            {
-                var aspect=Genome.AspectOf(part);
-                int level=current.AspectRank(part);
-                if(aspect!=Aspect.None && current.AspectOf(part)!=aspect)
-                    return current.WithAspect(part,aspect,1);
-                return current.WithAspect(part,current.AspectOf(part),level+(Genome.AspectRank(part)>level?1:-1));
-            }
-            var path=Genome.Path(part)??current.Path(part);
-            if(path==null)return current;
-            int stage=current[path.Id];
-            return current.With(path.Id,stage+(Genome[path.Id]>stage?1:-1));
-        }
-
-        public const int Columns=4;
+        public const int Columns=5;
         public static int Rows => (All.Length+Columns-1)/Columns;
         public static int IndexOf(Genome genes) =>
             System.Array.FindIndex(All,f=>f.Genome.Matches(genes));
+        public static int RecipeCount => All.Length+Variations.All.Length;
+        public static Form RecipeAt(int index) =>
+            index<All.Length?All[index]:Variations.All[index-All.Length];
+        public static int RecipeIndexOf(Genome design)
+        {
+            int index=IndexOf(design);
+            if(index>=0)return index;
+            int variant=System.Array.FindIndex(Variations.All,f=>f.Genome.Matches(design));
+            return variant<0?-1:All.Length+variant;
+        }
+
         public static float ElevationFor(Genome genes) =>
             10+genes.Level(Sinuous)*28+genes.Level(Mantled)*21+genes[Branch.Sprawl]*1.7f+
-            genes[Branch.MosaicWings]*5.6f+genes.AspectRank(Shell)+genes[Branch.SailWings]*2.2f;
-        public float Elevation => ElevationFor(Genome);
+            genes[Branch.MosaicWings]*5.6f+genes.AspectRank(Shell)+genes[Branch.SailWings]*2.2f+
+            genes[Branch.WebbedArms]*2.25f+genes[Branch.Rorqual]*3.4f;
+        public float Elevation => elevation??ElevationFor(Genome);
 
         public static readonly Form[] All = {
             new("Kitsune",33,(Length,2),(Lithe,5),(WedgeHead,4),(TaperNeck,4),(Ears,5),(Snout,5),(SlitEyes,2),(Mask,4),
@@ -131,7 +137,26 @@ namespace Wildform
             new("Angelfish",68,(DiscBody,5),(ReefHead,5),(FlushNeck,5),(VeilFins,5),
                 (Fins,1),(FanTail,4),(Scales,3),(Bands,5)),
             new("Pufferfish",62,(PuffBody,5),(ReefHead,4),(FlushNeck,5),(Quills,4),
-                (Fins,2),(FanTail,3),(Spots,4),(Amber,4))
+                (Fins,2),(FanTail,3),(Spots,4),(Amber,4)),
+            new Form("Water Dragon",58,(Sinuous,5),(Length,5),(Bulk,5),(RidgedHead,4),(ArchNeck,5),
+                (SweptHorns,5),(KeenEyes,4),(FrilledEars,4),(BladeFins,5),(TaperTail,5),
+                (Scales,4),(Frost,4),(Amphibious,3),(FlowMane,5))
+                .Imbue(SweptHorns,Aspect.Sun,5)
+                .Extend((Proportion.BodyLength,21),(Proportion.TailLength,7)),
+            new Form("Sauropod",62,(Length,5),(Bulk,5),(FineHead,3),(HighNeck,5),
+                (BeadEyes,3),(Snout,2),(Pillars,5),(WideFeet,5),(TaperTail,5),(Pebbled,4),(Verdant,2))
+                .Specialize(Branch.TowerNeck)
+                .Extend((Proportion.BodyLength,14),(Proportion.BodyThickness,7),(Proportion.NeckLength,17),
+                    (Proportion.LegHeight,10),(Proportion.TailLength,20)),
+            new Form("Octopus",32,(Upright,5),(Bulk,3),(DomedHead,5),(FlushNeck,5),(SlitEyes,5),
+                (Tentacles,5),(Chromatophores,5))
+                .Specialize(Branch.TallStance,Branch.OctopusMantle,Branch.WebbedArms),
+            new Form("Gorilla",37,(Upright,5),(Bulk,4),(Length,1),(BroadHead,5),(HeavyNeck,3),
+                (RoundEars,2),(KeenEyes,3),(Snout,5),(Haunches,5),(Paws,4),(Fur,2))
+                .Specialize(Branch.TallStance,Branch.ApeMuzzle,Branch.KnuckleWalk),
+            new Form("Blue Whale",51,(Streamlined,5),(Length,5),(Bulk,5),(BroadHead,5),(FlushNeck,5),
+                (BeadEyes,3),(BladeFins,5),(DorsalFin,1),(CrescentTail,5),(Sleek,3))
+                .Specialize(Branch.Rorqual,Branch.BaleenHead,Branch.FlukeTail)
         };
     }
 }

@@ -171,6 +171,116 @@ float4 DesignSurface(float3 paint,float3 p,float3 n,float3 v,float4 data,float4 
     return float4(c,alpha);
 }
 
+// Use the unposed loft coordinates for the markings. A streak on the flank
+// splits along the jaw or turns outward across the paired blades. The bone
+// animation and the swim wave then carry the whole pattern with its owner.
+float3 WhaleMarking(float3 coat,float4 pos,float4 uv,float4 data,inout float glow)
+{
+    float3 owner=data.xyz/data.w;
+    float3 region=abs(_WhalePanels.xyz-owner.z);
+    // Other painted parts on the same animal keep zero coverage.
+    float u=0,across=0,mask=0;
+    if(region.x<.4)
+    {
+        u=pos.z/_WhalePanels.w;
+        across=uv.y-.16-.125*sin(8*u+.45);
+        mask=smoothstep(0,.13,u)*(1-smoothstep(.77,1,u));
+    }
+    else if(region.y<.4)
+    {
+        u=-pos.z/_Magic.w;
+        across=(abs(uv.y-.036)-.53)*1.39;
+        mask=smoothstep(.14,.34,u)*(1-smoothstep(.72,1,u));
+        mask*=smoothstep(.16,.4,abs(uv.y-.08));
+    }
+    else if(region.z<.4)
+    {
+        u=.48*uv.w+.24*abs(pos.x);
+        across=uv.y-.44+.22*sin(8*u);
+        mask=smoothstep(.01,.29,uv.w);
+    }
+    float power=owner.y;
+    if(abs(owner.z-_AspectChange.x)<.43)power=lerp(_AspectChange.z,power,_AspectChange.w);
+    float pulse=abs(owner.z-_AspectCue.x)<.43?_AspectCue.y:0;
+    float time=_AspectCue.z;
+    float x=6*u,y=across;
+    float2 p=float2(x,y);
+    float h=Grain(float3(p*3.1,1));
+    float fade=mask*data.w*power;
+    float band=1-smoothstep(.1,.49+.23*power,abs(y));
+    float3 base=coat,ink=coat;
+    float mark=0;
+    int element=(int)round(owner.x);
+    if(element==1)
+    {
+        // Folded filaments of lava. A pulse of heat travels towards the tips.
+        float r=abs(y+.147*sin(2.7*x+2*h)+.09*sin(7*x-1.9*h));
+        float heat=.5+.5*sin(5*x-2*time+4*h);
+        mark=1-smoothstep(.018,.055+.13*heat,r);
+        mark+=.53*(1-smoothstep(.006,.046,abs(r-.13-.09*h)));
+        base=lerp(float3(.2,.042,.104),float3(.93,.146,.014),.67*h+.26*mark);
+        ink=lerp(float3(1,.182,.012),float3(1,.91,.28),heat);
+    }
+    else if(element==2)
+    {
+        // Crystalline rime in connected, irregular plates.
+        float2 facet=p*float2(2.61,2.32)+.43*h;
+        facet+=.41*float2(sin(5*y+1.6*x),cos(2*y+3.7*x));
+        float ice=HexEdge(facet);
+        mark=.7*smoothstep(.427,.49,ice)+.41*smoothstep(.59,.81,h);
+        base=lerp(float3(.093,.278,.572),float3(.24,.875,.978),h);
+        ink=float3(.76,1,1);
+    }
+    else if(element==3)
+    {
+        // Alternating leaf pairs open on either side of a slender vine.
+        float stem=y+.095*sin(4*x);
+        float leaf=frac(2.2*x+.37*step(0,stem)-1.4*abs(stem));
+        float blade=length(float2((leaf-.5)*.84,(abs(stem)-.19)*1.24));
+        mark=.79*(1-smoothstep(.117,.178,blade))+(1-smoothstep(.007,.024,abs(stem)));
+        base=lerp(float3(.013,.216,.222),float3(.057,.574,.32),h);
+        ink=lerp(float3(.44,.925,.305),float3(.966,.943,.496),leaf);
+    }
+    else if(element==4)
+    {
+        // Split a stepped discharge as it passes under the cloud bank.
+        float bolt=y+.32*abs(frac(1.32*x)-.5)+.184*abs(frac(3.57*x)-.5)-.142;
+        float branch=abs(bolt-.34*abs(2*frac(.83*x)-1));
+        float edge=min(abs(bolt),branch*1.84);
+        mark=(1-smoothstep(.008,.06,edge))*(.47+.6*pow(saturate(.5+.5*cos(3*x-4*time)),4));
+        base=lerp(float3(.11,.064,.302),float3(.61,.36,.914),h);
+        ink=float3(.584,.932,1);
+    }
+    else if(element==5)
+    {
+        float tide=y+.17*sin(2.56*x);
+        float light=abs(tide)+.036*sin(x*7);
+        mark=1-smoothstep(.013,.056,abs(light-.135));
+        mark=.61*mark+1.31*Sparkle(p*4.2,time);
+        base=lerp(float3(.121,.115,.442),float3(.412,.342,.806),h);
+        ink=lerp(float3(.34,.795,1),float3(.966,.831,1),h);
+    }
+    else
+    {
+        // Sweep gilded rays back from the collar. The center of each
+        // sunburst is inlaid in the skin under the long rays.
+        float2 disk=float2(frac(1.13*x)-.5,y*1.02+.088*sin(5*x));
+        float radius=length(disk);
+        float angle=atan2(disk.y,disk.x+.00001);
+        float ray=pow(saturate(.5+.5*cos(12*angle-5*radius)),4);
+        mark=1-smoothstep(.081,.113,radius);
+        mark+=1-smoothstep(.008,.029,abs(radius-.152));
+        mark+=ray*smoothstep(.152,.2,radius)*(1-smoothstep(.206,.44,radius));
+        base=lerp(float3(.628,.201,.026),float3(.992,.633,.076),h);
+        ink=float3(1,.91,.407);
+    }
+
+    float strength=fade*(.331+.468*band+.18*pulse);
+    float bright=saturate(mark*fade*band*(.89+.46*pulse));
+    glow+=bright*.85+.18*strength*band;
+    return lerp(lerp(coat,base,strength),ink,bright);
+}
+
 // Six aperture families retain their proportions. The caustic, pupil and
 // outer limbal ring are evaluated independently, even on satellite lenses.
 float3 AspectEye(float3 baseColor,float2 uv,float3 n,float3 v,float4 data)

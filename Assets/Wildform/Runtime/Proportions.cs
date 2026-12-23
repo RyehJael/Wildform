@@ -16,15 +16,48 @@ namespace Wildform
         static float EarlyGrowth(float rank) => rank*(1.44f-.44f*rank);
         static float LateGrowth(float rank) => rank*(.56f+.44f*rank);
 
+        float SinuousWidth(float z,float rank) =>
+            1-EarlyGrowth(rank)*(.693f-.188f*(1-Ease(-.45f,.075f,z)))+(HasLegs?.107f*rank:0);
+
         // Sculpt in one reference space, then fit every vertex and bone through the
         // same cross sections. This keeps even mixed sockets on the new surface.
+        struct Section
+        {
+            public float z,depth,width,rise,bendX,spineWidth,barrel;
+        }
+        float cachedZ=float.NaN;
+        Section cachedSection;
         Vector3 BodyMap(Vector3 p)
         {
-            float z=p.z;
+            // Vertebrae, rim vertices and their sockets all read the same
+            // section. Preserve the order of operations on legacy silhouettes.
+            if(p.z!=cachedZ)
+            {
+                cachedZ=p.z;
+                cachedSection=SectionAt(p.z);
+            }
+            ref var s=ref cachedSection;
+            p.z=s.z;
+            if(s.spineWidth>0)p.x=p.x*s.spineWidth+s.bendX;
+            if(customFrame)p.x=(p.x-s.bendX)*s.width+s.bendX;
+            else p.x*=s.width;
+            p.y=floor+(p.y-floor)*s.depth+s.rise;
+            if(genes[Proportion.BodyThickness]!=0)
+            {
+                float extra=genes.Scale(Proportion.BodyThickness)-1;
+                p.x+=(p.x-s.bendX)*extra*s.barrel;
+                p.y+=extra*Lerp(height*s.depth,p.y-floor-s.rise,s.barrel);
+            }
+            return p;
+        }
+
+        Section SectionAt(float z)
+        {
+            var section=new Section { z=z };
             float neck=Ease(-.36f,.36f,z);
             float back=Ease(rump-.33f,rear,z);
             float extremity=Ease(rear-.12f,rear+.68f,z);
-            float sx=1, sy=1, rise=0;
+            float sx=1, sy=1, rise=0, bendX=0;
             if (Has(Trait.Lithe))
             {
                 float k=L(Trait.Lithe);
@@ -69,6 +102,7 @@ namespace Wildform
                     sx*=1+.276f*EarlyGrowth(hump)*top;
                     sy*=1+.649f*LateGrowth(hump)*top;
                 }
+                if(stance>0)RaiseChest(z,ref sx,ref sy,ref rise);
             }
             if(Has(Trait.Segmented))
             {
@@ -77,12 +111,13 @@ namespace Wildform
                 float thorax=Exp(-Pow((z-.392f)/.417f,2));
                 float abdomen=Ease(.625f,1.124f,z);
                 float tip=Ease(.66f*rear,rear+.18f,z);
-                float rings=abdomen*(.031f*Cos(19.28f*z)+.014f*Cos(38.56f*z));
+                float rings=SegmentGrooves(z,abdomen);
                 float span=.303f+.117f*thorax-.109f*neckPinch-.07f*abdomen-.085f*tip;
                 span+=.192f*(1-Ease(-.35f,-.04f,z));
                 sx=Lerp(1,span,EarlyGrowth(k))-k*k*rings;
                 sy=Lerp(1,span+.048f,k)-k*k*rings;
                 rise=LateGrowth(k)*(.118f*abdomen+.078f*tip+.061f*neckPinch+.044f);
+                if(shapedRings)rise+=height*k*k*rings;
             }
             if(Has(Trait.Mantled))
             {
@@ -104,7 +139,11 @@ namespace Wildform
                 // Keep the tapered belly just grazing the stage.
                 rise=k*.27f*taper;
                 if(Has(Trait.CrescentTail)) rise-=k*.087f*Ease(rear+.16f,rear+1.48f,z);
-                p.z += k*.54f*Min(z+.14f,0);
+                // Rorquals carry their full volume in the sculpted rings.
+                sx=Lerp(sx,1,rorqual);
+                sy=Lerp(sy,1,rorqual);
+                rise*=1-rorqual;
+                section.z += k*.54f*Min(z+.14f,0);
                 if(Has(Branch.RayBody))
                 {
                     // Sweep out to a pair of pointed shoulders, then taper
@@ -121,11 +160,12 @@ namespace Wildform
             {
                 float k=L(Trait.Sinuous);
                 float head=1-Ease(-.45f,.075f,z);
-                sx-=EarlyGrowth(k)*(.693f-.188f*head);
+                sx=SinuousWidth(z,k);
                 sy-=k*(.669f-.079f*head);
                 rise=LateGrowth(k)*(HasLegs?.31f:.336f)*(1-Ease(.089f,1.51f,z));
-                if (HasLegs) { sx+=k*.107f; sy+=k*.062f; }
-                p.x=p.x*sx+RestBend(z,k);
+                if (HasLegs) sy+=k*.062f;
+                bendX=RestBend(z,k);
+                section.spineWidth=sx;
                 sx=1;
             }
             if(Has(Trait.DiscBody) || Has(Trait.PuffBody)) ReefProfile(z,ref sx,ref sy,ref rise);
@@ -200,9 +240,28 @@ namespace Wildform
                 sy*=1-.35f*flatten;
                 sx*=1-.068f*flatten;
             }
-            p.y=floor+(p.y-floor)*sy+rise;
-            p.x*=sx;
-            return p;
+            if(customFrame)
+            {
+                float depth=sy;
+                SculptFrame(z,ref sx,ref sy,ref rise);
+                if(!HasLegs)rise+=height*(depth-sy);
+            }
+            section.width=sx;
+            section.depth=sy;
+            section.rise=rise;
+            section.bendX=bendX;
+            if(genes[Proportion.BodyThickness]!=0)
+            {
+                // Carry the head and tail above a thicker barrel without
+                // widening either tip. Leave extra clearance for pillars.
+                float extra=genes.Scale(Proportion.BodyThickness)-1;
+                float shoulder=Min(.52f*rump,.81f+.53f*extra);
+                float haunch=Min(.38f*rump,.59f+.39f*extra);
+                section.barrel=Ease(-.49f,shoulder,z)*(1-Ease(rump-haunch,rear+.31f,z));
+                if(Has(Trait.Pillars))
+                    section.barrel*=1-.38f*Pow(Clamp(2*z/Max(.28f,rump)-1,-1,1),2);
+            }
+            return section;
         }
 
         // Invert the fitted cross section when sampling skin color. Keep the
@@ -246,7 +305,7 @@ namespace Wildform
         void FitSkeleton()
         {
             for (int i=0;i<pivots.Count;i++)
-                pivots[i]=hasProfile && bones[i].IsChildOf(bones[head]) ? Skull(pivots[i]) : Reshape(pivots[i]);
+                pivots[i]=hasProfile && waveRoots[i]==head ? Skull(pivots[i]) : FitToSpine(pivots[i],waveRoots[i],1);
             for (int i=0;i<bones.Count;i++)
             {
                 int parent=bones.IndexOf(bones[i].parent);

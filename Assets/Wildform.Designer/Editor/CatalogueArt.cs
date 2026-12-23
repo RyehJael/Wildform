@@ -16,7 +16,10 @@ namespace Wildform.EditorTools
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
         [MenuItem("Wildform/Render catalogue portraits")]
-        public static void Render()
+        public static void Render()=>RenderCatalogue(false);
+        public static void RenderForms()=>RenderCatalogue(true);
+
+        static void RenderCatalogue(bool formsOnly)
         {
             var output = DesignerBuild.EditableResources;
             if (output == null)
@@ -37,8 +40,12 @@ namespace Wildform.EditorTools
                 var parent=new GameObject("Poses");
                 SceneManager.MoveGameObjectToScene(parent,scene);
                 RenderSheet(camera,parent.transform,output,true);
-                RenderSheet(camera,parent.transform,output,false);
-                RenderSheet(camera,parent.transform,output,false,true);
+                RenderSheet(camera,parent.transform,output,true,variations:true);
+                if(!formsOnly)
+                {
+                    RenderSheet(camera,parent.transform,output,false);
+                    RenderSheet(camera,parent.transform,output,false,true);
+                }
             }
             finally
             {
@@ -48,10 +55,11 @@ namespace Wildform.EditorTools
             AssetDatabase.Refresh();
         }
 
-        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false)
+        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false)
         {
-            int count=paths?Branches.All.Length:forms?Form.All.Length:Catalogue.PartCount;
-            int columns=paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
+            var examples=variations?Variations.All:Form.All;
+            int count=paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
+            int columns=variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
             int rows=(count+columns-1)/columns;
             int w=forms?400:paths?200:164, h=forms?320:paths?200:164;
             var sheet=new Texture2D(columns*w,rows*h,TextureFormat.RGBA32,false);
@@ -66,11 +74,16 @@ namespace Wildform.EditorTools
                 for(int i=0;i<count;i++)
                 {
                     var part=paths?Branches.All[i].Parent:Catalogue.PartAt(i);
-                    var g=forms?Form.All[i].Genome:new Genome().With(part,Catalogue.MaxRank);
+                    var g=forms?examples[i].Genome:new Genome().With(part,Catalogue.MaxRank);
                     if(paths)g=g.With(Branches.All[i].Id,Catalogue.MaxRank);
                     using var c=new Creature(parent,g,shader);
-                    float angle=forms?Form.All[i].Angle:42;
-                    float elevation=forms?Form.All[i].Elevation:13;
+                    float angle=forms?examples[i].Angle:42;
+                    float elevation=forms?examples[i].Elevation:13;
+                    if(variations)
+                    {
+                        var motion=g.CanFly?MotionSpeed.Fast:MotionSpeed.Slow;
+                        for(int tick=0;tick<24;tick++)c.Animate(1/30f,motion,null,1,1);
+                    }
                     Vector3 center=Vector3.zero;
                     float size=0;
                     if(!forms)
@@ -117,6 +130,9 @@ namespace Wildform.EditorTools
                         if(part==Trait.Talons){size=0;angle=38;elevation=12;}
                         if(part==Trait.PlumeTail){angle=Branches.All[i].Id==Branch.EyeFan?17:75;elevation=19;}
                         if(g[Branch.RayBody]>0){angle=37;elevation=55;}
+                        if(g[Branch.Rorqual]>0){angle=52;elevation=22;}
+                        if(g[Branch.BaleenHead]>0){angle=38;elevation=28;}
+                        if(g[Branch.FlukeTail]>0){angle=138;elevation=49;}
                         if(g[Branch.CobraHood]>0){angle=25;elevation=14;}
                         if(g[Branch.ViperHead]>0){angle=51;elevation=39;}
                     }
@@ -137,7 +153,7 @@ namespace Wildform.EditorTools
                         // Wing joints may already be folded into their carried
                         // pose. Measure the rendered silhouette of that pose.
                         var surface=c.Model;
-                        if(g.CanFly)
+                        if(variations || g.CanFly)
                         {
                             c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
                             surface=posed;
@@ -160,7 +176,7 @@ namespace Wildform.EditorTools
                             }
                         }
                     }
-                    camera.transform.SetPositionAndRotation(center-rot*Vector3.forward*22,rot);
+                    camera.transform.SetPositionAndRotation(center-rot*Vector3.forward*Max(22,c.Bounds.size.magnitude),rot);
                     camera.orthographicSize=size;
                     camera.Render();
                     RenderTexture.active=target;
@@ -178,7 +194,7 @@ namespace Wildform.EditorTools
                     sheet.SetPixels32(data);
                 }
                 sheet.Apply();
-                string filename=(forms?"Portraits":paths?"Paths":"Parts")+".png";
+                string filename=(variations?"Variations":forms?"Portraits":paths?"Paths":"Parts")+".png";
                 File.WriteAllBytes(Path.Combine(output,filename),sheet.EncodeToPNG());
             }
             finally

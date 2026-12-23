@@ -18,7 +18,7 @@ namespace Wildform.EditorTools
             var icons=Resources.Load<Texture2D>("Wildform/Paths");
             Check(icons && icons.width*Branches.Rows==icons.height*Branches.Columns,
                 "Expected a 2D specialization sheet with square tiles. Render the catalogue portraits.");
-            Check(Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            Check(Branches.All.Length==95 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
             var oldSave=new Genome().With(Trait.Tail,5).With(Branch.SpikedTail,4);
             var oldFields=oldSave.Encode().Split('~');
             foreach(int paths in new[]{50,65})
@@ -49,6 +49,33 @@ namespace Wildform.EditorTools
                 migratedCat.Matches(marked),"119-part journal with feline paths and aspects");
             Check(!Genome.TryDecode(beforeReef+previous[2],out _),"Mismatched aspect catalogue");
             Check(Genome.SaveIndex(Trait.DiscBody)==119 && Genome.SaveIndex(Branch.RunnerFrame)==80,"Reef journal indices");
+            Check(Genome.SaveIndex(Branch.BullNeck)==88 && Genome.SaveIndex(Branch.TallStance)==89 &&
+                Genome.SaveIndex(Branch.KnuckleWalk)==93,"Extended journal indices");
+            Check(Genome.SaveIndex(Branch.Rorqual)==94 && Genome.SaveIndex(Branch.BaleenHead)==95 &&
+                Genome.SaveIndex(Branch.FlukeTail)==96,"Whale journal indices");
+            var bull=new Genome().With(Trait.HeavyNeck,5).With(Branch.BullNeck,4);
+            foreach(var design in new[]{bull,bull.With(Proportion.NeckLength,21),
+                bull.WithAspect(Trait.HeavyNeck,Aspect.Storm,2).With(Proportion.NeckLength,21)})
+            {
+                string code=CreatureCode.Encode(design);
+                Check(code.Split('~')[1]==new string('0',88)+"4" &&
+                    CreatureCode.TryDecode(code,out var parsed) && parsed.Matches(design),"89-slot share code");
+                var raised=design.With(Trait.Upright,5).With(Branch.TallStance,3);
+                string expanded=CreatureCode.Encode(raised);
+                Check(expanded.Split('~')[1]==new string('0',88)+"430000" &&
+                    CreatureCode.TryDecode(expanded,out var taller) && taller.Matches(raised),"94-slot share code");
+                Check(CreatureCode.Encode(raised.With(Trait.Upright,0))==code,"Restore previous share code");
+                var journal=raised.Encode().Split('~');
+                for(int width=90;width<94;width++)
+                    Check(!Genome.TryDecode(journal[0]+"~"+journal[1].Substring(0,width)+"~",out _),"Incomplete path field");
+                var flukes=raised.With(Trait.CrescentTail,5).With(Branch.FlukeTail,2);
+                string mixed=CreatureCode.Encode(flukes);
+                Check(mixed.Split('~')[1]==journal[1]+"002" &&
+                    CreatureCode.TryDecode(mixed,out var swimmer) && swimmer.Matches(flukes),"97-slot share code");
+                Check(CreatureCode.Encode(flukes.With(Trait.CrescentTail,0))==expanded,"Restore 94-slot share code");
+                foreach(int width in new[]{95,96})
+                    Check(!Genome.TryDecode(journal[0]+"~"+journal[1].PadRight(width,'0')+"~",out _),"Incomplete whale field");
+            }
             foreach(var info in Branches.All)
             {
                 var id=info.Id;
@@ -56,7 +83,10 @@ namespace Wildform.EditorTools
                 string label=id.ToString();
                 Check(Branches.Get(id)==info,label+" ID");
                 var bare=new Genome().With(parent,4);
-                Check(bare.With(id,1)==bare,label+" locked");
+                var early=bare.With(id,1);
+                Check(early[id]==1 && early[parent]==4 && early.With(id,0).Matches(bare),label+" early style");
+                Check(Genome.TryDecode(early.Encode(),out var opened) && opened.Matches(early),label+" early style save");
+                Check(new Genome().With(id,2).Empty,label+" missing parent");
                 var ready=bare.With(parent,5);
                 Check(Genome.TryDecode(ready.Encode().Split('~')[0],out var legacy) && legacy.Matches(ready),"Basic save");
                 var route=ready;
@@ -65,11 +95,14 @@ namespace Wildform.EditorTools
                     var before=route;
                     route=route.With(id,i);
                     Check(route.Path(parent)==info && route[parent]==5 && route[id]==i,label+" stage "+i);
-                    Check(route.Stat(info.Upgrade.Attribute)==before.Stat(info.Upgrade.Attribute)+info.Upgrade.Gain,label+" stat");
+                    if(parent==Trait.Tentacles)
+                        Check(route.TentaclePairs==(id==Branch.WebbedArms?4:5),label+" arm count");
+                    Check(route.Growth==before.Growth+1 && route.Count==2,label+" path rank");
                     Check(Genome.TryDecode(route.Encode(),out var loaded) && loaded.Matches(route),label+" save");
                     Check(route.With(id,i-1).Matches(before),label+" decrease");
                 }
-                Check(route.With(id,0).Matches(ready) && route.With(parent,4).Matches(bare),label+" removal");
+                var smaller=route.With(parent,4);
+                Check(route.With(id,0).Matches(ready) && smaller[id]==5 && smaller.With(id,0).Matches(bare),label+" independent stages");
                 Check(route.With(parent,0).Empty,label+" orphan");
                 Check(!Genome.TryDecode(bare.Encode().Split('~')[0]+"~"+route.Encode().Split('~')[1],out _),"Orphaned path save");
                 foreach(var sibling in Branches.For(parent))
@@ -77,8 +110,9 @@ namespace Wildform.EditorTools
                     if(info==sibling)continue;
                     var swap=route.With(sibling.Id,1);
                     Check(swap[id]==0 && swap[sibling.Id]==1 && swap.Growth==6,label+" swap");
-                    var data=swap.Encode().ToCharArray();
-                    data[Genome.SavedParts+1+Genome.SaveIndex(id)]='2';
+                    // Use the longer field when testing siblings from different catalogues.
+                    var data=(id>sibling.Id?route:swap).Encode().ToCharArray();
+                    data[Genome.SavedParts+1+Math.Min(Genome.SaveIndex(id),Genome.SaveIndex(sibling.Id))]='2';
                     Check(!Genome.TryDecode(new string(data),out _),label+" duplicate");
                 }
                 foreach(var other in Catalogue.Items.Select((m,i)=>(Trait)i))
@@ -105,7 +139,7 @@ namespace Wildform.EditorTools
                 history.Undo();
                 Check(history.Current.Matches(route),label+" undo");
                 history.Redo();
-                Check(history.Current.Matches(bare),label+" redo");
+                Check(history.Current.Matches(smaller),label+" redo");
             }
             Debug.Log($"Wildform branching passed. {Branches.All.Length} paths, all ranks, dependencies, conflicts and saves.");
         }
@@ -126,7 +160,7 @@ namespace Wildform.EditorTools
                 {
                     var parent=new Genome().With(path.Parent,5);
                     // Compare the unposed surface, including pigment-only paths.
-                    // An animation phase or a stat increase cannot count as a visual change.
+                    // Use the same animation phase when comparing visible changes.
                     Vector3[] previousShape=null;
                     Color32[] previousColors=null;
                     Vector4[] previousPattern=null;

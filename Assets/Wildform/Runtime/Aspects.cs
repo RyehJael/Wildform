@@ -12,12 +12,12 @@ namespace Wildform
         };
         static readonly Mutation[] effects = {
             null,
-            new("Fire", Slot.Free, Attribute.Power, 3, "Kindle", ActionType.Pulse, "Kindle twisting tongues of fire."),
-            new("Frost", Slot.Free, Attribute.Guard, 3, "Rime", ActionType.Guard, "Grow glinting facets of blue ice."),
-            new("Bloom", Slot.Free, Attribute.Vitality, 5, "Flourish", ActionType.Pulse, "Send sap through branching leaf veins."),
-            new("Storm", Slot.Free, Attribute.Agility, 3, "Arc", ActionType.Charge, "Call forth clouds and forked lightning."),
-            new("Moon", Slot.Free, Attribute.Spirit, 3, "Moonrise", ActionType.Pulse, "Bend the edges into shimmering arcs."),
-            new("Sun", Slot.Free, Attribute.Power, 3, "Daybreak", ActionType.Pulse, "Unfurl fluted rays of burnished gold.")
+            new("Fire", Slot.Free, "Kindle", ActionType.Pulse, "Kindle twisting tongues of fire."),
+            new("Frost", Slot.Free, "Rime", ActionType.Guard, "Grow glinting facets of blue ice."),
+            new("Bloom", Slot.Free, "Flourish", ActionType.Pulse, "Send sap through branching leaf veins."),
+            new("Storm", Slot.Free, "Arc", ActionType.Charge, "Call forth clouds and forked lightning."),
+            new("Moon", Slot.Free, "Moonrise", ActionType.Pulse, "Bend the edges into shimmering arcs."),
+            new("Sun", Slot.Free, "Daybreak", ActionType.Pulse, "Unfurl fluted rays of burnished gold.")
         };
         public static Mutation Get(Aspect aspect) => effects[(int)aspect];
 

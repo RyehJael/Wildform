@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -35,10 +36,8 @@ namespace Wildform.EditorTools
                     for(int n=1;n<=Catalogue.MaxRank;n++)
                     {
                         var next=g.WithAspect(part,a,n);
-                        var bonus=Aspects.Get(a);
                         Check(next.AspectOf(part)==a && next.AspectRank(part)==n && next[part]==level &&
-                            next.Growth==level+n && next.AspectCount==1,"independent ranks "+part);
-                        Check(next.Stat(bonus.Attribute)==g.Stat(bonus.Attribute)+bonus.Gain,"gain "+a);
+                            next.Growth==level+n && next.Count==2 && next.AspectCount==1,"independent ranks "+part);
                         Check(next.WithAspect(part,a,n-1).Matches(g),"downgrade "+a);
                         Check(Genome.TryDecode(next.Encode(),out var loaded) && next.Matches(loaded),"journal "+part);
                         g=next;
@@ -52,7 +51,7 @@ namespace Wildform.EditorTools
             var swap=duo.WithAspect(Trait.Tail,Aspect.Bloom,1);
             Check(swap.AspectCount==2 && swap.AspectRank(Trait.Tail)==1 && swap[Branch.SpikedTail]==3,"swap");
             var shorter=swap.With(Trait.Tail,2);
-            Check(shorter[Branch.SpikedTail]==0 && shorter.AspectOf(Trait.Tail)==Aspect.Bloom,"unlocked at rank two");
+            Check(shorter[Branch.SpikedTail]==3 && shorter.AspectOf(Trait.Tail)==Aspect.Bloom,"retain style and aspect at stage two");
             var replaced=swap.With(Trait.PlumeTail,4);
             Check(replaced.AspectCount==1 && replaced.AspectRank(Trait.Horn)==5 && replaced.AspectOf(Trait.Tail)==Aspect.None,"orphan");
             var history=new Lineage();
@@ -143,6 +142,10 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Check all aspect designs")]
         public static void Designs()=>CheckDesigns(null,null);
 
+        [MenuItem("Wildform/Check whale aspects")]
+        public static void Whale()=>CheckDesigns(_=>false,
+            path=>path is Branch.Rorqual or Branch.BaleenHead or Branch.FlukeTail);
+
         // A focused run can exercise the same shape, ownership and skinning
         // checks while iterating on a particular set of upgrades or paths.
         public static void CheckDesigns(Predicate<Trait> parts,Predicate<Branch> paths)
@@ -158,7 +161,8 @@ namespace Wildform.EditorTools
                 var parent=new GameObject("Aspect silhouettes");
                 SceneManager.MoveGameObjectToScene(parent,scene);
                 var shader=Resources.Load<Shader>("Wildform/Porcelain");
-                int targets=0, models=0, variants=0;
+                int targets=0, models=0, variants=0, whaleModels=0;
+                var details=new List<Vector4>();
                 ulong Shape(Creature animal,Trait part)
                 {
                     animal.Model.GetVertices(vertices);
@@ -175,7 +179,7 @@ namespace Wildform.EditorTools
                     }
                     return h;
                 }
-                void Test(Genome g,Trait part,string label,bool specialized)
+                void Test(Genome g,Trait part,string label,bool specialized,bool whale=false)
                 {
                     using var plain=new Creature(parent.transform,g,shader);
                     var seen=new Dictionary<ulong,string>{{Shape(plain,part),"plain"}};
@@ -199,8 +203,17 @@ namespace Wildform.EditorTools
                                 Check(ownership.Count==vertices.Count && ownership.Exists(x=>x.w>.5f),"empty "+current);
                                 foreach(var v in ownership)
                                     if(v.w>.01f && (Mathf.Abs(v.x/v.w-(int)element)>.001f ||
+                                        Mathf.Abs(v.y/v.w*Catalogue.MaxRank-n)>.001f ||
                                         Mathf.Abs(v.z/v.w-(1+(int)part))>.001f))
                                         throw new InvalidOperationException("Ownership "+current);
+                                if(whale)
+                                {
+                                    animal.Model.GetUVs(5,details);
+                                    Check(details.Exists(v=>v.x>.5f),"missing relief "+current);
+                                    for(int i=0;i<details.Count;i++)
+                                        if(details[i].x>.5f && ownership[i].w<=.9f)
+                                            throw new InvalidOperationException("Unbound relief "+current);
+                                }
                                 if(part==Trait.MothWings && element==Aspect.Moon)
                                     Check(animal.Model.subMeshCount==2,"missing translucent film");
                                 for(int j=0;j<9;j++)animal.Animate(.033f,MotionSpeed.Fast,part,j/9f,j/8f);
@@ -209,7 +222,8 @@ namespace Wildform.EditorTools
                                 foreach(var p in vertices)
                                     if(!float.IsFinite(p.sqrMagnitude))
                                         throw new InvalidOperationException("Non-finite pose "+current);
-                                if(specialized)variants++;else models++;
+                                if(whale)whaleModels++;
+                                else if(specialized)variants++;else models++;
                             }
                         }
                         finally{previous?.Dispose();}
@@ -231,11 +245,24 @@ namespace Wildform.EditorTools
                         if(paths==null || paths(branch.Id))
                             Test(g.With(branch.Id,Catalogue.MaxRank),part,branch.Id.ToString(),true);
                 }
+                // The hydrofoils and dorsal sickle only exist with the
+                // whale build. Also exercise the three paths on the full rig.
+                if(paths==null || paths(Branch.Rorqual))
+                {
+                    var whale=Form.All.Single(f=>f.Genome[Branch.Rorqual]>0).Genome;
+                    foreach(var part in new[]{Trait.Streamlined,Trait.BroadHead,Trait.CrescentTail,Trait.BladeFins,Trait.DorsalFin,Trait.BeadEyes})
+                        Test(whale,part,"Blue Whale "+part,true,true);
+                    Check(whaleModels==6*Aspects.All.Length*Catalogue.MaxRank,"incomplete whale study");
+                }
                 if(failures.Count>0)throw new InvalidOperationException("Duplicate geometry ("+
                     failures.Count+"): "+string.Join(", ",failures));
                 if(parts==null && paths==null)
-                    Check(targets==89 && models==13350 && variants==2190,"incomplete design study");
-                Debug.Log($"Wildform aspect designs passed. {targets} targets, {models} ranked models, {variants} specialized models.");
+                {
+                    int eligible=Branches.All.Count(path=>Aspects.Supports(path.Parent));
+                    Check(targets==89 && models==13350 && variants==eligible*Aspects.All.Length*Catalogue.MaxRank,
+                        "incomplete design study");
+                }
+                Debug.Log($"Wildform aspect designs passed. {targets} targets, {models} ranked models, {variants} specialized models, {whaleModels} whale models.");
             }
             finally
             {

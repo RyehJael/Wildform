@@ -26,6 +26,45 @@ namespace Wildform.EditorTools
             }
         }
 
+        // A shared code and an ordered edit stream must lead to exactly the
+        // recipe in the UI. Also exercise these edits in a runtime-only host.
+        static void CheckExamples()
+        {
+            int count=0;
+            bool files=Directory.Exists("Documentation/Examples") && Standalone();
+            for(int i=0;i<Variations.All.Length;i++)
+            {
+                var form=Variations.All[i];
+                var expected=form.Genome;
+                int index=Form.All.Length+i;
+                if(Form.RecipeAt(index)!=form || Form.RecipeIndexOf(expected)!=index ||
+                    expected.ModifierCount==0 || !CreatureCode.TryDecode(CreatureCode.Encode(expected),out var copy) ||
+                    !copy.Matches(expected))
+                    throw new InvalidOperationException("Variation "+form.Name);
+                var start=form.Basis?.Genome??new Genome();
+                var tokens=start.StepsTo(expected).Select(step=>step.Encode()).ToArray();
+                if(files)
+                {
+                    string name=form.Name;
+                    if(!CreatureCode.TryDecode(File.ReadAllText(Path.Combine("Documentation/Examples",name+".wildform")),out var saved) ||
+                        !expected.Matches(saved) || !tokens.SequenceEqual(File.ReadAllLines(Path.Combine("Documentation/Examples/Steps",name+".txt"))))
+                        throw new InvalidOperationException("Update the shared example for "+name);
+                }
+                var current=start;
+                foreach(string token in tokens)
+                {
+                    if(!DesignStep.TryDecode(token,out var command))
+                        throw new InvalidOperationException("Invalid example step "+token);
+                    var next=command.Apply(current);
+                    if(next==current)throw new InvalidOperationException("Stalled recipe "+form.Name);
+                    current=next;
+                    count++;
+                }
+                if(!current.Matches(expected))throw new InvalidOperationException("Incomplete example "+form.Name);
+            }
+            Debug.Log($"Wildform variations passed. {Variations.All.Length} recipes, {count} replayed edits.");
+        }
+
         [MenuItem("Wildform/Validate growth system")]
         public static void Validate()
         {
@@ -39,7 +78,7 @@ namespace Wildform.EditorTools
             Check(Genome.TryDecode("101000000100000000000000000000",out var legacy) && legacy.Has(Trait.Ears),"Legacy save");
             Check(Genome.TryDecode(new string('0',83)+"5",out var earlier) && earlier[Trait.Countershade]==5,"84 trait save");
             Check(Genome.TryDecode(new string('0',95)+"3",out var prior) && prior[Trait.FlushNeck]==3,"96 trait save");
-            Check(Form.All.Length==20 && Form.All.Select(f=>f.Name).Distinct().Count()==Form.All.Length,"Starting forms");
+            Check(Form.All.Length==25 && Form.All.Select(f=>f.Name).Distinct().Count()==Form.All.Length,"Starting forms");
             var portraits=Resources.Load<Texture2D>("Wildform/Portraits");
             Check(portraits && portraits.width*Form.Rows*4==portraits.height*Form.Columns*5,
                 "Portrait grid size changed. Render the catalogue portraits.");
@@ -75,8 +114,7 @@ namespace Wildform.EditorTools
                 {
                     var before = g;
                     g = g.With(a,i);
-                    var gene = Catalogue.Get(a);
-                    Check(g[a]==i && g.Stat(gene.Attribute)==before.Stat(gene.Attribute)+gene.Gain,"Rank "+a);
+                    Check(g[a]==i && g.Growth==i && g.Count==1,"Rank "+a);
                     Check(g.With(a,i-1).Encode()==before.Encode(),"Downgrade "+a);
                 }
                 Check(g.With(a,0).Empty && g.With(a,99)==g,"Bounds "+a);
@@ -91,8 +129,15 @@ namespace Wildform.EditorTools
                     if (!conflict) Check(both.Encode() == new Genome().With(b,2).With(a,5).Encode(),"Order");
                 }
             }
+            var variations=Resources.Load<Texture2D>("Wildform/Variations");
+            Check(variations && variations.width*WildformGame.VariationRows*4==variations.height*WildformGame.VariationColumns*5,
+                "Variation portraits need to be rendered.");
+            CheckExamples();
             BranchValidation.CheckRules();
             AspectValidation.Rules();
+            TransferValidation.CheckCodes();
+            ProportionControlsValidation.Check();
+            ShapeValidation.Rules();
             var path = new Lineage();
             foreach (var trait in new[]{Trait.Horn,Trait.Tail,Trait.Horn,Trait.Fire,Trait.Length,Trait.Fangs})
                 path.Record(path.Current.With(trait,path.Current[trait]+1));
@@ -111,8 +156,11 @@ namespace Wildform.EditorTools
             {
                 var g = Genome.Surprise(random);
                 Check(Genome.TryDecode(g.Encode(),out _),"Randomization");
+                var custom=Genome.Surprise(random,true);
+                Check(Genome.TryDecode(custom.Encode(),out var copy) && copy.Matches(custom) &&
+                    custom.Equipped(Slot.Build).HasValue,"Modular randomization");
             }
-            Debug.Log($"Wildform validation passed. {traits.Length} traits, all ranks, all ordered pairs, history and 1,024 random forms.");
+            Debug.Log($"Wildform validation passed. {traits.Length} traits, all ranks, all ordered pairs, history and 2,048 random forms.");
         }
 
         [MenuItem("Wildform/Build Windows player",true)]
@@ -124,10 +172,13 @@ namespace Wildform.EditorTools
             if (!Standalone())
                 throw new InvalidOperationException("Open the standalone Wildform project to build its Windows player.");
             Validate();
+            ShapeValidation.Replay();
+            ShapeValidation.Models();
             BranchValidation.CheckModels();
             AspectValidation.Models();
             ContactValidation.Run();
             MotionValidation.Run();
+            ProportionValidation.Run();
             SerpentineFlightValidation.Run();
             GrowthValidation.Run();
             AttachmentValidation.CheckForms();
@@ -148,6 +199,20 @@ namespace Wildform.EditorTools
             if(File.Exists("LICENSE"))File.Copy("LICENSE",Path.Combine(directory,"LICENSE"),true);
             const string guide="Documentation/Quick start.txt";
             if(File.Exists(guide))File.Copy(guide,Path.Combine(directory,"Quick start.txt"),true);
+            const string examples="Documentation/Examples";
+            if(Directory.Exists(examples))
+            {
+                string target=Path.Combine(directory,"Examples");
+                Directory.CreateDirectory(Path.Combine(target,"Steps"));
+                foreach(var form in Variations.All)
+                {
+                    string code=form.Name+".wildform",steps=Path.Combine("Steps",form.Name+".txt");
+                    File.Copy(Path.Combine(examples,code),Path.Combine(target,code),true);
+                    File.Copy(Path.Combine(examples,steps),Path.Combine(target,steps),true);
+                }
+                foreach(string file in new[]{"Designs.txt","Gallery.jpg","Colors.jpg","Segments.jpg","README.md"})
+                    if(File.Exists(Path.Combine(examples,file)))File.Copy(Path.Combine(examples,file),Path.Combine(target,file),true);
+            }
             Debug.Log("Wildform Windows build successful: "+Path.GetFullPath(output));
         }
     }

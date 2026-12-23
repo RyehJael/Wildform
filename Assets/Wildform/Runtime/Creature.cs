@@ -12,6 +12,22 @@ namespace Wildform
         public readonly Color Base, Ink, Accent, Glow, Belly, Iris;
         public readonly int Element;
         public readonly float Intensity;
+        // Recolor an ingredient before it is mixed with the other pigments.
+        // HSL lets a dark ingredient become pale without changing its blend.
+        static Color Recolor(Color c,int turn,int saturation,int lightness)
+        {
+            if(turn==0 && saturation==0 && lightness==0)return c;
+            Color.RGBToHSV(c,out float hue,out float s,out float value);
+            float light=value*(1-s*.5f);
+            float chroma=value*s;
+            float sat=chroma/Max(.0001f,1-Abs(2*light-1));
+            hue=Repeat(hue+turn/72f,1);
+            sat=Lerp(sat,saturation>0?1:0,Abs(saturation)*.05f);
+            light=Lerp(light,lightness>0?.98f:.02f,Abs(lightness)*.05f);
+            value=light+sat*Min(light,1-light);
+            return Color.HSVToRGB(hue,2*(1-light/value),value);
+        }
+
         public Palette(Genome g)
         {
             var affinity = g.Equipped(Slot.Affinity);
@@ -34,15 +50,22 @@ namespace Wildform
             Color outline = Hex(ink), pigment = Hex(accent), light = Hex(glow);
             // Mix inherited pigments in a stable order. Even opposing adaptations
             // retain their own local markings, independent of the overall tint.
+            Color Green(Color c)=>Recolor(c,g[Modifier.VerdantHue],g[Modifier.VerdantSaturation],g[Modifier.VerdantLightness]);
+            Color Amber(int hex)=>Recolor(Hex(hex),g[Modifier.AmberHue],g[Modifier.AmberSaturation],g[Modifier.AmberLightness]);
+            Color Dark(int hex)=>Recolor(Hex(hex),g[Modifier.MelaninHue],g[Modifier.MelaninSaturation],g[Modifier.MelaninLightness]);
             void Inherit(Trait trait, float hue, float saturation, float value, float weight)
             {
                 if (!g.Has(trait)) return;
                 float influence = (.26f+.74f*g.Level(trait))*weight;
-                var tone = Color.HSVToRGB(hue,saturation,value);
-                coat = Mix(coat,tone,influence);
-                outline = Mix(outline,Color.HSVToRGB(hue,.72f,.31f),influence*.74f);
-                pigment = Mix(pigment,Color.HSVToRGB(hue,.84f,.92f),influence*.48f);
-                light = Mix(light,Color.HSVToRGB(Repeat(hue-.05f,1),.55f,1),influence*.53f);
+                Color Tone(float h,float sat,float v)
+                {
+                    var c=Color.HSVToRGB(h,sat,v);
+                    return trait==Trait.Verdant?Green(c):c;
+                }
+                coat = Mix(coat,Tone(hue,saturation,value),influence);
+                outline = Mix(outline,Tone(hue,.72f,.31f),influence*.74f);
+                pigment = Mix(pigment,Tone(hue,.84f,.92f),influence*.48f);
+                light = Mix(light,Tone(Repeat(hue-.05f,1),.55f,1),influence*.53f);
             }
             Inherit(Trait.Feathers,.073f,.88f,1,.49f);
             Inherit(Trait.Sleek,.577f,.44f,.67f,.9f);
@@ -134,6 +157,9 @@ namespace Wildform
             Tint(Branch.RidgeArmor,0x657044,0x202c25,0x808253,0xb0a255,0xe9b43f);
             Tint(Branch.BluntMuzzle,0x513225,0x21181a,0x362320,0xaf8450,0x8c552b);
             Tint(Branch.FelineMuzzle,0xcf914f,0x38211c,0xa4602c,0xf7c16c,0xf1ac34);
+            Tint(Branch.OctopusMantle,0xc75243,0x601d3c,0xe97845,0xffda88,0xffbd42);
+            Tint(Branch.ApeMuzzle,0x37333a,0x171521,0x69636a,0xaaa6a4,0xb8722d);
+            Tint(Branch.Rorqual,0x345f88,0x0e2741,0x6b99b5,0xb6d5dc,0x925628);
             Tint(Branch.Patchwork,0xf5cb81,0x7c390e,0xa45422,0xeec277,0x733818);
             Tint(Branch.JewelPlumes,0x17886f,0x0f2c39,0x128983,0x91efb4,0x27202b);
             Tint(Branch.SailWings,0x985236,0x3c2430,0xb84931,0xffb748,0xf1bc45);
@@ -151,15 +177,15 @@ namespace Wildform
             float green=g.Level(Trait.Verdant);
             float amber=g.Level(Trait.Amber)*(1-.57f*Intensity);
             float melanin=g.Level(Trait.Melanism)*(1-.31f*Intensity);
-            coat=Mix(coat,Hex(0xf98c26),.872f*amber);
-            outline=Mix(outline,Hex(0x90431e),.72f*amber);
-            pigment=Mix(pigment,Hex(0xed4007),amber);
-            light=Mix(light,Hex(0xffba3b),amber);
-            coat=Mix(coat,Mix(Hex(0x24202b),Shade(coat,.174f),.163f),melanin);
-            outline=Mix(outline,Hex(0x15121d),melanin);
-            var iris=Mix(Hex(eyes),Hex(0xd3af4c),green*(1-.8f*Intensity));
-            iris=Mix(iris,Hex(0xd67919),amber);
-            iris=Mix(iris,Hex(0x644939),melanin);
+            coat=Mix(coat,Amber(0xf98c26),.872f*amber);
+            outline=Mix(outline,Amber(0x90431e),.72f*amber);
+            pigment=Mix(pigment,Amber(0xed4007),amber);
+            light=Mix(light,Amber(0xffba3b),amber);
+            coat=Mix(coat,Mix(Dark(0x24202b),Shade(coat,.174f),.163f),melanin);
+            outline=Mix(outline,Dark(0x15121d),melanin);
+            var iris=Mix(Hex(eyes),Green(Hex(0xd3af4c)),green*(1-.8f*Intensity));
+            iris=Mix(iris,Amber(0xd67919),amber);
+            iris=Mix(iris,Dark(0x644939),melanin);
             Base = coat;
             Belly = Mix(Hex(0xfff7ed), Base, .11f+.42f*g.Level(Trait.Nocturnal));
             if(g.Has(Trait.Sleek)) Belly=Mix(Belly,Hex(0xc6d4df),g.Level(Trait.Sleek));
@@ -168,11 +194,14 @@ namespace Wildform
             if(g.Has(Trait.Feathers) && Element==1) Belly=Hex(0xffbe46);
             if(g[Branch.BluntMuzzle]>0)Belly=Mix(Belly,Hex(0x806149),.88f);
             if(g[Branch.FelineMuzzle]>0)Belly=Mix(Belly,Hex(0xe9c492),.143f*g[Branch.FelineMuzzle]);
+            if(g[Branch.OctopusMantle]>0)Belly=Mix(Belly,Hex(0xffbf84),.2f*g[Branch.OctopusMantle]);
+            if(g[Branch.ApeMuzzle]>0)Belly=Mix(Belly,Hex(0x473f42),.2f*g[Branch.ApeMuzzle]);
+            if(g[Branch.Rorqual]>0)Belly=Mix(Belly,Hex(0xbbd4d9),.2f*g[Branch.Rorqual]);
             if(g[Branch.RidgeArmor]>0)Belly=Hex(0xd2c49e);
             if(g[Branch.KitePlates]>0)Belly=Hex(0xe3c689);
             if(g[Branch.SailWings]>0)Belly=Mix(Belly,Hex(0xeeb87e),g[Branch.SailWings]*.19f);
-            Belly=Mix(Belly,Hex(0xffdc96),.613f*amber);
-            Belly=Mix(Belly,Hex(0x403239),melanin);
+            Belly=Mix(Belly,Amber(0xffdc96),.613f*amber);
+            Belly=Mix(Belly,Dark(0x403239),melanin);
             Ink = outline;
             Accent = pigment;
             Glow = light;
@@ -182,11 +211,12 @@ namespace Wildform
 
     public sealed partial class Creature : IDisposable
     {
-        readonly Genome genes;
+        Genome genes;
         public readonly Palette Colors;
-        Sculpt mesh = new();
+        Sculpt mesh = Sculpt.BeginCreature();
         readonly List<Transform> bones = new();
         readonly List<Vector3> pivots = new();
+        List<int> waveRoots = new();
         readonly Transform root;
         readonly Material material;
         readonly Mesh model;
@@ -213,20 +243,20 @@ namespace Wildform
         }
         readonly int body, head, hip;
         readonly int[] eyes = new int[2], ears = new int[2], wings = new int[2];
-        readonly int[] legs = new int[10], feet = new int[10];
+        readonly int[] legs = new int[2*Modifiers.MaxPairs], feet = new int[2*Modifiers.MaxPairs];
         int jaw;
         readonly int[] tail = new int[6], trunk = new int[4];
 
         readonly float width, height, nose, stretch, lift, floor, rear, rump;
         public float Midpoint => (rear-nose)*.5f;
-        public float Diameter => width * 2;
+        public float Diameter => width * 2 * genes.Scale(Proportion.BodyThickness);
         public float Length => rear+nose;
-        public float Height => floor+height*2;
+        public float Height => floor+height*2*genes.Scale(Proportion.BodyThickness);
         public Transform Root => root;
         public Mesh Model => model;
         public Genome Genes => genes;
 
-        public Creature(Transform parent, Genome genome, Shader shader, Creature previous = null)
+        public Creature(Transform parent, Genome genome, Shader shader, Creature previous = null, bool morphFromPrevious = true)
         {
             genes = genome;
             if(genes.CanFly && genes.Equipped(Slot.Sides) is Trait wing)
@@ -249,23 +279,23 @@ namespace Wildform
             width = .929f + .307f*mass;
             height = .805f + .163f*mass;
             nose = 1.04f + .136f*mass;
-            stretch = 1.62f*LateGrowth(L(Trait.Length)) + 2.65f*L(Trait.Sinuous)+.79f*L(Trait.Streamlined)+.45f*L(Trait.Lithe)+1.82f*L(Trait.Mantled);
-            stretch+=.773f*L(Trait.Segmented);
-            stretch+=.68f*L(Branch.CatStride);
-            stretch+=1.07f*L(Branch.RunnerFrame)+.88f*L(Branch.HumpedBack);
+            rorqual=L(Branch.Rorqual);
+            baleen=L(Branch.BaleenHead);
+            nose+=baleen*(1.36f+.91f*rorqual);
             skullType=genes.Equipped(Slot.Head);
             neckType=genes.Equipped(Slot.Neck);
-            if(HasLegs) stretch+=neckType.HasValue?.54f:skullType.HasValue?.30f:0;
+            stretch=PlanLength(mass,out float cap);
             stretch=WingAndTailRoom(stretch);
             floor = HasLegs ? StanceHeight() : .001f;
             lift = height+floor;
             rump = .27f + stretch;
-            rear = rump + .94f + .18f*mass;
+            rear = cap<0?rump+.94f+.18f*mass:rump+cap;
             body = Joint("Spine",new Vector3(0,lift,Midpoint));
             hip = Joint("Pelvis",new Vector3(0,lift,rump),body);
             PlanCervicals();
-            cervical=neckType.HasValue?Joint("Neck",new Vector3(0,lift,-.048f),body):body;
-            head = Joint("Head",new Vector3(0,lift,hasProfile?-.298f:-.19f),cervical);
+            cervical=BuildNeck();
+            head = Joint("Head",new Vector3(0,lift,hasProfile?-.298f:-.19f),cervical,waveRoot:true);
+            if(neckChain!=null)neckChain[^1]=head;
 
             // Put the hinge near the back of an extended mandible. The jaw
             // can then lower the muzzle while the cheek and orbit stay put.
@@ -280,12 +310,18 @@ namespace Wildform
             Muzzle();
             SkullDetails();
             faceEnd=mesh.Count;
+            if(mantleRank>0)MantlePapillae();
             Mantle();
             bool flight=Has(Trait.Wings)||Has(Trait.BatWings);
             // Seat the wing hinge on the fitted segments. Warping a resting
             // hindwing through each constriction would crumple its trailing edge.
-            bool fitLobes=Has(Trait.MothWings) && (Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
-                || Has(Branch.MosaicWings) || Has(Branch.FrostWings));
+            bool fitLobes=Has(Trait.MothWings) && (stance>0 || Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
+                || Has(Branch.MosaicWings) || Has(Branch.FrostWings) || genes[Proportion.Wingspan]>0);
+            // The free margin of a broad mantle can reach past the end
+            // of the torso. Fit the attachment before extending the web.
+            fitLobes |= Has(Trait.MantleFins) && genes[Modifier.FinWidth]>0;
+            fitLobes |= rorqual>0 && Has(Trait.BladeFins);
+            fitLobes |= FittedFins && (Has(Trait.BladeFins) || Has(Trait.Fins) || Has(Trait.GillFrills));
             if(!flight && !fitLobes) Flanks();
 
             bool reshape=Shaped;
@@ -303,6 +339,7 @@ namespace Wildform
             int coatEnd=mesh.Count;
             if (HasLegs) LimbPairs();
             else MeasureBelly();
+            int flowStart=mesh.Count;
             if(Has(Trait.FlowMane)) FlowingMane();
             if(genes.AspectCount>0)
             {
@@ -312,6 +349,7 @@ namespace Wildform
             for (int i = 0; i < bones.Count; i++) bind[i] = Matrix4x4.Translate(-pivots[i]);
             model = mesh.MakeMesh("Wildform • skinned anatomy",bind,reshape ? WarpSkin : null,
                 fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile);
+            if(maneJoints!=null || maneLocks.Count>0)MeasureHair(flowStart);
             // The reticulated pigment needs physical distances along the raised
             // neck and legs. Store its rest position independently of skinning.
             if(Has(Branch.Patchwork))model.SetUVs(3,model.vertices);
@@ -321,7 +359,11 @@ namespace Wildform
                 BindAspectDetails();
             }
             if(Has(Trait.Wings))PrepareFeatherFold();
-            if (previous!=null) PrepareGrowth(previous);
+            if(previous!=null)
+            {
+                ContinueMotion(previous);
+                if(morphFromPrevious)PrepareGrowth(previous);
+            }
             if(featherDelta!=null)
             {
                 featherFold=model.blendShapeCount;
@@ -346,6 +388,7 @@ namespace Wildform
             material = new Material(shader) { name = "Glazed skin" };
             material.SetVector("_Form",new Vector4(width,height,lift,rump));
             material.SetVector("_Structure",new Vector4(L(Trait.Chromatophores),L(Trait.RaptorFeet),headRank,L(Trait.EquineHead)));
+            SetSurface(material);
             material.SetVector("_Hide",new Vector4(L(Trait.Fur),L(Trait.Scales),L(Trait.Stripes),L(Trait.Spots)));
             material.SetVector("_Magic",new Vector4(Colors.Element,Colors.Intensity,rear,nose));
             material.SetVector("_Traits",new Vector4(L(Trait.Insulation),L(Trait.Poison),L(Trait.Nocturnal),L(Trait.Heatproof)));
@@ -365,13 +408,24 @@ namespace Wildform
             material.SetVector("_Wild",new Vector4(L(Branch.Patchwork),L(Branch.JewelPlumes),L(Branch.BluntMuzzle),L(Branch.RidgeArmor)));
             material.SetVector("_Dusk",new Vector4(L(Branch.StarField),L(Branch.LuminousLines),0,0));
             material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));
-            material.SetVector("_Reef",new Vector4(L(Trait.DiscBody),L(Trait.PuffBody),L(Trait.ReefHead),0));
+            material.SetVector("_Reef",new Vector4(L(Trait.DiscBody),L(Trait.PuffBody),L(Trait.ReefHead),mantleRank));
+            material.SetVector("_Whale",new Vector4(rorqual,baleen,0,0));
             // Mesh streams that do not exist are undefined on some graphics
             // backends. Only read channels supplied by this particular mesh.
             if(genes.AspectCount>0)
             {
                 aspectChannels=model.HasVertexAttribute(VertexAttribute.TexCoord5)?2:1;
                 material.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
+                // Match the painted vertex owner, including on hybrid builds.
+                // The three regions meet on one continuous skin.
+                float Panel(Trait part,Branch path)=>Has(path) && Power(part)>0?1+(int)part:0;
+                var panels=new Vector4(Panel(Trait.Streamlined,Branch.Rorqual),
+                    Panel(Trait.BroadHead,Branch.BaleenHead),Panel(Trait.CrescentTail,Branch.FlukeTail),0);
+                if(panels!=Vector4.zero)
+                {
+                    panels.w=TailJoin();
+                    material.SetVector("_WhalePanels",panels);
+                }
             }
             if(model.subMeshCount>1)
             {
@@ -387,7 +441,39 @@ namespace Wildform
             else renderer.sharedMaterial = material;
             FitMotion(interval);
             featherDelta=null;
+            waveRoots=null;
+            mesh.EndCreature();
             mesh=null;
+        }
+
+        void SetSurface(Material target)
+        {
+            Vector4 Motif(Modifier scale,Modifier shift,Modifier hue)
+                =>new(1/genes.Scale(scale),genes[shift]*.047f,genes[hue]*(5*Deg2Rad),0);
+            target.SetVector("_AffinityEdit",Motif(Modifier.AffinityScale,Modifier.AffinityShift,Modifier.AffinityHue));
+            target.SetVector("_FrostingEdit",Motif(Modifier.FrostingScale,Modifier.FrostingShift,Modifier.FrostingHue));
+            target.SetVector("_WarningEdit",Motif(Modifier.WarningScale,Modifier.WarningShift,Modifier.WarningHue));
+            target.SetVector("_StarEdit",Motif(Modifier.StarScale,Modifier.StarShift,Modifier.StarHue));
+            target.SetVector("_SeamEdit",Motif(Modifier.SeamScale,Modifier.SeamShift,Modifier.SeamHue));
+            target.SetVector("_VeinEdit",Motif(Modifier.VeinScale,Modifier.VeinShift,Modifier.VeinHue));
+            target.SetVector("_RippleEdit",Motif(Modifier.RippleScale,Modifier.RippleShift,Modifier.RippleHue));
+            target.SetVector("_TintEdit",new Vector4(genes[Modifier.CoatHue],genes[Modifier.IrisHue],
+                genes[Modifier.PatternHue],0)*(5*Deg2Rad));
+            target.SetVector("_PatternEdit",new Vector4(1/genes.Scale(Modifier.PatternScale),
+                genes[Modifier.PatternShift]*.047f,genes.Scale(Modifier.PatternContrast),0));
+            target.SetVector("_SurfaceEdit",new Vector4(1/genes.Scale(Modifier.CoatScale),
+                genes[Modifier.CoatGloss]/16f,genes[Modifier.Saturation]/20f,genes[Modifier.Lightness]/20f));
+        }
+
+        /// <summary>Apply a change to pattern or coat shader settings in place.
+        /// Returns false without touching the creature if the edit needs a new mesh.</summary>
+        public bool TryUpdateSurface(Genome next)
+        {
+            if(!material || !genes.Matches(next,true))return false;
+            genes=next;
+            SetSurface(material);
+            if(veil!=null)SetSurface(veil);
+            return true;
         }
 
         public void Dispose()
@@ -410,7 +496,7 @@ namespace Wildform
             UnityEngine.Object.Destroy(asset);
         }
 
-        int Joint(string name, Vector3 position, int parent = -1)
+        int Joint(string name, Vector3 position, int parent = -1, bool waveRoot = false)
         {
             int index = bones.Count;
             var node = new GameObject(name).transform;
@@ -418,6 +504,8 @@ namespace Wildform
             node.localPosition = position - (parent < 0 ? Vector3.zero : pivots[parent]);
             bones.Add(node);
             pivots.Add(position);
+            // Descendants retain their local animation inside the same moving frame.
+            waveRoots.Add(waveRoot ? index : parent < 0 ? -1 : waveRoots[parent]);
             return index;
         }
 
@@ -443,24 +531,35 @@ namespace Wildform
         float RadX(float z) => width * CrossSection(z) * (1-.055f*Neck(z)-.14f*Waist(z)*L(Trait.Length));
         float RadY(float z) => height * CrossSection(z) * (1-.11f*Neck(z)-.11f*Waist(z)*L(Trait.Length));
         float AxisY(float z) => lift + .045f*(1-Neck(z)) - .025f*Neck(z);
+        // Almost every ring samples the same station 96 times. Its radii
+        // and centre depend only on z, even when the skin carries a pattern.
+        float surfaceZ=float.NaN, surfaceX, surfaceY, surfaceAxis, surfaceRadius;
         Vector3 Surface(float z, float angle)
         {
+            if(z!=surfaceZ)
+            {
+                surfaceZ=z;
+                surfaceX=RadX(z);
+                surfaceY=RadY(z);
+                surfaceAxis=AxisY(z);
+                surfaceRadius=CrossSection(z);
+            }
             float y = Sin(angle);
-            float h = RadY(z);
+            float h = surfaceY;
             // Full, soft lower cheeks that flatten gently into the ground.
             float widen = 1 - .077f*y;
-            float vertical = AxisY(z)+h*y;
+            float vertical = surfaceAxis+h*y;
             if (y < 0)
             {
-                vertical += y*(AxisY(z)-floor-h)*CrossSection(z)*CrossSection(z);
+                vertical += y*(surfaceAxis-floor-h)*surfaceRadius*surfaceRadius;
                 float k = vertical-floor;
                 vertical = floor+k*(.4f+.6f*Ease(0,.20f,k));
                 // A suspended fish has no flattened contact patch. Keep
                 // the curvature around the jaw, belly and caudal stalk.
                 float round=Max(L(Trait.DiscBody),L(Trait.PuffBody));
-                vertical=Lerp(vertical,AxisY(z)+h*y,round);
+                vertical=Lerp(vertical,surfaceAxis+h*y,round);
             }
-            float x=RadX(z)*Cos(angle)*widen;
+            float x=surfaceX*Cos(angle)*widen;
             if(HasLegs && (Has(Trait.Striders) || Has(Trait.Haunches) || Has(Trait.Pillars)))
             {
                 // The upper edge of each limb disappears under a sheet of
@@ -474,6 +573,7 @@ namespace Wildform
                 x*=1+muscle*(1-.54f*L(Trait.Pillars));
                 vertical+=height*muscle*y*.424f;
             }
+            if(rorqual>0 || baleen>0)WhaleSection(z,angle,ref x,ref vertical);
             if(bodyElement!=Aspect.None)SculptBody(z,angle,ref x,ref vertical);
             return new Vector3(x,vertical,z);
         }
@@ -482,6 +582,16 @@ namespace Wildform
         {
             // Reserve exposed underfur at the muzzle, throat and inside the legs.
             if(felineRank>0 && z<.31f)return FelineCoat(z,a);
+            if(Has(Branch.ApeMuzzle) && z<0)return ApeCoat(z,a);
+            if(Has(Branch.KnuckleWalk) && z>=0 && Has(Trait.Fur))
+            {
+                float n=z/rump;
+                float arch=Sin(a)+.104f*Cos(4*a+11*n);
+                float saddle=Ease(.114f,.61f,n)*Ease(1.72f,1.09f,n)*Ease(-.48f,.41f,arch);
+                return Mix(Colors.Base,Mix(Colors.Glow,Colors.Base,.25f),saddle*L(Branch.KnuckleWalk));
+            }
+            if(mantleRank>0)return MantleColor(z,a);
+            if(rorqual>0)return WhaleCoat(z,a);
             if(Has(Trait.RaptorFeet))
                 return Mix(Colors.Belly,Colors.Base,Ease(.092f,.574f,z-.061f*Sin(a)));
             if(Has(Trait.EquineHead))
@@ -518,12 +628,7 @@ namespace Wildform
 
         Skin Backbone(float z)
         {
-            if(hasProfile && z<NeckBase)
-            {
-                if(cervical==body) return new Skin(head,body,Ease(Occiput,NeckBase,z));
-                return z<-.083f ? new Skin(head,cervical,Ease(Occiput,-.083f,z))
-                                 : new Skin(cervical,body,Ease(-.083f,NeckBase,z));
-            }
+            if(hasProfile && z<NeckBase)return NeckSkin(z);
             if (z<.04f) return new Skin(head,body,Ease(-.43f,.04f,z));
             if(!HasLegs && Has(Trait.Mantled))
                 return new Skin(body,hip,Ease(hasProfile?NeckBase:.04f,Min(1.28f,rump+.33f),z));
@@ -540,8 +645,13 @@ namespace Wildform
             bool proboscis=Has(Trait.Trunk);
             browRing=mesh.Count;
             int extraThroat=Has(Branch.TowerNeck)?90:0;
+            extraThroat+=RoundToInt(14*(genes.Scale(Proportion.NeckLength)-1));
             int extraFace=Has(Branch.LongJaws)?45:0;
-            int rings = 86 + RoundToInt(stretch*22)+(hasProfile?56+extraThroat+extraFace:0);
+            if(baleen>0)extraFace+=64;
+            // Keep the normal face and shoulder resolution. The long, nearly
+            // cylindrical middle needs fewer rings per unit than the end caps.
+            int rings = 86 + RoundToInt(stretch*22-Max(0,stretch-6)*13)+(hasProfile?56+extraThroat+extraFace:0);
+            if(shapedRings)rings=Max(rings,84+genes[Modifier.Segments]*15+(hasProfile?56+extraThroat+extraFace:0));
             bool withTail=HasSlot(Slot.Tail);
             float join=withTail?TailJoin():rear;
             trunkStations=new float[rings+1];
@@ -574,7 +684,11 @@ namespace Wildform
                     mesh.Pole(start,sides,i == 0 ? Vector3.back : Vector3.forward);
             }
             trunkRings=rings+1;
-            if (withTail) TailLoft(join,sides);
+            if(withTail)
+            {
+                TailLoft(join,sides);
+                ShapeTail(join);
+            }
         }
 
         // Solve front-facing features against the cheeks, including bulk and squash.

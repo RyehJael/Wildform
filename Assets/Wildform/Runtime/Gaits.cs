@@ -4,19 +4,51 @@ using static Wildform.Tints;
 
 namespace Wildform
 {
+    public enum MotionStyle { Walk, Run, Fly, Swim, Dive }
+
     public sealed partial class Creature
     {
         // Phase is measured in strides, never time multiplied by a changing
         // frequency. Preserve these integrators when a trait changes the rig.
-        struct MotionState
+        internal struct MotionState
         {
             public float travel, pace, ground, launch, wing, wave, skyWave, fin, cruise, level, starting;
+            public float paddle, dive;
+            public Vector2 direction;
+        }
+
+        internal struct Contact
+        {
+            public bool posed, planted;
+            public float flexion;
+            public Vector2 position, correction;
+        }
+
+        // A host can sample one rig for several animals. The stride, takeoff,
+        // breathing, knee damping and contact history belong to each animal.
+        public sealed class MotionTrack
+        {
+            internal MotionState state;
+            internal float age;
+            internal readonly Contact[] feet=new Contact[2*Modifiers.MaxPairs];
+
+            public void Reset()
+            {
+                state=default;
+                age=0;
+                System.Array.Clear(feet,0,feet.Length);
+            }
         }
 
         const float Tau=2*PI;
         MotionState motion;
+        MotionTrack track;
+        Vector2 displacement;
+        Quaternion counterTurn;
+        float stepReach, supportScale=1;
         float walk, run, air, tucked, flying, crouch, swim, soaring;
         float slowHz, fastHz, wingHz, altitude;
+        float strideTime, launchTime, spineTurn, spineRoll;
         float jointResponse;
         float slowStep, fastStep, legLength, footGap, girdleSpan, strideRoom=1;
         float gait => motion.ground*Tau;
@@ -24,13 +56,14 @@ namespace Wildform
         public float FlightBlend => air;
         float wingAngle => motion.wing*Tau;
         bool Aquatic { get; set; }
+        float flukeStroke;
         bool Axial => !HasLegs && (Has(Trait.Sinuous) || Aquatic);
         bool Radial => InsectLegs || Has(Trait.Tentacles);
         bool InsectLegs => Has(Trait.Crawler) || Has(Trait.Filaments);
         bool Perching => Has(Branch.PerchingFeet) && !HasSlot(Slot.Legs);
         bool BirdStance => Has(Trait.Stilts) || Perching;
         bool Bound => Has(Trait.Haunches) && !Has(Branch.Sprawl);
-        bool Gallop => Has(Trait.Striders) || Bound;
+        bool Gallop => pairCount==2 && (Has(Trait.Striders) || Bound);
         bool Equine => Has(Trait.Striders) && Has(Trait.Hooves);
         float BeatRate => Lerp(slowHz,fastHz,run);
 
@@ -53,7 +86,21 @@ namespace Wildform
         void FitMotion(int interval)
         {
             Aquatic=genes.Swims;
-            float size=1-.09f*L(Trait.Length)-.106f*L(Trait.Bulk)+.087f*Clamp01(genes.Stat(Attribute.Agility)/90f);
+            if(Aquatic && (FittedFins || genes.HasChanges(Modifier.TailCurve) ||
+                genes.HasChanges(Modifier.TailPlane) || genes.HasChanges(Modifier.BackHeight)))
+            {
+                // SettleBelly aligns the ventral strip with the waterline.
+                // Measure the fitted drop from that strip, allowing for a
+                // bank of the mobile flippers and the trailing anal rays.
+                float belly=float.MaxValue;
+                foreach(var sample in underside)belly=Min(belly,sample.p.y);
+                float bank=Has(Trait.Fins)||Has(Trait.BladeFins)?.118f*Bounds.extents.x:.061f;
+                veilLift=Max(veilLift,belly-Bounds.min.y+bank);
+            }
+            flukeStroke=Axial && !Has(Trait.Sinuous) && !Has(Trait.Mantled)?
+                genes.HasChanges(Modifier.SwimStroke) || genes.HasChanges(Modifier.TailPlane)?
+                    genes[Modifier.SwimStroke]:Max(L(Branch.FlukeTail),.54f*rorqual):0;
+            float size=1-.09f*L(Trait.Length)-.106f*L(Trait.Bulk)+.087f*Max(L(Trait.Lithe),L(Branch.CatStride));
             (slowHz,fastHz)=genes.Equipped(Slot.Legs) switch
             {
                 Trait.Pillars => (.75f,1.57f),
@@ -65,29 +112,46 @@ namespace Wildform
                 Trait.Striders when Equine => (.905f,1.84f),
                 Trait.Striders => (1.18f,2.16f),
                 _ when HasLegs => (1.32f,2.47f),
-                _ when Has(Trait.Sinuous) => (.473f,1.12f),
+                _ when Has(Trait.Sinuous) => Aquatic?(.46f,.926f):(.473f,1.12f),
                 _ when Has(Trait.Mantled) => (.741f,1.262f),
                 _ when Aquatic => (.697f,1.48f),
                 _ => (.797f,1.58f)
             };
             if(Perching)(slowHz,fastHz)=(1.61f,2.73f);
             if(Has(Branch.Sprawl))(slowHz,fastHz)=(.721f,1.569f);
+            slowHz=Lerp(slowHz,.314f,flukeStroke);
+            fastHz=Lerp(fastHz,.514f,flukeStroke);
             float deliberate=1-.185f*L(Branch.LongStride)-.117f*L(Branch.StoutStride);
             size*=deliberate;
-            slowHz*=size;
-            fastHz*=size;
+            float legs=genes.Scale(Proportion.LegHeight);
+            float bulk=genes.Scale(Proportion.BodyThickness);
+            float length=genes.Scale(Proportion.BodyLength);
+            float neck=genes.Scale(Proportion.NeckLength);
+            float tailScale=genes.Scale(Proportion.TailLength);
+            float spanScale=genes.Scale(Proportion.Wingspan);
+            // A longer supporting leg swings like a longer pendulum. A long
+            // swimmer adds travelling crests instead of slowing every stroke.
+            strideTime=Sqrt(Max(.43f,legs+.34f*(bulk-1)+.085f*(length-1)+.06f*(neck-1)));
+            slowHz*=size/strideTime;
+            fastHz*=size/strideTime;
+            // Limit whole-rig rotation as the lever arm grows. Head, neck,
+            // tail and wing articulation still have their own local motion.
+            spineTurn=1/Max(.68f,1+.63f*(length-1)+.32f*(tailScale-1)+.19f*(neck-1));
+            spineRoll=1/Sqrt(Max(.49f,legs+bulk-1+.26f*(neck-1)+.4f*(spanScale-1)));
             float wingRank=genes.CanFly?wingMaturity:SlotRank(Slot.Sides);
             wingHz=Has(Trait.MothWings)?4.61f:Has(Trait.BatWings)?1.163f:Has(Trait.Stilts)?2.08f:1.576f;
             wingHz*=size*(1+.395f*(1-wingRank));
             if(Has(Branch.MosaicWings))wingHz=2.87f;
             if(Has(Branch.SailWings))wingHz=.982f;
             if(Has(Branch.HoverWings))wingHz=3.664f+3.336f*L(Branch.HoverWings);
+            wingHz/=Sqrt(spanScale);
+            launchTime=(Has(Trait.BatWings)?.995f:Has(Trait.MothWings)?.585f:.792f)*Pow(spanScale,.35f);
             // Reserve room for the low point of the sweep, including on
             // legless bodies and with full-size wings on a very short stance.
             if(genes.CanFly)
             {
                 float span=Bounds.extents.x-Abs(pivots[wings[1]].x);
-                float down=Has(Trait.MothWings)?1.86f*wingRank:span*.828f;
+                float down=Has(Trait.MothWings)?1.86f*wingRank*spanScale:span*.828f;
                 down*=1+ExtraReach*wingDisplay;
                 altitude=Max(1.22f+.85f*wingRank,down-pivots[wings[1]].y+.89f);
             }
@@ -96,7 +160,7 @@ namespace Wildform
             if(tailStart>0)MeasureTrain();
             // Supply an explicit mount channel on every mesh the shader can
             // bend. An absent UV set can alias other texture coordinates.
-            if((Axial && !Has(Trait.Mantled)) || (Has(Trait.Sinuous) && (genes.CanFly || motion.launch>0)))AnchorFlight();
+            if(Has(Trait.Sinuous) || (Axial && !Has(Trait.Mantled)))BindWaveAnchors();
             if(genes.CanFly)FitFlightView(interval);
         }
 
@@ -114,8 +178,8 @@ namespace Wildform
             }
             bool tall=BirdStance, pillar=leg==Trait.Pillars;
             float gap=float.MaxValue;
-            if(pairCount==2)
-                for(int i=0;i<2;i++)
+            if(pairCount>1)
+                for(int i=0;i<(pairCount-1)*2;i++)
                 {
                     var fore=limbs[i];
                     var hind=limbs[i+2];
@@ -141,14 +205,39 @@ namespace Wildform
             SupportRadius+=strideLimit;
         }
 
-        void AdvanceMotion(float dt,MotionSpeed speed)
+        // A supporting foot moves from -reach to +reach over one duty
+        // interval. Inverting that slope converts actual travel to cycles.
+        // Tiny feet can otherwise need dozens of cycles per second. Lengthen
+        // the reach within the fitted stance, then shorten contact time so
+        // even a quick step still travels at the speed of the ground.
+        float TravelCycles(float dt)
+        {
+            float distance=displacement.magnitude;
+            if(distance>0)motion.direction=-displacement/distance;
+            if(!HasLegs)return distance/Max(.5f,Length);
+            float stride=2*stepReach/SupportTime(false,run);
+            float hz=distance/(Max(dt,.00001f)*stride);
+            float normal=Lerp(3.6f,5,run);
+            float excess=Max(0,hz-normal);
+            float limit=normal+2*excess/(2+excess);
+            float stretch=Max(1,hz/limit);
+            float extension=Min(Sqrt(stretch),Radial?1.5f:1.28f);
+            stepReach*=extension;
+            supportScale=extension/stretch;
+            return distance/(stride*stretch);
+        }
+
+        void AdvanceMotion(float dt,MotionSpeed speed,MotionStyle style)
         {
             jointResponse=dt<=0?1:1-Exp(-dt*42);
+            bool driven=track!=null;
+            if(!driven)motion.paddle=motion.dive=0;
             bool fast=speed==MotionSpeed.Fast;
-            bool takeoff=fast && genes.CanFly;
+            bool takeoff=(driven?style==MotionStyle.Fly:fast) && genes.CanFly;
+            bool water=driven && style is MotionStyle.Swim or MotionStyle.Dive;
             bool traveling=speed!=MotionSpeed.Idle && !takeoff;
             float before=motion.launch;
-            float takeoffSeconds=Has(Trait.BatWings)?.995f:Has(Trait.MothWings)?.585f:.792f;
+            float takeoffSeconds=launchTime;
             motion.launch=MoveTowards(before,takeoff?1:0,dt/takeoffSeconds);
             air=Ease(.198f,.965f,motion.launch);
             tucked=Ease(.288f,.78f,motion.launch);
@@ -159,8 +248,14 @@ namespace Wildform
             // Keep walking into a launch until the feet actually leave the floor.
             float ramp=traveling?1:0;
             float timing=1+.254f*(1-motion.travel);
-            float cadence=Max(.843f,slowHz);
-            if(!HasLegs || motion.launch>=.469f)
+            float cadence=Max(.843f/Sqrt(strideTime),slowHz);
+            if(driven)
+            {
+                motion.travel=MoveTowards(motion.travel,ramp,dt*8);
+                motion.paddle=MoveTowards(motion.paddle,water?1:0,dt*5);
+                motion.dive=MoveTowards(motion.dive,style==MotionStyle.Dive?1:0,dt*4);
+            }
+            else if(!HasLegs || motion.launch>=.469f)
                 motion.travel=MoveTowards(motion.travel,ramp,dt*(takeoff?4.8f:2.84f));
             else if(!takeoff)
             {
@@ -173,19 +268,22 @@ namespace Wildform
                     motion.travel=MoveTowards(motion.travel,ramp,dt*cadence*timing/SupportTime(false,0));
             }
             bool accelerate=fast && !takeoff && (!HasLegs || motion.travel>=.419f);
+            float decelerating=Ease(0,1,motion.pace);
             motion.pace=MoveTowards(motion.pace,accelerate?1:0,dt/(Gallop?.724f:.416f));
             walk=Ease(0,1,motion.travel)*GroundBlend;
-            float decelerating=run;
             run=Ease(0,1,motion.pace);
             decelerating=Max(0,decelerating-run);
-            swim=Aquatic?walk:0;
+            swim=driven?motion.paddle*walk:Aquatic?walk:0;
+            stepReach=Lerp(slowStep,fastStep,run);
+            supportScale=1;
             float phaseSpeed=HasLegs && motion.travel>0?
                 Lerp(Lerp(cadence,slowHz,Ease(.804f,1,motion.travel))*timing,fastHz,run):
                 BeatRate*(.692f+.308f*walk);
             // As the four beats spread apart after a gallop the leading
             // hind foot has farther to go before its next recovery.
             float follow=Gallop?.213f*decelerating*walk:0;
-            motion.ground=Repeat(motion.ground+dt*phaseSpeed+follow,1);
+            float cycles=driven && !water && !takeoff?TravelCycles(dt):dt*phaseSpeed+follow;
+            motion.ground=Repeat(motion.ground+cycles,1);
             if(genes.CanFly)motion.level=Lerp(motion.level,altitude,1-Exp(-dt*4));
             // Large wings can coast briefly between bouts of beating. Small
             // wings and moths need continuous power to stay aloft.
@@ -203,8 +301,18 @@ namespace Wildform
                 float effort=1+.043f*Sin(2.613f*motion.cruise)-.43f*soaring;
                 motion.wing=Repeat(motion.wing+active*wingHz*effort,1);
             }
-            float stream=Has(Trait.Sinuous)?0:Has(Trait.Mantled)?.314f:.323f;
-            motion.wave=Repeat(motion.wave+dt*Lerp(stream,BeatRate,walk),1);
+            float stream=Has(Trait.Sinuous)?(Aquatic?.123f:0):Has(Trait.Mantled)?.314f:.323f;
+            float stroke=driven?Clamp(displacement.magnitude/Max(.0001f,dt*Length),.65f,2.5f):BeatRate;
+            if(flukeStroke>0)
+            {
+                stream=Lerp(stream,.079f,flukeStroke);
+                if(driven)
+                {
+                    float rate=displacement.magnitude/Max(.0001f,dt*Length);
+                    stroke=Lerp(stroke,Clamp(rate*1.52f,slowHz*.84f,fastHz*1.14f),flukeStroke);
+                }
+            }
+            motion.wave=Repeat(motion.wave+dt*Lerp(stream,stroke,walk),1);
             if(Has(Trait.Sinuous) && motion.launch>0)
             {
                 // Carry a separate phase through wingbeats, glides and speed
@@ -213,6 +321,7 @@ namespace Wildform
                 motion.skyWave=Repeat(motion.skyWave+dt*cycle*(1-.246f*soaring),1);
             }
             float fins=Has(Trait.Mantled)?Lerp(1.134f,1.73f,run):BeatRate;
+            if(water)fins=stroke+.31f;
             motion.fin=Repeat(motion.fin+dt*Lerp(.538f,fins,walk),1);
         }
 
@@ -223,7 +332,8 @@ namespace Wildform
             if(Has(Trait.Tentacles))return side*.5f-row*Min(.333f,1/(pairCount+.35f));
             if(Has(Trait.Filaments))return (side+row)*.5f;
             if(Has(Trait.Crawler))return side*.5f+row*Lerp(.386f,.5f,run);
-            if(BirdStance)return side*.5f;
+            if(pairCount>2)return side*.5f-row*Lerp(.293f,.431f,run);
+            if(BirdStance || pairCount==1)return side*.5f;
             bool front=row==0;
             if(Has(Branch.Sprawl))return side*.5f+(front?Lerp(.358f,.479f,run):0);
             if(Has(Trait.Pillars))return side*.5f+(front?Lerp(.197f,.25f,run):0);
@@ -236,7 +346,7 @@ namespace Wildform
             return Lerp(slow,Gallop?fast:(side*.5f+(front?.5f:0)),run);
         }
 
-        float Duty(bool hind)=>SupportTime(hind,run);
+        float Duty(bool hind)=>supportScale*SupportTime(hind,run);
 
         float SupportTime(bool hind,float pace)
         {

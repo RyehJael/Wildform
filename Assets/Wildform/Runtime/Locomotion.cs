@@ -13,14 +13,18 @@ namespace Wildform
             public Skin skin;
         }
         Underside[] underside;
+        Matrix4x4[] ventralPose;
         const int Prints=12;
-        readonly Vector4[] tracks=new Vector4[Prints];
+        readonly Vector4[] tracks=new Vector4[2*Modifiers.MaxPairs];
         public Vector4[] Tracks => tracks;
+        public bool ContinuousShadow => Axial && (genes[Proportion.BodyLength]>0 ||
+            genes[Proportion.BodyThickness]>0 || neckScale>1 || tailScale>1);
 
         void MeasureBelly()
         {
             const int span=9;
             underside=new Underside[trunkRings*span];
+            ventralPose=new Matrix4x4[bones.Count];
             for(int ring=0;ring<trunkRings;ring++)
                 for(int i=0;i<span;i++)
                 {
@@ -35,15 +39,24 @@ namespace Wildform
         {
             var inverse=root.worldToLocalMatrix;
             Matrix4x4 SkinMatrix(int b)=>inverse*bones[b].localToWorldMatrix*Matrix4x4.Translate(-pivots[b]);
-            var skull=SkinMatrix(head);
-            var spine=SkinMatrix(body);
-            var pelvis=SkinMatrix(hip);
-            var throat=cervical==body?spine:SkinMatrix(cervical);
+            // Each ventral sample uses the same pair of links as the skin,
+            // including every segment of an extended cervical chain.
+            ventralPose[hip]=SkinMatrix(hip);
+            if(neckChain!=null)
+            {
+                foreach(int link in neckChain)ventralPose[link]=SkinMatrix(link);
+            }
+            else
+            {
+                ventralPose[body]=SkinMatrix(body);
+                ventralPose[head]=SkinMatrix(head);
+                if(cervical!=body)ventralPose[cervical]=SkinMatrix(cervical);
+            }
             float low=float.MaxValue;
             foreach(var sample in underside)
             {
-                var a=sample.skin.A==head?skull:sample.skin.A==cervical?throat:spine;
-                var b=sample.skin.B==hip?pelvis:sample.skin.B==cervical?throat:spine;
+                var a=ventralPose[sample.skin.A];
+                var b=ventralPose[sample.skin.B];
                 float y=Lerp(a.MultiplyPoint3x4(sample.p).y,b.MultiplyPoint3x4(sample.p).y,sample.skin.T);
                 low=Min(low,y);
             }
@@ -52,12 +65,32 @@ namespace Wildform
 
         void ProjectBellyShadow()
         {
+            bool continuous=ContinuousShadow;
+            float start=-.1f;
+            float end=Has(Trait.TaperTail) || (continuous && tailScale>1)?Bounds.max.z:rear;
+            if(continuous && neckScale>1)
+                start=Lerp(start,Min(start,pivots[head].z),1-Ease(.51f,1.3f,pivots[head].y-floor));
+            float projected=continuous && bending?end+BendAt(end).z:end;
+            // As the number of waves exceeds the twelve available samples,
+            // soften the shadow rather than drawing a false lateral wave.
+            float blur=continuous?Ease(.97f,2.16f,(projected-start)/(Prints-1)):0;
+            float rank=L(Trait.Sinuous);
             for(int i=0;i<Prints;i++)
             {
-                float z=Lerp(-.1f,Has(Trait.TaperTail)?Bounds.max.z:rear,i/(Prints-1f));
-                float taper=1-.79f*Ease(rump,Bounds.max.z,z);
-                float r=Max(.12f,width*(.74f-.381f*L(Trait.Sinuous))*taper);
-                tracks[i]=new Vector4(UndulationX(z),z,1/(r*r),.68f*taper*Ease(-.24f,.97f,z)*(1-air));
+                float t=i/(Prints-1f);
+                float station=Lerp(start,end,t);
+                float z=Lerp(start,projected,t);
+                float taper=1-.79f*Ease(rump,Bounds.max.z,station);
+                float r=width*(.74f-.381f*rank);
+                if(continuous)
+                {
+                    float edge=BodyMap(new Vector3(width,lift,station)).x;
+                    r=(edge-RestBend(station,rank))*(.74f+.43f*rank);
+                }
+                r=Max(.12f,r*taper);
+                float soft=Sqrt(r*r+.42f*blur);
+                float strength=.68f*taper*Ease(start-.14f,start+1.07f,station)*(1-air);
+                tracks[i]=new Vector4((1-blur)*UndulationX(z),z,1/(soft*soft),strength*r/soft);
             }
         }
 
@@ -120,7 +153,7 @@ namespace Wildform
             a*=scale;
             b*=scale;
             c*=scale;
-            Vector3 pole=Vector3.ProjectOnPlane(new Vector3(-l.side*(column?.267f:.101f),0,sign),axis).normalized;
+            Vector3 pole=Vector3.ProjectOnPlane(new Vector3(-l.side*(column?.267f:.101f)/legSpread,0,sign),axis).normalized;
             float limit=Acos(Clamp((d*d+c*c-(a+b)*(a+b))/(2*d*c),-1,1));
             float fraction=column?Lerp(.465f,.734f,fold):
                 bird?Lerp(.509f,.755f,fold):Lerp(.429f,.598f,fold);
@@ -229,10 +262,26 @@ namespace Wildform
             float middle=bird?-35:l.hind?-24:heavy?38:49;
             float lower=bird?-97:l.hind?-66:heavy?-73:-92;
             float pitch=bird?-108:l.hind?-107:heavy?-57:-79;
+            // Extended hind limbs trail aft. Fold the front pair closer
+            // to the chest to keep their toes ahead of the rear knees.
+            float longLeg=1-1/legSpread;
+            upper-=longLeg*(bird || l.hind?58:23);
+            middle-=longLeg*(bird || l.hind?69:-31);
+            lower-=longLeg*(bird || l.hind?24:32);
             var a=Quaternion.Euler(upper+lag,0,0);
             var b=Quaternion.Euler(middle+lag*1.8f,0,0);
             var c=Quaternion.Euler(lower+lag*3.42f,0,0);
-            if(Radial)
+            if(Has(Trait.Tentacles))
+            {
+                // A long arm hangs a little below its own radial bearing.
+                // A common forward pitch would drive the front tips into the floor.
+                var axis=Vector3.Cross(l.outward,Vector3.up);
+                a=Quaternion.AngleAxis(-5,axis);
+                b=Quaternion.AngleAxis(-9+lag*2,axis);
+                c=Quaternion.AngleAxis(-13+lag*3,axis);
+                pitch=0;
+            }
+            else if(Radial)
             {
                 a=Quaternion.Euler(-7,0,-l.side*17);
                 b=Quaternion.Euler(-23,0,-l.side*23);
@@ -253,16 +302,20 @@ namespace Wildform
         void Plant(Limb l,Vector3 destination,Quaternion rotation,float release,float fold,float phase)
         {
             var start=Vector3.Lerp(Attached(l.mount.A,l.root),Attached(l.mount.B,l.root),l.mount.T);
+            if(bending && groundSolve>0)start=BentSocket(start,l.root.z);
             Vector3 knee,hock;
             if(Has(Trait.Tentacles))
             {
                 // Transport the bend down each supporting arm.
                 var normal=Vector3.Cross(l.outward,Vector3.up);
-                float flow=(.009f+(.026f+.018f*run)*walk)*Min(1,l.reach);
+                float web=L(Branch.WebbedArms);
+                float flow=(.027f+.047f*web+(.047f+.026f*run)*walk)*Min(1,l.reach);
+                flow*=genes.Scale(Modifier.LimbFlex);
+                float rise=(.018f+.018f*web)*Sqrt(genes.Scale(Modifier.LimbFlex));
                 Vector3 upper=l.knee+(start-l.root)*.69f+(destination-l.ankle)*.31f;
                 Vector3 lower=l.hock+(start-l.root)*.26f+(destination-l.ankle)*.74f;
-                knee=upper+normal*(flow*Sin(phase))+Vector3.up*(.017f*Sin(phase)+.033f*release);
-                hock=lower+normal*(flow*Sin(phase-1.43f))+Vector3.up*(.014f*(1+Sin(phase-1.9f)));
+                knee=upper+normal*(flow*Sin(phase))+Vector3.up*(rise*(.41f+Sin(phase))+.046f*release);
+                hock=lower+normal*(flow*Sin(phase-1.61f))+Vector3.up*(rise*(1+Sin(phase-1.9f)));
             }
             else if(InsectLegs)
             {
@@ -283,6 +336,7 @@ namespace Wildform
 
             FoldForFlight(l,start,ref knee,ref hock,ref destination,ref rotation);
             LinkPose(l.upper,start,knee,l.knee);
+            if(l.web>0)LinkPose(l.web,start,hock,l.hock);
             LinkPose(l.lower,knee,hock,l.hock);
             LinkPose(l.heel,hock,destination,l.ankle);
             bones[l.sole].localPosition=destination;
@@ -290,8 +344,22 @@ namespace Wildform
             if(l.tip>0)
             {
                 bones[l.tip].localPosition=destination;
-                bones[l.tip].localRotation=rotation*Quaternion.AngleAxis(12*Sin(phase-2.7f)+13*release,
-                    Vector3.Cross(l.outward,Vector3.up));
+                var axis=Vector3.Cross(l.outward,Vector3.up);
+                if(l.curl==null)
+                    bones[l.tip].localRotation=rotation*Quaternion.AngleAxis(12*Sin(phase-2.7f)+13*release,axis);
+                else
+                {
+                    // The contact patch stays planted as the wave rolls into
+                    // the free end. Curl up from the floor before turning in.
+                    for(int i=1;i<l.curl.Length;i++)
+                    {
+                        float wave=phase-2.76f-1.12f*(i-1);
+                        float bend=i==1?5+4.8f*Sin(wave)+14*release:(6+1.3f*i)*Sin(wave)+3*release;
+                        bend*=genes.Scale(Modifier.LimbFlex);
+                        var sway=Quaternion.AngleAxis(l.side*6*Cos(wave),Vector3.up);
+                        bones[l.curl[i]].localRotation=(i==1?rotation:Quaternion.identity)*Quaternion.AngleAxis(bend,axis)*sway;
+                    }
+                }
             }
         }
 
@@ -302,6 +370,8 @@ namespace Wildform
         {
             if(t<duty)return 2*t/duty-1;
             float u=swing;
+            // Bound the overshoot of a short contact's return arc.
+            duty=Max(.2f,duty);
             return 1-2*u*u*(3-2*u)+2*(1-duty)/duty*u*(1-u)*(1-2*u);
         }
 
@@ -313,7 +383,7 @@ namespace Wildform
         float StepReach(float at,float swing)
         {
             float v=motion.travel;
-            if(v<=0 || v>=1)return at*walk;
+            if(track!=null || v<=0 || v>=1)return at*walk;
             if(swing>0)return GroundBlend*v*(at+(1-v)*(1-2*motion.starting));
             float start=v*v-Max(0,2*v-1-at);
             float stop=-v*v+Max(0,2*v-1+at);
@@ -398,6 +468,50 @@ namespace Wildform
             }
         }
 
+        // Carry the last footprint in model space through changes in speed,
+        // heading and gait. Release its correction as the foot recovers.
+        Vector2 FollowGround(int index,float excursion,float swing)
+        {
+            ref var foot=ref track.feet[index];
+            var target=motion.direction*excursion;
+            bool planted=swing<=0 && walk>0 && motion.paddle==0 && air==0;
+            if(planted && foot.planted)
+            {
+                var ankle=limbs[index].ankle;
+                var lever=new Vector3(ankle.x,0,ankle.z-Midpoint);
+                var prior=counterTurn*(lever+new Vector3(foot.position.x,0,foot.position.y))-lever;
+                foot.correction=Vector2.ClampMagnitude(new Vector2(prior.x,prior.z)-displacement-target,
+                    stepReach*.42f*walk);
+            }
+            else if(planted || walk==0 || air>0 || motion.paddle>0)foot.correction=Vector2.zero;
+            foot.planted=planted;
+            foot.position=target+foot.correction*(1-Ease(0,.57f,swing));
+            return foot.position;
+        }
+
+        // Alternate broad surface paddles with a narrower trailing kick when
+        // submerged. Even while treading, the feet stay clear of the floor.
+        void Paddle(Limb limb,float offset,ref FootGoal goal)
+        {
+            float dive=motion.dive;
+            float stroke=Tau*(motion.fin-offset);
+            float kick=Sin(stroke);
+            float effort=.32f+.68f*walk;
+            float sweep=effort*Cos(stroke);
+            float reach=limb.reach;
+            var ankle=limb.ankle+new Vector3(
+                limb.side*(.07f+.055f*sweep)*(1-.7f*dive)*reach,
+                FloatHeight+(.22f+.115f*effort*kick+.084f*dive)*reach,
+                (.087f+.19f*dive+(.247f-.114f*dive)*sweep)*reach);
+            var turn=Quaternion.Euler(-17-35*dive+23*effort*kick,limb.side*8,0);
+            float k=motion.paddle;
+            goal.ankle=Vector3.Lerp(goal.ankle,ankle,k);
+            goal.rotation=Quaternion.Slerp(goal.rotation,turn,k);
+            goal.fold=Lerp(goal.fold,.45f+.31f*kick,k);
+            goal.release=Lerp(goal.release,.46f+.37f*kick,k);
+            goal.gap=Lerp(goal.gap,ankle.y-limb.ankle.y,k);
+        }
+
         // On a short body, a large advancing hind toe can meet the heel of
         // the same-side forefoot. Shorten only the inward part of the swing,
         // leaving a loaded foot alone whenever the other foot is in the air.
@@ -417,12 +531,12 @@ namespace Wildform
         void AnimateLimbs(float dt,float glide,float strike,float bite)
         {
             if(HasSlot(Slot.Sides))AnimateWings(glide);
-            if(!HasLegs) { SettleBelly();return; }
+            if(!HasLegs)return;
             bool tall=BirdStance, column=Has(Trait.Pillars);
             bool soft=Has(Trait.Tentacles), insect=InsectLegs;
-            float travel=Lerp(slowStep,fastStep,run);
+            float travel=stepReach;
             float sharedDuty=Duty(false);
-            MatchSupports(dt,travel,sharedDuty);
+            if(track==null)MatchSupports(dt,travel,sharedDuty);
             System.Span<FootGoal> goals=stackalloc FootGoal[pairCount*2];
             for(int i=0;i<pairCount*2;i++)
             {
@@ -439,7 +553,7 @@ namespace Wildform
                 float lead=Cos(PI*swing);
                 float at=StepPath(time,duty,swing);
                 float z=travel*StepReach(at,swing)*duty/sharedDuty;
-                z+=l.shift*(1-Ease(0,.57f,swing))*GroundBlend;
+                if(track==null)z+=l.shift*(1-Ease(0,.57f,swing))*GroundBlend;
                 float extend=0;
                 if(Gallop)
                 {
@@ -477,7 +591,7 @@ namespace Wildform
                 if(insect || soft)
                 {
                     float arc=soft?.064f+.047f*LegRank:.121f+.073f*LegRank;
-                    lift=release*Min(arc*LimbScale*(1+.249f*run),l.reach*.248f)*(1+.188f*lead);
+                    lift=release*Min(arc*LimbScale*legSpread*(1+.249f*run),l.reach*.248f)*(1+.188f*lead);
                 }
                 if(motion.travel<1 && swing>0)
                 {
@@ -488,7 +602,12 @@ namespace Wildform
                     lift+=legLength*(column?.21f:Radial?.11f:.341f)*edge*arc*GroundBlend;
                 }
                 lift*=Lerp(.771f,1,strideRoom);
+                // A tall, short-backed animal takes short steps. Match the
+                // recovery arc to the room left for the knee under the chest.
+                if(!Radial && !tall)lift*=Lerp(1/legSpread,1,strideRoom);
                 float pitch=0, roll=0, gap=lift;
+                var ground=track==null?new Vector2(0,z):FollowGround(i,z,swing);
+                z=ground.y;
                 if(!Radial)
                 {
                     // Roll through contact before the swing begins. Match the
@@ -512,12 +631,13 @@ namespace Wildform
                 float outward=Radial?(insect?.089f:.046f)*LimbScale:tall?.037f:column?.035f:.018f+.043f*run;
                 if(Has(Branch.Sprawl))outward=.132f*LimbScale;
                 var outstep=(Radial?l.outward:Vector3.right*l.side)*outward*release;
-                var ankle=l.ankle+outstep+new Vector3(0,FloatHeight+lift,z-strike*.316f-bite*.118f);
-                float twist=Radial?(insect?11:7)*(1-.088f*(pairCount-1)):3;
+                var ankle=l.ankle+outstep+new Vector3(ground.x,FloatHeight+lift,z-strike*.316f-bite*.118f);
+                float twist=Radial?(insect?11:7)*(Max(.14f,1-.088f*(pairCount-1))):3;
                 var rotation=Quaternion.AngleAxis(l.side*release*twist,Vector3.up)*Quaternion.AngleAxis(pitch,Vector3.right);
                 float curl=age*2.19f-Tau*offset+walk*Sin(phase);
                 goals[i]=new FootGoal { ankle=ankle,rotation=rotation,release=release,fold=fold,
                     phase=curl,roll=roll,gap=gap };
+                if(motion.paddle>0)Paddle(l,offset,ref goals[i]);
             }
             if(pairCount==2 && !Radial && walk>0)
                 for(int i=0;i<2;i++)ClearFeet(i,ref goals[i],ref goals[i+2]);
@@ -526,7 +646,17 @@ namespace Wildform
             {
                 var l=limbs[i];
                 var target=goals[i];
+                if(track!=null)
+                {
+                    l.posed=track.feet[i].posed;
+                    l.flexion=track.feet[i].flexion;
+                }
                 Plant(l,target.ankle,target.rotation,target.release,target.fold,target.phase);
+                if(track!=null)
+                {
+                    track.feet[i].posed=l.posed;
+                    track.feet[i].flexion=l.flexion;
+                }
                 float roll=target.roll;
                 float r=l.tip>0?l.radius*.74f:l.size*1.26f;
                 float weight=r*.246f+Ease(0,12,-roll)*l.toe*.706f-Ease(0,5,roll)*l.heelLength*.62f;

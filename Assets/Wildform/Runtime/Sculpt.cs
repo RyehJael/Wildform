@@ -33,12 +33,40 @@ namespace Wildform
     // A single continuous set of lofts, using a common bind space for all attachments.
     public sealed class Sculpt
     {
+        // A rebuilt creature owns its Unity mesh. The construction lists
+        // can be reused as soon as Unity has copied the last vertex channel.
+        // Retain one ordinary-sized work buffer per thread, never an outlier.
+        [ThreadStatic] static Sculpt available;
+        internal static Sculpt BeginCreature()
+        {
+            var builder=available;
+            available=null;
+            return builder??new Sculpt();
+        }
+
+        internal void EndCreature()
+        {
+            if(positions.Capacity>288000 || triangles.Capacity>1536000)return;
+            positions.Clear();
+            parameters.Clear();
+            colors.Clear();
+            triangles.Clear();
+            weights.Clear();
+            normals.Clear();
+            tips.Clear();
+            locks.Clear();
+            joins.Clear();
+            available=this;
+        }
+
         readonly List<Vector3> positions = new(18000);
         readonly List<Vector4> parameters = new(18000);
         readonly List<Color32> colors = new(18000);
         readonly List<int> triangles = new(96000);
         readonly List<BoneWeight> weights = new(18000);
         readonly List<Vector3> normals = new();
+        readonly List<Vector3> original=new();
+        readonly List<Vector4> coordinates=new();
         readonly List<(int first, int count, Vector3 n)> tips = new();
         readonly List<(int first, int last, Vector3 n)> locks = new();
         readonly List<(int vertex,Vector3 n,float weight)> joins = new();
@@ -50,6 +78,7 @@ namespace Wildform
         public Finish FinishAt(int vertex) => (Finish)(int)parameters[vertex].z;
         public Vector4 Parameters(int vertex) => parameters[vertex];
         public Vector3 Position(int vertex) => positions[vertex];
+        public void SetPosition(int vertex,Vector3 p) => positions[vertex]=p;
         public BoneWeight WeightAt(int vertex) => weights[vertex];
         public int Point(Vector3 p, Color color, Skin skin, Finish finish, float u = 0, float v = 0, float detail = 0)
         {
@@ -185,7 +214,9 @@ namespace Wildform
             var bindCoords=positions;
             if(warp!=null)
             {
-                bindCoords=new List<Vector3>(positions);
+                original.Clear();
+                original.AddRange(positions);
+                bindCoords=original;
                 for(int i=0;i<torsoCount;i++) positions[i]=warp(i,positions[i]);
                 if (limbCoordinates!=null)
                     for(int i=torsoCount;i<positions.Count;i++) bindCoords[i]=limbCoordinates(positions[i]);
@@ -195,7 +226,8 @@ namespace Wildform
             mesh.SetUVs(0,parameters);
             // Keep face landmarks in anatomical space, but measure repeated
             // markings in the fitted length of the skull and neck.
-            var coordinates=new List<Vector4>(Count);
+            coordinates.Clear();
+            if(coordinates.Capacity<Count)coordinates.Capacity=positions.Capacity;
             for(int i=0;i<Count;i++)
             {
                 Vector3 p=bindCoords[i];

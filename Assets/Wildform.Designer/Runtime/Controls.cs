@@ -9,6 +9,9 @@ namespace Wildform
     {
         bool dragging;
         bool aspectTrigger;
+        Hit repeating;
+        float pointerRepeatAt;
+        float recipeRepeatAt=float.PositiveInfinity;
         Vector2Int held;
         float repeatAt;
 
@@ -17,16 +20,64 @@ namespace Wildform
         static int Axis(bool minus,bool plus) => (plus?1:0)-(minus?1:0);
         static int Wrap(int i,int count) => (i+count)%count;
 
+        // Preserve the visual column when the last line of cards is centered.
+        public static int AdjacentForm(int index,Vector2Int direction)
+        {
+            bool variants=index>=Form.All.Length;
+            int start=variants?Form.All.Length:0;
+            int length=variants?Variations.All.Length:Form.All.Length;
+            int columns=variants?VariationColumns:Form.Columns;
+            index-=start;
+            if(direction.y==0)return start+Wrap(index+direction.x,length);
+            int line=index/columns;
+            int count=Min(columns,length-line*columns);
+            int column=index%columns+(columns-count)/2;
+            line=Wrap(line+direction.y,variants?VariationRows:Form.Rows);
+            count=Min(columns,length-line*columns);
+            return start+line*columns+Clamp(column-(columns-count)/2,0,count-1);
+        }
+
+        // A hold repeats the same discrete action. Crossing another button
+        // cancels it, so pointer distance never controls a dimension.
+        bool ReadButtons(Vector2 position,bool click,bool down)
+        {
+            if(click || !down || dragging)repeating=default;
+            if(click && hover.Command!=Command.None && !dragging)
+            {
+                if(hover.Command is Command.Increase or Command.Decrease or Command.MatchStep)
+                {
+                    repeating=hover;
+                    pointerRepeatAt=Time.unscaledTime+.39f;
+                }
+                Act(hover.Command,hover.Id);
+                return true;
+            }
+            if(repeating.Command==Command.None)return false;
+            var hit=hud.Pick(hud.MousePosition(position));
+            if(!hit.Is(repeating.Command,repeating.Id) || hit.Area!=repeating.Area)
+            {
+                repeating=default;
+                return false;
+            }
+            if(Time.unscaledTime>=pointerRepeatAt)
+            {
+                Act(hit.Command,hit.Id);
+                pointerRepeatAt=Time.unscaledTime+.105f;
+                return true;
+            }
+            return false;
+        }
+
         Vector2Int Navigation(Keyboard k,Gamepad p)
         {
             Vector2 axis = p?.dpad.ReadValue() ?? Vector2.zero;
             if (p!=null && axis.sqrMagnitude<.1f) axis=p.leftStick.ReadValue();
             bool menu = Title || Window!=Dialog.None;
-            int x=Axis(axis.x<-.55f || Held(k?.aKey) || (menu&&Held(k?.leftArrowKey)),
-                       axis.x>.55f || Held(k?.dKey) || (menu&&Held(k?.rightArrowKey)));
+            int x=Axis(axis.x<-.55f || Held(k?.aKey) || (InShape && !menu && Held(k?.leftBracketKey)) || (menu&&Held(k?.leftArrowKey)),
+                       axis.x>.55f || Held(k?.dKey) || (InShape && !menu && Held(k?.rightBracketKey)) || (menu&&Held(k?.rightArrowKey)));
             int y=Axis(axis.y>.55f || Held(k?.wKey) || (menu&&Held(k?.upArrowKey)),
                        axis.y<-.55f || Held(k?.sKey) || (menu&&Held(k?.downArrowKey)));
-            // Ignore the weaker axis on a diagonal, so navigating never also purchases a rank.
+            // Ignore the weaker axis on a diagonal, so selection and shape edits never happen together.
             if (x!=0 && y!=0) { if (Abs(axis.x)>Abs(axis.y)) y=0; else x=0; }
             var direction=new Vector2Int(x,y);
             if (direction==Vector2Int.zero) { held=default;return default; }
@@ -41,8 +92,12 @@ namespace Wildform
             var p=Gamepad.current;
             var k=Keyboard.current;
             var m=Mouse.current;
-            var mouseMotion=m?.delta.ReadValue()??Vector2.zero;
-            bool click=Press(m?.leftButton);
+            var touch=Touchscreen.current?.primaryTouch;
+            bool tapping=Press(touch?.press);
+            bool touching=tapping || Held(touch?.press);
+            var position=touching ? touch.position.ReadValue() : m?.position.ReadValue()??Vector2.zero;
+            var mouseMotion=touching ? touch.delta.ReadValue() : m?.delta.ReadValue()??Vector2.zero;
+            bool click=tapping || Press(m?.leftButton);
             float scroll=m?.scroll.ReadValue().y??0;
             var orbit=p?.rightStick.ReadValue()??Vector2.zero;
             float zoom=(p?.rightTrigger.ReadValue()??0)-(p?.leftTrigger.ReadValue()??0);
@@ -62,7 +117,7 @@ namespace Wildform
             {
                 bool next=usingPad && !click;
                 if (next!=Pad) { Pad=next; dirty=true; }
-                Hit hit=pointer && !Pad && !dragging ? hud.Pick(hud.MousePosition(m.position.ReadValue())) : default;
+                Hit hit=pointer && !Pad && !dragging ? hud.Pick(hud.MousePosition(position)) : default;
                 if (!hover.Is(hit.Command,hit.Id) || hover.Area!=hit.Area)
                 {
                     hover=hit;
@@ -71,23 +126,40 @@ namespace Wildform
                         MenuIndex=hit.Command==Command.Help?1:hit.Command==Command.Exit?2:0;
                 }
             }
-            if (click && hover.Command!=Command.None && !dragging)
-            {
-                Act(hover.Command,hover.Id);
-                return;
-            }
+            if(ReadButtons(position,click,touching || Held(m?.leftButton)))return;
             bool cancel=Press(k?.escapeKey)||Press(p?.buttonEast);
             bool confirm=Press(k?.enterKey)||Press(k?.numpadEnterKey)||Press(p?.buttonSouth);
             bool options=Press(k?.mKey)||Press(p?.startButton);
             if (cancel || (options && Window!=Dialog.None)) { Act(Window!=Dialog.None?Command.Cancel:Command.Back);return; }
             if (Press(k?.f1Key)) { Act(Window==Dialog.Guide?Command.Cancel:Command.Help);return; }
+            if (Held(k?.ctrlKey) || Held(k?.leftMetaKey) || Held(k?.rightMetaKey))
+            {
+                if (ClipboardEnabled && !Title && (Window==Dialog.None || Window==Dialog.Journal))
+                {
+                    if (Press(k.cKey)) Act(Command.ExportCode);
+                    else if (Press(k.vKey)) Act(Command.ImportCode);
+                }
+                return;
+            }
             var nav=Navigation(k,p);
             if(Window==Dialog.Recipe)
             {
                 if(Press(k?.iKey))Act(Command.Cancel);
-                else if(nav!=Vector2Int.zero)Act(Command.BrowseRecipe,nav.y+nav.x);
+                else if(nav.x!=0)Act(Command.BrowseRecipe,nav.x);
+                else if(nav.y!=0 || scroll!=0)Act(Command.RecipeSheet,nav.y!=0?nav.y:scroll>0?-1:1);
+                else if(Press(k?.rKey) || Press(p?.buttonNorth))Act(Command.RecipeStart);
                 else if(Press(p?.leftShoulder))Act(Command.BrowseRecipe,-1);
                 else if(Press(p?.rightShoulder))Act(Command.BrowseRecipe,1);
+                else if(Press(k?.spaceKey)||Press(p?.buttonWest))
+                {
+                    Act(Command.MatchStep);
+                    recipeRepeatAt=Time.unscaledTime+.39f;
+                }
+                else if(NextEdit.HasValue && (Held(k?.spaceKey)||Held(p?.buttonWest)) && Time.unscaledTime>=recipeRepeatAt)
+                {
+                    Act(Command.MatchStep);
+                    recipeRepeatAt=Time.unscaledTime+.105f;
+                }
                 else if(confirm)
                 {
                     var next=Recipe.NextPart(History.Current);
@@ -102,10 +174,14 @@ namespace Wildform
                 {
                     int n=nav.y+nav.x;
                     MenuIndex=Window switch {
-                        Dialog.Journal => Wrap(MenuIndex+2*nav.y,6)^(nav.x==0?0:1),
+                        Dialog.Journal => Wrap(MenuIndex+2*nav.y,ClipboardEnabled?8:6)^(nav.x==0?0:1),
                         Dialog.Options => Wrap(MenuIndex+n,Tools.Length),
                         Dialog.Guide => 0,
+#if UNITY_WEBGL && !UNITY_EDITOR
+                        Dialog.None => Wrap(MenuIndex+n,2),
+#else
                         Dialog.None => Wrap(MenuIndex+n,3),
+#endif
                         _=> Wrap(MenuIndex+n,2)
                     };
                     dirty=true;
@@ -114,7 +190,10 @@ namespace Wildform
                 {
                     switch(Window)
                     {
-                        case Dialog.Journal: Act(MenuIndex%2==0?Command.Store:Command.Load,MenuIndex/2);break;
+                        case Dialog.Journal:
+                            if(MenuIndex>=6) Act(MenuIndex==6?Command.ExportCode:Command.ImportCode);
+                            else Act(MenuIndex%2==0?Command.Store:Command.Load,MenuIndex/2);
+                            break;
                         case Dialog.Guide: Act(Command.Cancel);break;
                         case Dialog.Options: Act(Tools[MenuIndex].Item1);break;
                         case Dialog.None: Act(MenuIndex==0?Command.Start:MenuIndex==1?Command.Help:Command.Exit);break;
@@ -124,23 +203,23 @@ namespace Wildform
                 return;
             }
 
-            if (Press(k?.tabKey)||Press(p?.leftStickButton)||(Photo && (confirm||options||Press(m?.rightButton))))
+            if (Press(k?.tabKey)||Press(p?.leftStickButton)||(Photo && (confirm||options||Press(m?.rightButton)||tapping)))
             { Act(Command.Hide);return; }
             if (Press(k?.spaceKey)||Press(p?.buttonWest)) Act(Command.Pose,((int)Speed+1)%3);
             else if(Press(k?.digit1Key)||Press(k?.numpad1Key)) Act(Command.Pose,0);
             else if(Press(k?.digit2Key)||Press(k?.numpad2Key)) Act(Command.Pose,1);
             else if(Press(k?.digit3Key)||Press(k?.numpad3Key)) Act(Command.Pose,2);
-            if (Press(k?.cKey)||Press(p?.rightStickButton)||Press(m?.middleButton)) Act(Command.Center);
+            if (Press(k?.cKey)||(!InShape && Press(p?.rightStickButton))||Press(m?.middleButton)) Act(Command.Center);
             else if (Press(k?.oKey)) Act(Command.AutoRotate);
             orbit.x+=Axis(Held(k?.leftArrowKey),Held(k?.rightArrowKey));
             orbit.y+=Axis(Held(k?.downArrowKey),Held(k?.upArrowKey));
             var delta=new Vector2(orbit.x*119,orbit.y*87)*dt;
-            if (m!=null)
+            if (m!=null || touch!=null)
             {
-                var pos=hud.MousePosition(m.position.ReadValue());
+                var pos=hud.MousePosition(position);
                 bool stage=Photo||pos.x<hud.PanelX;
-                if ((click||Press(m.rightButton)) && stage) dragging=true;
-                if(!m.leftButton.isPressed && !m.rightButton.isPressed) dragging=false;
+                if ((click||Press(m?.rightButton)) && stage) dragging=true;
+                if(!Held(touch?.press) && !Held(m?.leftButton) && !Held(m?.rightButton)) dragging=false;
                 if(dragging && !click) delta-=mouseMotion*(294f/Max(Screen.height,1));
                 if(stage && scroll!=0) glade.Magnify(Clamp(scroll,-1,1)*.102f);
             }
@@ -155,6 +234,8 @@ namespace Wildform
 
             bool aspectKey=Press(k?.vKey) || shortcut || (OnAspects && Press(p?.buttonNorth));
             if (options) Act(Command.Menu);
+            else if(OnForms && (Press(k?.fKey)||Press(p?.buttonNorth)))
+                Act(Command.Select,OnVariations?0:Form.All.Length);
             else if (Press(k?.fKey)) Act(Command.Tab,FormsPage);
             else if(aspectKey)
             {
@@ -166,7 +247,7 @@ namespace Wildform
             else if (Press(k?.jKey)||Press(p?.selectButton)) Act(Command.Journal);
             else if (Press(k?.qKey)||Press(p?.leftShoulder)) Act(Command.Previous);
             else if (Press(k?.eKey)||Press(p?.rightShoulder)) Act(Command.Next);
-            else if (Press(k?.rKey)||Press(p?.buttonNorth)) Act(Command.Random);
+            else if (Press(k?.rKey)||(!InShape && !InPaths && Press(p?.buttonNorth))) Act(Command.Random);
             else if (Press(k?.zKey)) Act(Held(k?.shiftKey)?Command.Redo:Command.Undo);
             else if (Press(k?.yKey)) Act(Command.Redo);
             else if (Press(k?.deleteKey)) Act(Command.Reset);
@@ -176,31 +257,20 @@ namespace Wildform
                 if(nav.y!=0) Act(Command.PickPath,Wrap(PathRow+nav.y,Options.Length));
                 else if(nav.x>0||Press(k?.equalsKey)||Press(k?.numpadPlusKey))Act(Command.StageUp,PathRow);
                 else if(nav.x<0||Press(k?.minusKey)||Press(k?.numpadMinusKey))Act(Command.StageDown,PathRow);
-                else if(confirm)Act(History.Current[Options[PathRow].Id]>0?Command.Preview:Command.StageUp,PathRow);
+                else if(confirm)Act(History.Current[Options[PathRow].Id]>0?Command.Preview:Command.ChooseStyle,PathRow);
             }
             else if (OnForms && nav!=Vector2Int.zero)
-            {
-                int next=Wrap(Row+nav.x,Form.All.Length);
-                if(nav.y!=0)
-                {
-                    int line=Row/Form.Columns;
-                    do
-                    {
-                        line=Wrap(line+nav.y,Form.Rows);
-                        next=line*Form.Columns+Row%Form.Columns;
-                    }while(next>=Form.All.Length);
-                }
-                Act(Command.Select,next);
-            }
+                Act(Command.Select,AdjacentForm(Row,nav));
             else if (OnForms && confirm)
             {
-                if (History.Current.Matches(Form.All[Row].Genome)) Act(Command.Tab,0);
+                if (History.Current.Matches(Form.RecipeAt(Row).Genome)) Act(Command.Tab,0);
                 else Act(Command.Template,Row);
             }
-            else if (nav.y!=0) Act(Command.Select,Wrap(Row+nav.y,Catalogue.Groups[Page].Length));
-            else if (nav.x>0||Press(k?.equalsKey)||Press(k?.numpadPlusKey)) Act(Command.Add,Row);
-            else if (nav.x<0||Press(k?.minusKey)||Press(k?.numpadMinusKey)) Act(Command.Subtract,Row);
-            else if (confirm) Act(CanSpecialize?Command.Paths:History.Current.Has(Selected)?Command.Preview:Command.Add,Row);
+            else if(InShape)ShapeKeys(k,p,nav,confirm);
+            else if(nav!=Vector2Int.zero)Act(Command.Select,AdjacentPart(nav));
+            else if(Press(k?.equalsKey)||Press(k?.numpadPlusKey))Act(Command.Add,Row);
+            else if(Press(k?.minusKey)||Press(k?.numpadMinusKey))Act(Command.Subtract,Row);
+            else if(confirm)Act(Command.Fit,Row);
         }
     }
 }

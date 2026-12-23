@@ -19,14 +19,17 @@ namespace Wildform
         public int MenuIndex { get; private set; }
         public int PendingSlot { get; private set; }
         public int RecipeIndex { get; private set; }
-        public Form Recipe => Form.All[RecipeIndex];
+        public Form Recipe => Form.RecipeAt(RecipeIndex);
+        public bool OnVariations => OnForms && Row>=Form.All.Length;
+        public const int VariationColumns=4;
+        public static int VariationRows => (Variations.All.Length+VariationColumns-1)/VariationColumns;
         public Trait? RecipePart { get; private set; }
         public int Page { get; private set; }
-        public int Row { get; private set; }
+        public int Row { get; private set; } = Catalogue.RowOf(Trait.Lithe);
         public bool InPaths { get; private set; }
         public int PathRow { get; private set; }
         public BranchInfo[] Options => Branches.For(Selected);
-        public bool CanSpecialize => !OnForms && !OnAspects && Displayed[Selected]==Catalogue.MaxRank && Options.Length>0;
+        public bool CanSpecialize => !OnForms && !OnAspects && Displayed.Has(Selected) && Options.Length>0;
         public int ReplayStep { get; private set; } = -1;
         public bool Replaying => ReplayStep>=0;
         public Genome Displayed => Replaying ? History.At(ReplayStep) : History.Current;
@@ -37,9 +40,11 @@ namespace Wildform
         public bool OnForms => Page==FormsPage;
         public bool OnAspects => Page==AspectPage;
         public Trait Selected => OnForms ? Trait.Length : OnAspects ? AspectTarget??Trait.Length : Catalogue.Groups[Page][Row];
+        public Proportion? Adjustment => !OnForms && !OnAspects && !InPaths && Displayed.Has(Selected)
+            && Proportions.For(Selected) is Proportion p && Displayed.CanAdjust(p) ? p : null;
         public string Notice { get; private set; }
         public static readonly (Command,string)[] Tools = {
-            (Command.Journal,"Save / Load"), (Command.Replay,"Replay growth"), (Command.Undo,"Undo"), (Command.Redo,"Redo"),
+            (Command.Journal,"Save / Load"), (Command.Replay,"Replay edits"), (Command.Undo,"Undo"), (Command.Redo,"Redo"),
             (Command.Reset,"Start over"), (Command.Center,"Reset view"), (Command.AutoRotate,"Auto-rotate"), (Command.Hide,"Hide interface"),
             (Command.Recipe,"Form recipes"), (Command.Help,"Controls"), (Command.Back,"Title screen")
         };
@@ -72,30 +77,74 @@ namespace Wildform
 
         void Start()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            WebGLInput.captureAllKeyboardInput = false;
+            if (!Embedded) Application.targetFrameRate = -1;
+#else
             if (!Embedded) Application.targetFrameRate = 120;
+#endif
             glade = new Glade(Camera.main);
             skin = Resources.Load<Shader>("Wildform/Porcelain");
             hud = new DesignerHud(this);
             Pad = UnityEngine.InputSystem.Gamepad.current!=null && UnityEngine.InputSystem.Mouse.current==null;
             for (int i = 0; i < Slots.Length; i++)
                 if (Genome.TryDecode(PlayerPrefs.GetString(Prefix+i),out var record)) Slots[i]=record;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!Embedded)
+            {
+                Title = false;
+                Page = FormsPage;
+                Row = RecipeIndex = StartingForm();
+                History.Record(Form.RecipeAt(Row).Genome);
+            }
+            Show(History.Current, false);
+#else
             Show(Embedded ? History.Current : Genome.Showcase,false);
+#endif
             hud.UpdateView(default);
         }
 
-        void Show(Genome genome, bool effect)
+#if UNITY_WEBGL && !UNITY_EDITOR
+        static int StartingForm()
         {
+            if (Uri.TryCreate(Application.absoluteURL, UriKind.Absolute, out var url))
+                foreach (var item in url.Query.TrimStart('?').Split('&'))
+                    if (item.StartsWith("form=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string name = Uri.UnescapeDataString(item.Substring(5));
+                        for(int index=0;index<Form.RecipeCount;index++)
+                            if(Form.RecipeAt(index).Name.Equals(name,StringComparison.OrdinalIgnoreCase))return index;
+                    }
+            return 0;
+        }
+#endif
+
+        void Show(Genome genome, bool effect, bool resizing=false)
+        {
+            RefreshTargets(genome);
+            if(InPaths && !CanSpecialize) InPaths=false;
+            if(InShape && (OnForms || OnAspects || !genome.Has(Selected)))InShape=false;
+            // A host can configure and edit a design before Start creates the scene.
+            if(glade==null)return;
             var previous=creature;
-            creature = new Creature(transform,genome,skin,effect?previous:null);
-            previous?.Dispose();
+            bool tuning=resizing || (InPaths || OnAspects) && previous!=null && SameFittings(previous.Genes,genome);
+            if(previous==null || !resizing || !previous.TryUpdateSurface(genome))
+            {
+                creature = new Creature(transform,genome,skin,effect||resizing?previous:null,morphFromPrevious:effect);
+                previous?.Dispose();
+            }
             preview = null;
             elapsed = 1;
             growth = effect ? 0 : 1;
-            if(!Title)glade.Suggest(genome);
-            RefreshTargets(genome);
-            if(InPaths && !CanSpecialize) InPaths=false;
+            // An adjustment can leave an exact recipe match. Keep the same
+            // viewing angle so a single tick is easy to compare. The glade
+            // still fits the changing silhouette and tracks the current gait.
+            if(!Title && (!tuning || Replaying || Window==Dialog.Recipe))glade.Suggest(genome);
             if (effect) glade.Burst(creature,false);
             dirty = true;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (!Replaying && !Title) ExportGenome();
+#endif
         }
 
         void Update()
@@ -113,6 +162,9 @@ namespace Wildform
             if (AutoRotate && !Title && Window==Dialog.None)
                 glade.Orbit(new Vector2(OrbitDegreesPerSecond*dt,0));
             glade.Frame(creature,dt,hud.Focus,Title,Photo,preview.HasValue ? elapsed : growth);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if (portraitRequested && growth>=1) SendPortrait();
+#endif
             if (dirty)
             {
                 hud.UpdateView(hover);
@@ -130,6 +182,8 @@ namespace Wildform
         void Open(Dialog window)
         {
             Window=window;
+            recipeRepeatAt=float.PositiveInfinity;
+            TransferNote=null;
             MenuIndex=0;
             hover=default;
             dirty=true;
@@ -148,17 +202,18 @@ namespace Wildform
             Tell("Saved to slot "+(slot+1));
         }
 
-        void Change(Genome next)
+        void Change(Genome next,bool shaping=false)
         {
+            if(next==History.Current)return;
             History.Record(next);
-            if (History.Current!=creature.Genes) Show(History.Current,true);
+            if (History.Current!=creature?.Genes) Show(History.Current,!shaping,shaping);
         }
 
         // Play the current branch without ever moving the undo cursor. A new
         // design starts at the last empty form, even after several resets.
         void StartReplay()
         {
-            if(History.Current.Empty) { Tell("Add a trait to replay growth");return; }
+            if(History.Current.Empty) { Tell("Fit a part to replay edits");return; }
             replayPage=Page;
             replayRow=Row;
             replayTarget=AspectTarget;
@@ -174,6 +229,7 @@ namespace Wildform
             if(ReplayStep==History.Cursor) { StopReplay();return; }
             Genome before=Displayed;
             ReplayStep++;
+            InPaths=InShape=false;
             for (int j=0;j<Catalogue.Items.Length;j++)
             {
                 Trait part=(Trait)j;
@@ -189,25 +245,34 @@ namespace Wildform
                 }
                 else
                 {
-                    InPaths=Displayed[part]==before[part] && Displayed[part]==Catalogue.MaxRank;
+                    var path=Displayed.Path(part);
+                    InPaths=Displayed.Has(part) && Displayed[part]==before[part] &&
+                        (path!=before.Path(part) || path!=null && Displayed[path.Id]!=before[path.Id]);
                     if(InPaths)PickActivePath(part,Displayed);
                     Page=Catalogue.PageOf(part); Row=Catalogue.RowOf(part);
+                    if(!InPaths && Displayed.Has(part))
+                    {
+                        var edit=before.NextStep(Displayed,part);
+                        EditShape(edit?.Kind==EditKind.Shape?edit.Value.Modifier:null);
+                        if(edit?.Kind==EditKind.Part)FocusSetting(Settings.Count);
+                    }
                 }
-                glade.Reveal(part);
+                glade?.Reveal(part);
                 break;
             }
-            Show(Displayed,true);
-            replayTimer=1.04f;
+            bool adjusted=InShape && Setting<Settings.Count;
+            Show(Displayed,!adjusted,adjusted);
+            replayTimer=adjusted?.28f:1.04f;
         }
 
         void StopReplay()
         {
             ReplayStep=-1;
-            InPaths=false;
+            InShape=InPaths=false;
             Page=replayPage;
             Row=replayRow;
             AspectTarget=replayTarget;
-            if (creature.Genes!=History.Current) Show(History.Current,false);
+            if (creature?.Genes!=History.Current) Show(History.Current,false);
             else RefreshTargets(History.Current);
             dirty=true;
         }
@@ -220,15 +285,14 @@ namespace Wildform
 
         void ShowPaths(int row)
         {
-            if(OnForms || OnAspects)return;
+            if(OnForms || OnAspects || row<0 || row>=Catalogue.Groups[Page].Length)return;
             Row=row;
             if(!CanSpecialize)return;
             InPaths=true;
             PickActivePath(Selected,History.Current);
             if(RecipePart==Selected && Recipe.Genome.Path(Selected) is BranchInfo suggestion)
                 PathRow=Array.IndexOf(Options,suggestion);
-            glade.Reveal(Selected);
-            // Holding Right to reach rank five should stop at the choice.
+            glade?.Reveal(Selected);
             repeatAt=float.PositiveInfinity;
         }
 
@@ -241,33 +305,41 @@ namespace Wildform
             var next=g.With(path.Id,g[path.Id]+delta);
             if(next==g)return;
             Change(next);
-            glade.Reveal(Selected);
+            glade?.Reveal(Selected);
         }
 
-        void Rank(int row, int delta)
+        void Rank(int row,int delta)
         {
+            if(row<0 || row>=Catalogue.Groups[Page].Length)return;
             Row=row;
             var current=History.Current;
-            var t=Selected;
-            Trait? replaced=current.Conflict(t);
-            int target=Clamp(current[t]+delta,0,Catalogue.MaxRank);
-            if (target==current[t])
-            {
-                if(delta>0 && CanSpecialize)ShowPaths(row);
-                return;
-            }
-            if (target>0) glade.Reveal(t);
-            Change(current.With(t,target));
-            if (replaced.HasValue) Tell(Catalogue.Get(replaced.Value).Name+" replaced");
-            if(target==Catalogue.MaxRank && CanSpecialize)Tell(Options.Length==1?"Specialization unlocked":Options.Length+" paths unlocked");
-            else if(current.Path(t) is BranchInfo old)Tell(old.Upgrade.Name+" removed");
+            var part=Selected;
+            var next=new DesignStep(part,delta).Apply(current);
+            if(next==current)return;
+            if(next.Has(part))glade?.Reveal(part);
+            Change(next);
+            if(current.Conflict(part) is Trait old)Tell(Catalogue.Get(old).Name+" replaced");
+        }
+
+        static bool SameFittings(Genome a,Genome b)
+        {
+            if(a.Count!=b.Count)return false;
+            for(int i=0;i<Catalogue.Items.Length;i++)
+                if(a.Has((Trait)i)!=b.Has((Trait)i))return false;
+            return true;
         }
 
         void ChooseFirstTrait(Genome g)
         {
-            for (int i=0;i<Catalogue.Items.Length;i++)
-                if(g.Has((Trait)i)) { Page=Catalogue.PageOf((Trait)i);Row=Catalogue.RowOf((Trait)i);return; }
-            Row=Page=0;
+            int match=Form.RecipeIndexOf(g);
+            if(match>=0)RecipeIndex=match;
+            for(Page=0;Page<Catalogue.Groups.Length;Page++)
+            {
+                Row=FirstRow(g);
+                if(g.Has(Selected))return;
+            }
+            Page=0;
+            Row=PaletteRow(0);
         }
 
         public void Act(Command command,int id=0)
@@ -279,6 +351,9 @@ namespace Wildform
                 StopReplay();
                 if(command is Command.Replay or Command.Back or Command.Preview or Command.Add or Command.Subtract
                     or Command.Select or Command.Paths or Command.PickPath or Command.StageUp or Command.StageDown
+                    or Command.Fit or Command.ChooseStyle or Command.PickSetting or Command.Increase or Command.Decrease
+                    or Command.More or Command.DefaultSetting or Command.Remove or Command.ResetShape or Command.MatchStep
+                    or Command.SetProportion or Command.Shrink or Command.Extend or Command.ResetProportion
                     or Command.ClearAspect or Command.FocusTarget or Command.CycleTarget or Command.AspectTargets) return;
             }
             if(OnAspects && Window==Dialog.None && command==Command.Back && !Photo)
@@ -292,6 +367,13 @@ namespace Wildform
                 InPaths=false;
                 return;
             }
+            if(InShape && Window==Dialog.None && command==Command.Back && !Photo)
+            {
+                InShape=false;
+                return;
+            }
+            if(command is Command.Tab or Command.Template or Command.Load or Command.Random or Command.Reset
+                or Command.Replay or Command.FindPart or Command.OpenAspects or Command.Select)InShape=false;
             if(command is Command.Tab or Command.Template or Command.Load or Command.Random or Command.Reset
                 or Command.Replay or Command.FindPart or Command.ClosePaths or Command.Select or Command.OpenAspects) InPaths=false;
             if(command is Command.Tab or Command.Template or Command.Load or Command.Random or Command.Reset
@@ -315,40 +397,37 @@ namespace Wildform
                 case Command.Replay: StartReplay();break;
                 case Command.Help: Open(Dialog.Guide);break;
                 case Command.Journal: Open(Dialog.Journal);break;
+                case Command.ExportCode: TransferClipboard(true);break;
+                case Command.ImportCode: TransferClipboard(false);break;
                 case Command.Recipe:
                     if(OnForms)RecipeIndex=Row;
                     Open(Dialog.Recipe);
+                    ReadRecipe();
                     break;
                 case Command.BrowseRecipe:
-                    RecipeIndex=Wrap(RecipeIndex+id,Form.All.Length);
+                    recipeRepeatAt=float.PositiveInfinity;
+                    RecipeIndex=Wrap(RecipeIndex+id,Form.RecipeCount);
                     if(OnForms)Row=RecipeIndex;
+                    ReadRecipe();
+                    break;
+                case Command.RecipeSheet:
+                    if(Window==Dialog.Recipe && RecipeSheets>1)RecipeSheet=Wrap(RecipeSheet+Math.Sign(id),RecipeSheets);
+                    break;
+                case Command.RecipeItem:
+                    if(Window==Dialog.Recipe)ReadTarget(id);
+                    break;
+                case Command.RecipeStart:
+                    StartVariation();
                     break;
                 case Command.FindPart:
-                    var part=(Trait)id;
-                    RecipePart=part;
-                    Page=Catalogue.PageOf(part);
-                    Row=Catalogue.RowOf(part);
-                    Open(Dialog.None);
-                    if(!History.Current.SameAspect(Recipe.Genome,part) && History.Current[part]==Recipe.Genome[part])
+                    Guide((Trait)id);
+                    break;
+                case Command.MatchStep:
+                    if(History.Current.NextStep(Recipe.Genome) is DesignStep step)
                     {
-                        FocusAspect(part);
-                        var desired=Recipe.Genome.AspectOf(part);
-                        if(desired!=Aspect.None)Row=AspectRow(desired);
-                        Tell(Recipe.Name+"  ·  "+(desired==Aspect.None?"Remove "+History.Current.AspectOf(part):
-                            desired+"  ·  Rank "+Recipe.Genome.AspectRank(part)));
-                        break;
+                        Change(step.Apply(History.Current),step.Kind==EditKind.Shape);
+                        ReadRecipe();
                     }
-                    if(CanSpecialize && History.Current[part]==Recipe.Genome[part] &&
-                        (Recipe.Genome.Path(part)!=null || History.Current.Path(part)!=null))
-                    {
-                        ShowPaths(Row);
-                        var goal=Recipe.Genome.Path(part);
-                        Tell(goal==null?"Remove the active path":goal.Upgrade.Name+"  ·  Rank "+Recipe.Genome[goal.Id]);
-                        break;
-                    }
-                    string step=Recipe.Genome.Has(part)?Catalogue.Get(part).Name+"  ·  Rank "+Recipe.Genome[part]:
-                        "Remove "+Catalogue.Get(part).Name;
-                    Tell(Recipe.Name+"  ·  "+step);
                     break;
                 case Command.Cancel: Open(Dialog.None);break;
                 case Command.Confirm:
@@ -366,7 +445,11 @@ namespace Wildform
                     if (Photo) Photo=false;
                     else if (Window!=Dialog.None) Open(Dialog.None);
                     else if (Embedded) onApply(History.Current);
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    else if(Title) Act(Command.Start);
+#else
                     else if(Title) Open(Dialog.Exit);
+#endif
                     else
                     {
                         Title=true;
@@ -384,10 +467,10 @@ namespace Wildform
                     if (Slots[id]!=null)
                     {
                         Open(Dialog.None);
-                        glade.Reset();
+                        glade?.Reset();
                         Change(Slots[id]);
                         ChooseFirstTrait(Slots[id]);
-                        glade.Suggest(Slots[id]);
+                        glade?.Suggest(Slots[id]);
                         Tell("Loaded slot "+(id+1));
                     }
                     else Tell("This slot is empty");
@@ -397,32 +480,36 @@ namespace Wildform
                     bool undo=command==Command.Undo;
                     if(undo ? History.CanUndo : History.CanRedo)
                     {
+                        var before=History.Current;
                         if(undo)History.Undo();
                         else History.Redo();
-                        Show(History.Current,true);
+                        bool adjusting=(InShape || InPaths || OnAspects) && SameFittings(before,History.Current);
+                        Show(History.Current,!adjusting,adjusting);
                         if(OnAspects && AspectTarget.HasValue && History.Current.AspectRank(Selected)>0)
                             Row=AspectRow(History.Current.AspectOf(Selected));
                     }
                     else Tell(undo?"No edits to undo":"No edits to redo");
                     break;
                 case Command.Random:
-                    glade.Reset();
-                    Change(Genome.Surprise(random));
+                    glade?.Reset();
+                    Change(Genome.Surprise(random,true));
                     ChooseFirstTrait(History.Current);
                     break;
                 case Command.Reset:
                     Change(new Genome());
-                    Page=Row=0;
-                    glade.Reset();
+                    Page=0;
+                    Row=PaletteRow(0);
+                    glade?.Reset();
                     break;
                 case Command.Next: Act(Command.Tab,Wrap(Page+1,FormsPage+1));break;
                 case Command.Previous: Act(Command.Tab,Wrap(Page-1,FormsPage+1));break;
                 case Command.Template:
+                    if(id<0 || id>=Form.RecipeCount)return;
                     Page=FormsPage;
                     RecipeIndex=Row=id;
-                    var form=Form.All[id];
+                    var form=Form.RecipeAt(id);
                     Change(form.Genome);
-                    glade.SetAngle(form.Angle,form.Elevation);
+                    glade?.SetAngle(form.Angle,form.Elevation);
                     break;
                 case Command.Tab:
                     if(id<0 || id>FormsPage)return;
@@ -435,14 +522,10 @@ namespace Wildform
                     Row=0;
                     if (OnForms)
                     {
-                        int match=Form.IndexOf(History.Current);
+                        int match=Form.RecipeIndexOf(History.Current);
                         Row=Max(0,match);
                     }
-                    if (!OnForms)
-                    {
-                        int equipped=Array.FindIndex(Catalogue.Groups[Page],History.Current.Has);
-                        if (equipped>=0) Row=equipped;
-                    }
+                    else Row=FirstRow(History.Current);
                     break;
                 case Command.OpenAspects: FocusAspect((Trait)id);break;
                 case Command.AspectTargets:
@@ -464,13 +547,55 @@ namespace Wildform
                     break;
                 case Command.EditPart: EditAspectPart();break;
                 case Command.Select:
-                    if(OnAspects && (id<0 || id>=Aspects.All.Length))return;
+                    int count=OnAspects?Aspects.All.Length:OnForms?Form.RecipeCount:Catalogue.Groups[Page].Length;
+                    if(id<0 || id>=count)return;
                     Row=id;break;
+                case Command.Fit: Fit(id);break;
+                case Command.Increase:
+                case Command.Decrease:
+                case Command.DefaultSetting:
+                    Tune(id,command);
+                    break;
+                case Command.PickSetting: if(InShape)FocusSetting(id);break;
+                case Command.More:
+                    if(InShape && Settings.Count>SettingsPerPage)
+                        FocusSetting(FirstSetting+SettingsPerPage<Settings.Count?FirstSetting+SettingsPerPage:0);
+                    break;
+                case Command.ResetShape:
+                    if(InShape)Change(History.Current.ResetShape(Selected),true);
+                    break;
+                case Command.Remove:
+                    if(InShape)Change(History.Current.With(Selected,0));
+                    break;
                 case Command.Paths: ShowPaths(id);break;
+                case Command.ChooseStyle:
+                    if(InPaths && id>=0 && id<Options.Length)
+                    {
+                        PathRow=id;
+                        var choice=Options[id].Id;
+                        if(History.Current[choice]==0)Change(History.Current.With(choice,3));
+                        glade?.Reveal(Selected);
+                    }
+                    break;
                 case Command.ClosePaths: break;
                 case Command.PickPath: if(InPaths)PathRow=id;break;
                 case Command.StageUp: Stage(id,1);break;
                 case Command.StageDown: Stage(id,-1);break;
+                case Command.SetProportion:
+                case Command.Shrink:
+                case Command.Extend:
+                case Command.ResetProportion:
+                    if(Adjustment is Proportion dimension && !Title && !Photo && Window==Dialog.None)
+                    {
+                        int steps=command switch {
+                            Command.ResetProportion => 0,
+                            Command.Extend => History.Current[dimension]+1,
+                            Command.Shrink => History.Current[dimension]-1,
+                            _ => id
+                        };
+                        Change(History.Current.With(dimension,steps),true);
+                    }
+                    break;
                 case Command.Add:
                 case Command.Subtract:
                     int delta=command==Command.Add?1:-1;
@@ -484,13 +609,13 @@ namespace Wildform
                         if(OnAspects && History.Current.AspectOf(Selected)!=Aspects.All[Row])break;
                         preview=Selected;
                         elapsed=0;
-                        glade.Burst(creature,true,Selected);
+                        glade?.Burst(creature,true,Selected);
                         Tell(OnAspects?Aspects.Get(Aspects.All[Row]).Skill:History.Current.Ability(Selected).Skill);
                     }
                     break;
                 case Command.Pose: Speed=(MotionSpeed)Clamp(id,0,(int)MotionSpeed.Fast);break;
                 case Command.AutoRotate: AutoRotate=!AutoRotate;break;
-                case Command.Center: AutoRotate=false;glade.Reset();glade.Suggest(Displayed);break;
+                case Command.Center: AutoRotate=false;glade?.Reset();glade?.Suggest(Displayed);break;
                 case Command.Hide: Photo=!Photo;hover=default;break;
             }
         }

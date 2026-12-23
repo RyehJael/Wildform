@@ -23,6 +23,11 @@ namespace Wildform
             }
         }
 
+        // Do not multiply every small tuft, shield and quill by the full
+        // extension of an enormous body. Keep growing the number of rows,
+        // while giving each one more surface area to cover.
+        float DetailSpan=>stretch<=11?stretch:11+5*Log(1+(stretch-11)*.2f);
+
         void Mantle()
         {
             if (genes.AspectOf(Trait.Shell) is Aspect.Bloom or Aspect.Moon) Blossom();
@@ -30,8 +35,8 @@ namespace Wildform
             {
                 int from=mesh.Count;
                 float rank = L(Trait.Shell);
-                float startZ = .144f;
-                float endZ = rear-.24f-SlotRank(Slot.Tail)*.155f;
+                float startZ = Slide(.144f,Modifier.BackPosition);
+                float endZ = Slide(rear-.24f-SlotRank(Slot.Tail)*.155f,Modifier.BackPosition);
                 float arc = HasSlot(Slot.Sides) ? .688f : 1.24f;
                 Vector3 Dome(float t, float a)
                 {
@@ -105,13 +110,13 @@ namespace Wildform
             {
                 float rank = L(Trait.Spines);
                 if(neckType.HasValue && reach>.53f) NeckSpines(rank);
-                int count = 3 + genes[Trait.Spines]+RoundToInt(stretch*2);
+                int count = 3 + genes[Trait.Spines]+RoundToInt(DetailSpan*2);
                 for (int i = 0; i < count; i++)
                 {
                     float t = (float)i/(count-1);
                     float startZ = .147f;
                     float endZ = rear-.299f-SlotRank(Slot.Tail)*.136f;
-                    float z = Lerp(startZ,endZ,t);
+                    float z = Slide(Lerp(startZ,endZ,t),Modifier.BackPosition);
                     Vector3 seat = Surface(z,PI*.5f);
                     float h = (.211f+.418f*rank)*(.639f+.4f*Sin(PI*t))*(1-.48f*t);
                     float w = Min(.127f,(endZ-startZ)/(count-1)*.332f);
@@ -187,9 +192,10 @@ namespace Wildform
 
         void Keel()
         {
+            if(Has(Branch.Rorqual)) { WhaleDorsal(); SecondaryKeels(rear*.91f);return; }
             int first=mesh.Count;
             float rank=L(Trait.DorsalFin);
-            float at=.433f+.427f*stretch;
+            float at=Slide(.433f+.427f*stretch,Modifier.BackPosition);
             var start=Surface(at,PI*.5f);
             float heightFin=.371f+.917f*rank;
             float depth=Min(.286f+.21f*stretch,.226f+.274f*rank);
@@ -201,15 +207,26 @@ namespace Wildform
                 t=>Mix(Colors.Base,Colors.Ink,.158f+.84f*Ease(.72f,.953f,t)),
                 _=>Backbone(at),Finish.Satin,26,26);
             BlendSocket(first,.086f);
-            if(Has(Trait.Streamlined) && rank>.4f)
+            Bud(Trait.DorsalFin,first,start);
+            SecondaryKeels(at);
+        }
+
+        void SecondaryKeels(float at)
+        {
+            float rank=L(Trait.DorsalFin);
+            int count=genes[Modifier.Dorsals]-1;
+            float end=Min(rear-.536f,rump+.373f);
+            if(at>.73f*rear && genes.HasChanges(Modifier.Dorsals))end=.16f*rear;
+            for(int i=0;i<count;i++)
             {
-                float z=Min(rear-.536f,rump+.373f);
+                float z=i==count-1?end:Lerp(at,end,(i+1f)/count);
                 var seat=Surface(z,PI*.5f);
+                int first=mesh.Count;
                 mesh.Tube(t=>seat+new Vector3(0,.356f*t-.067f,.141f*t*t),
                     t=>new Vector2(.062f,.193f)*rank*Pow(1-t,.751f),
                     _=>Colors.Ink,_=>Backbone(z),Finish.Satin,20,14);
+                Bud(Trait.DorsalFin,first,seat);
             }
-            Bud(Trait.DorsalFin,first,start);
         }
 
         void RidgePlates()
@@ -225,12 +242,12 @@ namespace Wildform
                 return;
             }
             float rank=L(Trait.Plates);
-            int count=3+RoundToInt(stretch*3);
+            int count=3+RoundToInt(DetailSpan*3);
             float span=rear-.436f-SlotRank(Slot.Tail)*.141f;
             float step=span/count;
             for(int i=0;i<count;i++)
             {
-                float z=.155f+step*(i+.5f);
+                float z=Slide(.155f+step*(i+.5f),Modifier.BackPosition);
                 Vector3 outer=Surface(z,PI*.5f);
                 int first=mesh.Count;
                 float w=(.147f+.253f*rank)*(.75f+.25f*Sin(PI*(i+.5f)/count));
@@ -252,14 +269,14 @@ namespace Wildform
             int first=mesh.Count;
             float rank=L(Trait.Sail);
             float start=.151f,end=rear-.264f-SlotRank(Slot.Tail)*.155f;
-            int count=5+RoundToInt(4*stretch);
-            float Z(float u)=>Lerp(start,end,u);
+            int count=5+RoundToInt(4*DetailSpan);
+            float Z(float u)=>Slide(Lerp(start,end,u),Modifier.BackPosition);
             Vector3 Rib(float u,float t)
             {
                 var surface=Surface(Z(u),PI*.5f);
-                float heightSail=(.344f+.42f*rank)*(.52f+.47f*Sin(PI*u));
+                float heightSail=genes.Scale(Modifier.BackHeight)*(.344f+.42f*rank)*(.52f+.47f*Sin(PI*u));
                 float ripple=.157f*Abs(Sin(PI*count*u))*t*t;
-                return surface+new Vector3(0,heightSail*(t-ripple)-.047f,.133f*t*t);
+                return surface+new Vector3(0,heightSail*(t-ripple)-.047f,(.133f*genes.Scale(Modifier.BackWidth)+.044f*genes[Modifier.BackSweep])*t*t);
             }
             if(genes.AspectRank(Trait.Sail)>0)
             {
@@ -272,7 +289,7 @@ namespace Wildform
             for(int i=0;i<=count;i++)
             {
                 float u=i/(float)count;
-                mesh.Tube(t=>Rib(u,t),t=>Vector2.one*Lerp(.037f,.009f,t),
+                mesh.Tube(t=>Rib(u,t),t=>Vector2.one*Lerp(.037f,.009f,t)*genes.Scale(Modifier.BackWidth),
                     t=>Mix(Colors.Ink,Bone,t),_=>Backbone(Z(u)),Finish.Enamel,14,9);
             }
             Bud(Trait.Sail,first,Surface((start+end)*.5f,PI*.5f));
@@ -299,6 +316,13 @@ namespace Wildform
                 float z=Lerp(-.523f,.061f,u);
                 float a=(j+.5f*(row%2)+.246f*Sample())*2*PI/(feather?22:30);
                 float top=Sin(a);
+                // Sweep the first rows back from a wide-set or oversized eye
+                // on a narrow muzzle, keeping the throat and shoulder fixed.
+                if(Has(Trait.EquineHead) && HasSlot(Slot.Eyes))
+                {
+                    float orbital=Max(0,genes[Modifier.EyeSpacing])*.009f+Max(0,genes[Modifier.EyeSize]-3)*.006f;
+                    z+=orbital*(1-u)*(1-u)*Ease(.708f,.348f,Abs(top-.14f));
+                }
                 if(top>.514f && (HasSlot(Slot.Crown)||HasSlot(Slot.Ears)) && z<-.168f)continue;
                 if(Has(Trait.FanEars) && z<-.18f && top>-.63f)continue;
                 if(Has(Trait.FlowMane) && top>.36f)continue;
@@ -345,8 +369,9 @@ namespace Wildform
         {
             float rank=L(Trait.Feathers);
             if (Has(Trait.Upright) && !hasProfile) BreastFeathers(rank);
-            int rows=8+RoundToInt(stretch*5)+RoundToInt(5*L(Trait.Upright));
+            int rows=8+RoundToInt(DetailSpan*5)+RoundToInt(5*L(Trait.Upright));
             int count=24;
+            float coverage=stretch>11?stretch/DetailSpan:1;
             for(int row=rows-1;row>=0;row--)
             for(int j=0;j<count;j++)
             {
@@ -358,7 +383,7 @@ namespace Wildform
                 var axis=new Vector3(-Sin(a),Cos(a),0);
                 float length=(.231f+.139f*rank)*(.941f+.062f*Sin(a*11));
                 length*=1-.52f*L(Trait.Upright)*(1-Ease(-.143f,.259f,z));
-                length=CoatSpan(z,length);
+                length=CoatSpan(z,length*coverage);
                 var start=seat-n*.052f;
                 var tip=seat+n*(.079f+.055f*rank)+length*Vector3.forward;
                 var mid=Vector3.Lerp(seat,tip,.446f)+n*.081f;
@@ -367,7 +392,7 @@ namespace Wildform
                     t=>new Vector2(.133f,.032f)*Pow(Clamp01(Sin(t*PI)),.564f),
                     t=>Has(Trait.RaptorFeet)?Mix(Colors.Belly,Colors.Base,.1f+.617f*Ease(.137f,.558f,z)*t):
                             Mix(Colors.Base,Colors.Glow,.36f*Ease(.716f,.96f,t)),_=>Backbone(z),
-                    Finish.Feather,9,8,axis);
+                    Finish.Feather,coverage>1.28f?5:9,coverage>1.28f?5:8,axis);
                 mesh.Soften(first,n);
             }
         }
@@ -409,7 +434,13 @@ namespace Wildform
             float Rand() => (float)random.NextDouble();
             // Short, swept locks soften the silhouette. Roots under a socket
             // are reserved for that socket, regardless of the order of edits.
-            int samples = RoundToInt((910+stretch*364)*(1+.37f*rank));
+            float tuftSpan=DetailSpan;
+            // At the scale of a long segmented animal each lock represents
+            // a larger tuft. Follow the same growth curve on both sides.
+            if(tuftSpan>8)tuftSpan=8+2.5f*Log(1+(tuftSpan-8)*.4f);
+            float coverage=stretch>8?stretch/tuftSpan:1;
+            float widthFactor=Sqrt(Sqrt(coverage));
+            int samples = RoundToInt((910+tuftSpan*364)*(1+.37f*rank));
             for (int i = 0; i < samples; i++)
             {
                 float z = Lerp(-.59f,TailJoin()-.217f,Rand());
@@ -424,8 +455,8 @@ namespace Wildform
                 length*=1+shag*1.19f;
                 var a = surface-n*.042f;
                 var b = surface+n*(length*.42f);
-                var c = surface+n*(length*.50f)+new Vector3(0,-length*.39f,CoatSpan(z,length*.82f));
-                var coat = Shade(Colors.Base,.98f+Rand()*.047f);
+                var c = surface+n*(length*.50f)+new Vector3(0,-length*.39f,CoatSpan(z,length*.82f*Sqrt(coverage)));
+                var coat = Shade(Has(Branch.KnuckleWalk)?CoatAt(z,angle):Colors.Base,.98f+Rand()*.047f);
                 if(quill)
                 {
                     float stage=L(Branch.QuillCoat);
@@ -433,7 +464,8 @@ namespace Wildform
                     var tip=surface+n*span+Vector3.forward*(span*.529f);
                     mesh.Tube(t=>Vector3.Lerp(a,tip,t),
                         t=>Vector2.one*(.034f*(1-t*t)),
-                        t=>Mix(Colors.Ink,Bone,Ease(.54f,.62f,t)),_=>Backbone(z),Finish.Enamel,8,6);
+                        t=>Mix(Colors.Ink,Bone,Ease(.54f,.62f,t)),_=>Backbone(z),Finish.Enamel,
+                        coverage>1.28f?5:8,coverage>1.28f?4:6);
                     continue;
                 }
                 if(shag>0)
@@ -443,8 +475,8 @@ namespace Wildform
                     coat=Mix(coat,Colors.Belly,.297f*shag);
                 }
                 int first=mesh.Count;
-                mesh.Tube(t=>Curve(a,b,c,t),t=>new Vector2(.05f,.027f)*(1+shag*.82f)*(1-t),_=>coat,_=>Backbone(z),
-                    Finish.Coat,4,6,new Vector3(-Sin(angle),Cos(angle),0));
+                mesh.Tube(t=>Curve(a,b,c,t),t=>new Vector2(.05f*widthFactor,.027f)*(1+shag*.82f)*(1-t),_=>coat,_=>Backbone(z),
+                    Finish.Coat,coverage>1.28f?3:4,coverage>1.28f?4:6,new Vector3(-Sin(angle),Cos(angle),0));
                 mesh.Soften(first,n);
             }
         }

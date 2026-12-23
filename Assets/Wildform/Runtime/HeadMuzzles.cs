@@ -164,11 +164,12 @@ namespace Wildform
             Color dark=Mix(Hex(0x1b141a),Colors.Ink,.208f);
             Color flesh=Mix(Colors.Base,dark,.447f);
             var tip=Surface(-nose,0);
-            if(canine)
+            float pad=(10+genes[Modifier.NosePad])*.1f;
+            if(canine && pad>0)
             {
                 var leather=tip+new Vector3(0,.024f,-.021f);
-                mesh.Oval(leather,new Vector3(.209f,.118f,.072f),dark,head,Finish.Velvet,default,32,20);
-                mesh.Oval(leather+Vector3.down*.045f,new Vector3(.117f,.113f,.069f),dark,head,Finish.Velvet);
+                mesh.Oval(leather,new Vector3(.209f,.118f,.072f)*pad,dark,head,Finish.Velvet,default,32,20);
+                mesh.Oval(leather+Vector3.down*.045f,new Vector3(.117f,.113f,.069f)*pad,dark,head,Finish.Velvet);
             }
             for(int side=-1;side<=1;side+=2)
             {
@@ -184,7 +185,7 @@ namespace Wildform
                     _=>dark,t=>new Skin(head,jaw,.46f*Ease(0,.57f,t)),Finish.Velvet,42,9,Vector3.up);
                 if(canine)
                 {
-                    mesh.Oval(tip+new Vector3(s*.114f,.047f,-.076f),new Vector3(.046f,.041f,.018f),
+                    if(pad>0)mesh.Oval(tip+new Vector3(s*.114f,.047f,-.076f)*pad,new Vector3(.046f,.041f,.018f)*pad,
                         Hex(0x09060a),head,Finish.Velvet,Quaternion.Euler(0,-s*23,s*17));
                 }
                 else
@@ -201,6 +202,7 @@ namespace Wildform
                     if(bluntRank>0)r=Vector3.Scale(r,new Vector3(1.34f,1.09f,1.04f));
                     mesh.Oval(at,r*(equine?1.318f:1.39f),flesh,head,Finish.Satin,rot,24,14);
                     mesh.Oval(at+n*.029f,r,dark,head,Finish.Velvet,rot,24,14);
+                    if(bluntRank>0)ShapeNose(nostril,mesh.Count,at);
                     Mount(nostril,at,SurfaceTurn(at,rot),Vector3.one*skullHeight);
                 }
                 if(!reptile) continue;

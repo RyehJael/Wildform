@@ -13,12 +13,17 @@ namespace Wildform
         {
             float speed=walk*run+air;
             float room=HasSlot(Slot.Sides)?.392f:1;
+            room*=1+genes[Modifier.HairFlow]*.041f;
             float swing=room*Ease(.4f,1,L(Trait.FlowMane));
+            // Longer tresses have more leverage. Slow the ripple and limit
+            // angular excursion while retaining a longer arc at the tips.
+            float inertia=Sqrt(Max(1,genes.Scale(Modifier.HairLength)));
+            swing/=inertia;
             foreach(var group in maneLocks)
             {
                 float delay=2.56f*group.station+.172f*group.side;
                 float weight=group.bend<0?0:swing;
-                float wind=(2.47f-.73f*weight)*age-delay;
+                float wind=(2.47f-.73f*weight)*age/inertia-delay;
                 float breeze=Sin(wind);
                 float flick=walk*Sin(gait-delay)+air*Sin(wingAngle-delay);
                 float pitch=room*(-2.46f+1.54f*breeze-4.26f*walk-10.7f*speed+4.89f*flick);
@@ -54,6 +59,11 @@ namespace Wildform
             int first=mesh.Count;
             bool tuft=trait==Trait.TuftTail;
             bool pendant=tuft && Has(Branch.LongStride);
+            // Calculate the zero end in integers before taking any roots.
+            // A smooth tip has no tuft geometry or secondary binding.
+            int units=10+genes[Modifier.TuftSize];
+            if(units==0)return;
+            float volume=units*.1f;
             float clearance=.279f+.215f*L(Trait.Haunches);
             int count=tuft?22:46;
             for(int j=0;j<count;j++)
@@ -73,13 +83,14 @@ namespace Wildform
                     var offset=side*Cos(a)+top*Sin(a);
                     float radius=tuft?.112f:.212f+.082f*Sin(PI*t)+.092f*t;
                     radius*=.669f+.332f*brightness;
-                    float reach=tuft?.243f:.489f;
+                    radius*=volume;
+                    float reach=tuft?.243f*Sqrt(volume):.489f;
                     float wave=Sin(PI*2.339f*t+.461f*angle);
                     var wind=new Vector3(.096f*Sin(9*t+angle),.129f*wave,.169f*wave);
                     if(pendant)
                     {
                         float tuftWidth=radius*Ease(0,.398f,t)*(1-.612f*t*t);
-                        float extension=(.097f+.267f*rank)*(.613f+.387f*brightness);
+                        float extension=(.097f+.267f*rank)*(.613f+.387f*brightness)*Sqrt(volume);
                         return at+offset*tuftWidth+wind*(.192f*t)+
                             new Vector3(.017f*Sin(angle),-extension,.046f+.058f*rank)*t*t;
                     }
@@ -97,7 +108,7 @@ namespace Wildform
                 }
                 var dark=Mix(Colors.Base,Colors.Ink,.901f);
                 var brown=Mix(Hex(0x241714),Hex(0x613a25),brightness*.671f);
-                float thick=tuft?.052f:.128f*(.791f+.398f*brightness);
+                float thick=tuft?.052f*Sqrt(volume):.128f*(.791f+.398f*brightness);
                 mesh.Tube(Lock,t=>new Vector2(1,.532f)*(thick*(.751f+.249f*rank)*Pow(1-t,tuft?.539f:.419f)),
                     t=>pendant?Shade(brown,.884f+.209f*t):tuft?Mix(dark,Colors.Ink,t):HairTone(t,brightness),
                     t=>Chain(tail,Lerp(start,end,t)),pendant?Finish.Velvet:Finish.Hair,tuft?13:27,9,Vector3.right,.062f);
@@ -130,7 +141,14 @@ namespace Wildform
             float from=part?-.098f:Occiput;
             if(!part && !hasProfile && !crowded)from-=.097f*cascade;
             float to=crowded?-.042f:.318f;
+            float volume=genes.Scale(Modifier.HairVolume);
+            float lengthScale=genes.Scale(Modifier.HairLength);
+            float coverage=genes[Modifier.HairCoverage]/16f;
+            float gust=genes[Modifier.HairFlow]/16f;
+            float ringlet=genes[Modifier.HairCurl]/16f;
+            to+=coverage*(coverage<0?.46f*(to-from):.33f);
             int count=10+genes[Trait.FlowMane]*3;
+            count+=RoundToInt(count*(.37f*(Sqrt(volume)-1)+.17f*coverage));
             if(aspect==Aspect.Storm)count-=4*stage;
             else if(aspect!=Aspect.None)count=RoundToInt(Lerp(count,10+genes[Trait.FlowMane],stage*.2f));
             int start=mesh.Count;
@@ -217,7 +235,32 @@ namespace Wildform
                     r+=.38f*lift;
                     end+=lift;
                 }
-                float size=(.076f+.086f*rank)*(.997f+.248f*wave)*(1+.135f*cascade);
+                if(lengthScale!=1 || gust!=0 || volume!=1)
+                {
+                    // Extend along the outgoing tangent, keeping the forelock
+                    // rooted even when the free end runs beyond the shoulder.
+                    var rest=end-p;
+                    var extra=rest*(lengthScale-1);
+                    extra.z+=.36f*gust;
+                    extra.y+=.28f*gust-.163f*(lengthScale-1);
+                    if(crowded)extra.z*=.52f;
+                    // Keep length in the trailing arc as the hair runs out
+                    // of room to fall. Carry the middle control point with
+                    // the end, avoiding a sharp kink below the shoulders.
+                    float floor=.29f+.097f*Sqrt(volume)+.064f*Max(0,end.z+extra.z-p.z);
+                    float hem=end.y+extra.y-floor;
+                    if(hem<.24f)
+                    {
+                        float lift=.24f*Exp(hem/.24f-1)-hem;
+                        extra.y+=lift;
+                        extra.z+=lift*(crowded?.23f:.64f);
+                    }
+                    end+=extra;
+                    end.x+=s*.108f*(volume-1);
+                    r+=extra*.55f+new Vector3(s*.22f*(volume-1),.28f*gust,0);
+                    q.y+=.183f*(volume-1);
+                }
+                float size=(.076f+.086f*rank)*(.997f+.248f*wave)*(1+.135f*cascade)*Sqrt(volume);
                 Vector3 Lock(float t)
                 {
                     float curl=Sin(PI*t*2.38f+.937f*wave)*Sin(PI*t*.858f);
@@ -228,7 +271,22 @@ namespace Wildform
                         float ripple=Sin(PI*t*2.36f+3.14f*u+.26f*wave+.45f*row)*Sin(PI*t);
                         bendWave=Vector3.Lerp(bendWave,new Vector3(s*.071f,.109f+.115f*rise,.043f)*ripple,cascade);
                     }
-                    return path+bendWave;
+                    if(ringlet!=0)
+                    {
+                        float twist=t*(7.03f+4.71f*ringlet)+2.4f*u;
+                        bendWave+=new Vector3(s*Cos(twist),Sin(twist),.14f*Sin(twist))*
+                            (.217f*ringlet*Sin(PI*.84f*t));
+                    }
+                    path+=bendWave;
+                    if(lengthScale!=1 || gust!=0 || volume!=1 || ringlet!=0 || coverage!=0)
+                    {
+                        float distance=Max(0,path.z-p.z);
+                        float reserve=.20f+size*.54f+.058f*distance;
+                        if(stage>0)reserve+=.081f*stage;
+                        float hem=path.y-reserve;
+                        if(hem<.212f)path.y+=Ease(.04f,.54f,t)*(.212f*Exp(hem/.212f-1)-hem);
+                    }
+                    return path;
                 }
                 var joint=Backbone(z);
                 // Locks share the same skin as the neck at the root, then

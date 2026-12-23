@@ -18,17 +18,52 @@ namespace Wildform
         bool spatial;
         float bendMin, bendDensity;
         bool bending;
+        float groundSolve;
 
         // Shared with the generated torso. Use its actual rest arc even on
         // the shallow curve of a creature with legs.
-        float RestBend(float z,float rank) => HasLegs ?
-            rank*.17f*Sin(z*2.04f)*Ease(-.51f,.98f,z) :
-            rank*.813f*Sin(z*1.53f-.259f)*Ease(.046f,1.204f,z);
+        // Widen the bends with the animal. The same scale applies to the
+        // resting and travelling arcs so the spine retains its material length.
+        float BendScale => Sqrt(1+.24f*(genes.Scale(Proportion.BodyLength)-1)
+            +.72f*(genes.Scale(Proportion.BodyThickness)-1)+.12f*(genes.Scale(Proportion.TailLength)-1));
+
+        float RestBend(float z,float rank)
+        {
+            rank*=1+.047f*genes[Modifier.Curvature];
+            if(HasLegs)return rank*.17f*Sin(z*2.04f)*Ease(-.51f,.98f,z);
+            float scale=BendScale;
+            return rank*.813f*scale*Sin(z*1.53f/scale-.259f)*Ease(.046f,1.204f*scale,z);
+        }
+
+        // Share a station across a whole articulated part. Only the joint
+        // where it meets the flexible spine needs a partial influence.
+        (int joint,float weight) WaveAnchor(int i)
+        {
+            var w=mesh.WeightAt(i);
+            int a=waveRoots[w.boneIndex0], b=waveRoots[w.boneIndex1];
+            if(a<0)return (b,w.weight1);
+            return (a,b<0?w.weight0:1);
+        }
+
+        // Use the same resting section for a part, its joints and growth
+        // origins. Keep the contours of the face ahead of the head pivot.
+        Vector3 FitToSpine(Vector3 p,int joint,float weight)
+        {
+            if(joint<0 || !Has(Trait.Sinuous))return Reshape(p);
+            // Profiled heads already use Skull. On walking forms the sides
+            // and back are fitted to the much shallower standing curve.
+            if(joint==head?hasProfile:HasLegs)return Reshape(p);
+            float station=pivots[joint].z;
+            if(joint==head)station=Min(p.z,station);
+            var fitted=BodyMap(new Vector3(p.x,p.y,station));
+            float depth=joint==head?1:SinuousWidth(station,L(Trait.Sinuous));
+            fitted.z+=(p.z-station)*depth;
+            return weight>=1?fitted:Vector3.Lerp(Reshape(p),fitted,weight);
+        }
 
         // Project a ground-shadow sample back onto the bent centerline.
         public float UndulationX(float z)
         {
-            if (HasLegs) return 0;
             float k=L(Trait.Sinuous);
             if (!bending) return RestBend(z,k);
             float station=z-BendAt(z).z;
@@ -36,19 +71,44 @@ namespace Wildform
             return RestBend(station,k)+BendAt(station).x;
         }
 
-        Vector4 BendAt(float z)
+        // Vertical displacement at the same projected station as UndulationX.
+        public float UndulationY(float z)
         {
+            if(!spatial)return 0;
+            float station=z-BendAt(z).z;
+            return BendAt(z-BendAt(station).z,bendLift).x;
+        }
+
+        Vector4 BendAt(float z,Vector4[] field=null)
+        {
+            field??=bend;
             float sample = Clamp((z-bendMin)*bendDensity,0,BendSamples-3);
             int i = Min(FloorToInt(sample),BendSamples-4);
             float t=sample-i;
-            var a=bend[i];
-            var b=bend[i+1];
-            var c=bend[i+2];
-            var d=bend[i+3];
+            var a=field[i];
+            var b=field[i+1];
+            var c=field[i+2];
+            var d=field[i+3];
             var v=.5f*(c-a);
             var q=a-2.5f*b+2*c-.5f*d;
             var r=.5f*(d-a)+1.5f*(b-c);
             return b+t*(v+t*(q+t*r));
+        }
+
+        // As the feet lift off, hand the whole limb back to the flight
+        // deformation. Match the horizontal part of Porcelain's BendSkin
+        // at the shoulder before solving toward the planted ankle.
+        const float BendRadius=.75f;
+        Vector3 BentSocket(Vector3 p,float station)
+        {
+            var curve=BendAt(station);
+            float x=p.x-curve.y;
+            float arm=x/BendRadius;
+            float u=x/Sqrt(1+arm*arm);
+            float cosine=Sqrt(Max(.04f,1-curve.w*curve.w));
+            p.x+=groundSolve*(curve.x+(cosine-1)*u);
+            p.z+=groundSolve*(curve.z-curve.w*u);
+            return p;
         }
 
         float WaterHeight()
@@ -58,7 +118,9 @@ namespace Wildform
             float glide=Has(Trait.Mantled)?
                 .396f+.104f*run+.081f*Sin(Tau*motion.fin-.28f)+.148f*run*JetPressure:
                 .356f+.143f*run+.067f*Sin(age*1.456f)-.019f*Sin(Tau*motion.wave);
-            return (1-air)*(Lerp(drift,glide,swim)+veilLift);
+            float buoyancy=L(Trait.Sinuous)*(.27f+.17f*swim+.059f*Sin(Tau*motion.wave));
+            buoyancy+=flukeStroke*swim*(.22f+.13f*run);
+            return (1-air)*(Lerp(drift,glide,swim)+veilLift+buoyancy);
         }
 
         BodyPose WaterAndBellyBody()
@@ -80,16 +142,18 @@ namespace Wildform
                     stretch=.029f*run*JetPressure
                 };
             }
+            // The spine supplies the entire slither. A second nod or roll
+            // here would rock the skull even with its section held steady.
+            if(Has(Trait.Sinuous))return default;
             if(Aquatic)
             {
                 return new BodyPose
                 {
-                    pitch=.949f*Sin(age*1.456f-.739f),
-                    roll=(2.47f+1.07f*run)*Sin(wave-.83f),
-                    look=-.938f*Cos(wave)
+                    pitch=Lerp(.949f*Sin(age*1.456f-.739f),-.92f*Sin(wave-.69f),flukeStroke),
+                    roll=(2.47f+1.07f*run)*Sin(wave-.83f)*(1-.51f*flukeStroke),
+                    look=-.938f*Cos(wave)*(1-.86f*flukeStroke)
                 };
             }
-            if(Has(Trait.Sinuous))return new BodyPose { nod=1.349f*Sin(wave-.772f) };
             // The starter and other limbless bodies pull the rear forward
             // behind an advancing head, transferring the wave along the belly.
             return new BodyPose
@@ -111,44 +175,86 @@ namespace Wildform
             if(veil!=null)veil.SetVector(BendRangeId,range);
         }
 
-        void Undulate()
+        void Undulate(float kick,float cuePhase)
         {
             float serpent=L(Trait.Sinuous);
             float swimmer=Aquatic && !Has(Trait.Mantled)?Max(.581f,L(Trait.Streamlined)):0;
             bool inFlight=serpent>0 && air>0;
-            if(spatial && !inFlight)
+            bool vertical=inFlight || flukeStroke>0;
+            bool stepping=HasLegs && serpent>0 && walk>0;
+            if(spatial && !vertical)
             {
                 System.Array.Clear(bendLift,0,bendLift.Length);
                 material.SetVectorArray(BendLiftId,bendLift);
                 if(veil!=null)veil.SetVectorArray(BendLiftId,bendLift);
-                if(HasLegs)SetBendRange(Vector4.zero);
-                bending=false;
             }
-            spatial=inFlight;
-            if((HasLegs && !inFlight) || (serpent==0 && swimmer==0))return;
+            spatial=vertical;
+            bool active=HasLegs ? stepping || inFlight : serpent>0 || swimmer>0;
+            if(!active)
+            {
+                if(bending)SetBendRange(Vector4.zero);
+                bending=false;
+                return;
+            }
             bending=true;
+            groundSolve=HasLegs?1-Ease(.2f,.45f,motion.launch):0;
             bend??=new Vector4[BendSamples];
             bendMin=Min(-1.12f,Bounds.min.z);
             float end=Bounds.max.z;
             float spacing=(end-bendMin)/(BendSamples-3);
             bendDensity=1/spacing;
             float phase=motion.wave*Tau;
-            float fork=Has(Trait.CrescentTail)?TailJoin()+.76f+1.03f*L(Trait.CrescentTail):
+            float fork=Has(Trait.CrescentTail)?TailJoin()+CrescentLength*genes.Scale(Proportion.TailLength):
                 Has(Trait.FanTail)?pivots[tail[^1]].z:end;
-            float waveNumber=Clamp(5.872f/(fork+1.05f),.904f,1.7f);
+            float scale=BendScale;
+            float waveNumber=Clamp(5.872f/(fork+1.05f),.904f/scale,1.7f);
             float amplitude=Lerp(.219f,Lerp(.564f,.846f,run),walk);
-            float wavelength=Lerp(1.285f,1.493f,run*walk);
+            float flexibility=Sqrt(genes.Scale(Modifier.Flexibility));
+            // Preserve a change at each flexibility step while limiting how
+            // far a travelling crest can outrun the available spine length.
+            float Flex(float gain)=>flexibility<1?flexibility:1+gain*(flexibility-1);
+            float curve=1+.025f*genes[Modifier.Curvature];
+            float wavelength=Lerp(1.285f,1.493f,run*walk)*curve;
 
+            // Send one bend aft per stride. The lead shoulder leans over
+            // its supporting foot at midstance. The hip on that side takes
+            // the load on the next hind contact. Long trunks can fit more
+            // than one crest, but short ones should never kink.
+            float fore=0,span=1,stepPhase=0,stepFrequency=0,swing=0;
+            if(stepping)
+            {
+                fore=pairCount>1?limbs[0].root.z:0;
+                span=Max(.6f,pairCount>1?limbs[2*pairCount-2].root.z-fore:rump);
+                float support=Touchdown(0,0)+.5f*SupportTime(false,run);
+                float hind=Touchdown(1,0)+.5f*SupportTime(true,run);
+                float lag=Radial || BirdStance?.69f:1+hind-support;
+                stepPhase=gait-Tau*support;
+                stepFrequency=Clamp(Tau*lag/span,.94f/scale,1.68f/scale);
+                swing=serpent*Min(scale,1.6f)*Lerp(.118f,.244f,Ease(.86f,4,span));
+                swing*=flexibility*curve;
+                swing*=Gallop?1-.51f*run:1-.16f*run;
+                if(Radial || Has(Trait.Pillars))swing*=.74f;
+            }
+            float StepBend(float z,float rest)
+            {
+                float along=z-fore;
+                float waist=Sin(PI*Clamp01(along/span));
+                float free=Ease(span,span+1.64f*scale,along);
+                float flex=.41f+.59f*waist*waist+.82f*free;
+                float offset=-swing*flex*Cos(stepPhase-stepFrequency*along);
+                return Lerp(rest,offset*Ease(-.57f,.51f,z),walk);
+            }
+
+            // Leave a straight section through the skull, including its
+            // tangent. Short trunks have less room to turn behind the head.
+            // Measure the trunk alone so adding a tail cannot widen the gait.
+            float breadth=serpent*Lerp(.42f,1,Ease(1.5f,3.86f,rear/scale));
+            float rampEnd=Clamp(.65f*rear,.8f*scale,1.76f*scale);
             float Slither(float s,float z)
             {
-                // Use arc length in the rest pose as the material coordinate.
-                // Successive vertebrae pass through the same travelling curve.
-                float headX=.295f*Sin(-.648f-phase)+(.092f*z)*Cos(-.648f-phase);
-                float crest=Lerp(.691f,.608f,run*walk);
+                float crest=Lerp(.691f,.608f,run*walk)*Flex(.39f);
                 float taper=1-.396f*Ease(Max(.684f,end-1.47f),end,z);
-                float wave=crest*Sin(wavelength*s-.243f-phase);
-                float glance=(1-walk)*.086f*Sin(age*1.67f-z*.727f);
-                return serpent*taper*Lerp(headX+glance,wave,Ease(-.74f,1.13f,z));
+                return scale*crest*taper*Sin(wavelength*s/scale-.243f-phase);
             }
 
             float Swim(float z)
@@ -161,7 +267,42 @@ namespace Wildform
                 float sway=(.062f+.938f*SmoothStep(0,1,t*t))*Sin(angle);
                 float blade=Max(z-fork,0)*waveNumber*.824f*Cos(angle);
                 float headX=-.062f*Sin(phase)+.037f*z*Cos(phase);
-                return swimmer*amplitude*Lerp(headX,sway+blade,Ease(-.11f,.58f,station));
+                return swimmer*amplitude*(1-.946f*flukeStroke)*Lerp(headX,sway+blade,Ease(-.11f,.58f,station));
+            }
+
+            // A crest builds behind the rib cage. At the fork its envelope
+            // levels off, so the blade pitches with the last vertebra and
+            // trails the upstroke and downstroke as a single hydrofoil.
+            float spanZ=Max(.6f,fork*.91f);
+            const float travel=3.63f;
+            float heave=flukeStroke*Min(.15f*spanZ,Lerp(.213f,Lerp(.916f,1.176f,run),walk));
+            heave*=Sqrt(genes.Scale(Modifier.TailFlex));
+            // The Power stroke cue takes over the same curve for one beat.
+            float thrust=kick*Min(.15f*spanZ,.88f);
+            float drive=Tau*cuePhase+travel;
+            float bladePitch=-travel/spanZ*((1-kick)*heave*Cos(phase-travel)+thrust*Cos(drive-travel));
+            float Fluke(float z)
+            {
+                float t=Clamp01(1+(z-fork)/spanZ);
+                float envelope=t*t*t*(4-3*t);
+                float rise=(1-kick)*heave*Sin(phase-travel*t);
+                if(kick>0)rise+=thrust*Sin(drive-travel*t);
+                return envelope*rise+Max(z-fork,0)*bladePitch;
+            }
+
+            float Serpent(float s,float z)
+            {
+                float envelope=breadth*Ease(.08f*scale,rampEnd,z);
+                if(!Aquatic)return envelope*Slither(s,z);
+                // In water the caudal end pushes a larger wave.
+                float k=Lerp(.87f,1.117f,run*swim)*curve/scale;
+                float power=(Lerp(.68f,.87f,swim)+.046f*run)*Flex(.28f);
+                float drive=power*Lerp(.83f,1.06f,Ease(.21f*fork,fork,z));
+                float angle=k*s-phase-.42f;
+                float wave=drive*Sin(angle)/k;
+                float blade=Max(0,z-fork);
+                if(blade>0)wave=drive*(Sin(angle-k*blade)/k+blade*Cos(angle-k*blade));
+                return envelope*wave;
             }
 
             // Use distance along the body for the phase. Hold the skull and
@@ -173,10 +314,10 @@ namespace Wildform
             float waveScale=serpent*(.52f+.48f*Ease(1,4.3f,train))*(1-.19f*L(Trait.Bulk));
             float frequency=Tau/(4.23f+.49f*train);
             float skyPhase=Tau*motion.skyWave;
-            float strength=waveScale*(1-.264f*soaring);
+            float strength=waveScale*(1-.264f*soaring)*flexibility;
             float pulse=Min(1,1.74f/Max(1,wingHz))*(1-soaring);
             Matrix4x4 spine=default;
-            if(inFlight)
+            if(vertical)
             {
                 if(restSpine==null)
                 {
@@ -194,7 +335,7 @@ namespace Wildform
             float along=bendMin-spacing;
             float correction=0;
             float still=RestBend(along,serpent);
-            float previous=HasLegs?still:serpent>0?Slither(along,along):Swim(along);
+            float previous=HasLegs?still:serpent>0?Serpent(along,along):Swim(along);
             float previousLift=0;
             for(int i=0;i<BendSamples;i++)
             {
@@ -202,7 +343,7 @@ namespace Wildform
                 float rest=RestBend(z,serpent);
                 float segment=Sqrt(spacing*spacing+(rest-still)*(rest-still));
                 along+=segment;
-                float x=HasLegs?rest:serpent>0?Slither(along,z):Swim(z);
+                float x=stepping?StepBend(z,rest):HasLegs?rest:serpent>0?Serpent(along,z):Swim(z);
                 float y=0;
                 if(inFlight)
                 {
@@ -218,35 +359,37 @@ namespace Wildform
                     float arc=(.51f+.17f*trail)*Sin(wave)+follow;
                     float droop=.246f+.139f*trail+.19f*(1-air);
                     y=blend*free*(strength*arc-waveScale*droop);
-                    bendLift[i]=new Vector4(y,spine.MultiplyPoint3x4(restSpine[i]).y,0,0);
                 }
+                else if(flukeStroke>0)y=Fluke(z);
+                if(vertical)bendLift[i]=new Vector4(y,spine.MultiplyPoint3x4(restSpine[i]).y,0,groundSolve);
                 // Solve the longitudinal component of each segment. This
                 // prevents the tail stretching on the way into a tight bend.
                 float dx=x-previous;
                 float dy=y-previousLift;
                 float advance=Sqrt(Max(segment*segment*.086f,segment*segment-dx*dx-dy*dy));
                 correction+=(advance-spacing)*Ease(-.391f,.287f,z);
-                bend[i]=new Vector4(x-rest,rest,correction,0);
+                // On land the stride solver fixes the separation of the
+                // girdles. Uncoil longitudinally only as the legs lift.
+                bend[i]=new Vector4(x-rest,rest,HasLegs?correction*air:correction,0);
                 still=rest;
                 previous=x;
                 previousLift=y;
             }
-            // Walking rigs use no shader rotation. Ease the cross sections
-            // into their airborne orientation as the feet leave the ground.
-            float yawWeight=(serpent>0?.976f:.681f)*(HasLegs?Ease(0,.42f,air):1);
+            // Ease out of the unrotated rest pose as each section turns.
+            float yawWeight=HasLegs?Lerp(.84f*walk,.976f,Ease(0,.42f,air)):serpent>0?.976f:.681f;
             for(int i=1;i<BendSamples-1;i++)
             {
                 var a=bend[i-1];
                 var b=bend[i+1];
                 float dx=b.x+b.y-a.x-a.y;
                 float dz=2*spacing+b.z-a.z;
-                float dy=inFlight?bendLift[i+1].x-bendLift[i-1].x:0;
+                float dy=vertical?bendLift[i+1].x-bendLift[i-1].x:0;
                 bend[i].w=yawWeight*dx/Sqrt(dx*dx+dz*dz+dy*dy);
-                if(inFlight)bendLift[i].z=.976f*dy/Sqrt(dy*dy+dz*dz);
+                if(vertical)bendLift[i].z=.976f*dy/Sqrt(dy*dy+dz*dz);
             }
             bend[0]=2*bend[1]-bend[2];
             bend[^1]=2*bend[^2]-bend[^3];
-            if(inFlight)
+            if(vertical)
             {
                 bendLift[0]=2*bendLift[1]-bendLift[2];
                 bendLift[^1]=2*bendLift[^2]-bendLift[^3];
@@ -255,7 +398,7 @@ namespace Wildform
             }
             material.SetVectorArray(BendDataId,bend);
             if(veil!=null)veil.SetVectorArray(BendDataId,bend);
-            SetBendRange(new Vector4(bendMin,bendDensity,inFlight?2:1,serpent>0?.75f:.49f));
+            SetBendRange(new Vector4(bendMin,bendDensity,vertical?2:1,serpent>0?BendRadius:.49f));
         }
     }
 }

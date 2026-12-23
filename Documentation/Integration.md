@@ -2,6 +2,21 @@
 
 Use Unity 6000.3.10f1 with Universal Render Pipeline 17.3. The runtime runs on its own. Install the designer as well if players should edit creatures in a scene.
 
+## Install packaged builds
+
+If you have the `.tgz` files, put them beside your game's `Packages/manifest.json`. Add the first entry to the manifest's `dependencies` object for a runtime-only project. Add both entries to embed the designer. Keep the project's existing Unity dependencies.
+
+```json
+{
+  "dependencies": {
+    "com.ryehjael.wildform": "file:com.ryehjael.wildform-0.1.0.tgz",
+    "com.ryehjael.wildform.designer": "file:com.ryehjael.wildform.designer-0.1.0.tgz"
+  }
+}
+```
+
+The runtime includes the models, motion, recipes, save format and [individual edit commands](#record-one-incremental-upgrade). The designer adds the in-game editing interface, journal and Unity editor tools. Keep one copy of each package in your project and use matching versions. The Creatures release build verifies that both packages are editable in the project's `Wildform` folder. Keep the checkout paths below for that game.
+
 ## Install an editable copy
 
 From the game repository root, add the source as a submodule.
@@ -54,6 +69,136 @@ public sealed class Swimmer : MonoBehaviour
 
 Move and rotate the parent for world movement. `Animate` poses the generated rig in place. `MotionSpeed.Idle`, `Slow` and `Fast` select the creature's gaits. Pass the old creature as the fourth constructor argument when changing form. Dispose the old creature after construction and advance the last argument of `Animate` from zero to one for the growth transition.
 
+## Match the feet to a moving root
+
+Create one `Creature.MotionTrack` per animal. Keep it across frames and call `Reset()` when reusing a pooled actor. This also lets several instances share a rig if you copy each pose before sampling the next animal.
+
+```csharp
+readonly Creature.MotionTrack track = new();
+
+void Pose(Creature actor, Vector3 previous, float previousYaw, MotionStyle style)
+{
+    var delta = transform.InverseTransformVector(transform.position - previous);
+    var turn = Mathf.DeltaAngle(previousYaw, transform.eulerAngles.y);
+    actor.Animate(Time.deltaTime, track, style, new Vector2(delta.x, delta.z), null, 1, 1, turn);
+}
+```
+
+Measure the final position after collision and interpolation. Pass the displacement in model units per frame, with forward along negative Z. The optional turn assumes the parent pivots at `actor.Midpoint`. To center it there, set `actor.Root.localPosition = Vector3.back * actor.Midpoint`.
+
+`MotionStyle.Walk` and `Run` keep the wings folded. `Fly` lets a winged animal hover even with zero displacement. `Swim` and `Dive` animate surface paddling and submerged kicks. Place the parent at the desired water level or depth.
+
+## Build with parts and modifiers
+
+The runtime provides appearance, animation and a reproducible sequence of edits. The importing game owns unlock conditions, costs, character stats, ability strength and gameplay effects. `Ability(part)` describes a preview animation. `Growth` remains the legacy sum of visual stages. A shape edit leaves that sum and the part count unchanged. `ModifierCount` counts saved overrides, with each shared control counted once.
+
+### Start from a complete part
+
+```csharp
+var baseForm = new Genome().Equip(Trait.Segmented);
+var design = baseForm.With(Modifier.Segments, 12)
+    .With(Modifier.BodyLength, 3)
+    .With(Modifier.BodyThickness, -2)
+    .Equip(Trait.Crawler)
+    .With(Modifier.LegPairs, 6)
+    .WithAspect(Trait.Crawler, Aspect.Frost, 2);
+```
+
+`Equip` installs the catalogue example or returns the same snapshot if it is already fitted. `Genome.BaseStage(part)` is 3 for most parts and 5 for the segmented body. `With(Trait, stage)` selects an exact visual stage. Zero removes a part. `With(Branch, stage)` sets a style on any fitted parent. A sibling replaces the current style in that slot. Lowering the base stage keeps the style, local Aspect and custom settings.
+
+All snapshots are immutable. Keep the returned value. Replacing a part clears settings owned by that socket. Length, thickness, taper and posture follow a new body plan while a compatible owner remains. Long body and Stout build work on their own and share these settings with the main body. Use `Owner(id)` when listing each shared setting once.
+
+### Use the same controls as the designer
+
+All 122 catalogue entries have adjustments. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
+
+```csharp
+foreach (var setting in Modifiers.For(Trait.Segmented))
+{
+    int value = design[setting.Id];
+    string label = setting.LabelFor(Trait.Segmented);
+    Debug.Log(label + "  " + setting.Format(value));
+}
+
+var longer = design.Adjust(Modifier.BodyLength, 1);
+var original = longer.Adjust(Modifier.BodyLength, -1);
+Debug.Assert(original.Matches(design));
+```
+
+- `Adjust(id, direction)` applies one tick by sign. Zero, unavailable controls and attempts beyond either bound return the same instance. `With(id, value)` jumps to a clamped integer value.
+- `Default(id)` follows the natural proportions or count of the fitted anatomy. `HasChanges(id)` distinguishes a custom value. Reaching the natural value returns that control to automatic tracking. `Reset(id)` restores one setting. `ResetShape(part)` restores all settings on that part and keeps its stage, style and Aspect.
+- A scale tick above zero adds a tenth. Below zero it divides by the corresponding positive multiplier. Thus +10 gives 2× and −10 gives 0.5×. `Scale(id)` returns the multiplier for a scale control. A count stores the actual number of items or pairs. An angle tick is five degrees. An offset is specific to its part. Swim stroke is 0 for lateral or 1 for vertical.
+- `BodyLength` on Segmented changes the length of each segment. Adding a segment preserves that length. Changing thickness leaves both settings alone. A crescent tail turns from an upright fin at 0 to horizontal flukes at 18. A streamlined body can override the swimming direction independently.
+- Limits describe the design input. The runtime fits each step to the current anatomy. When a mantle fin reaches the throat, its outer lobes continue widening. On a short body, extra spacing between legs spreads the feet while keeping the hips attached. A lowered neck reaches forward as the chin approaches the floor.
+- The six existing `Proportion` values are aliases for the first six `Modifier` values. Older calls to `With(Proportion.NeckLength, 30)` still give a 4× neck. A fitted neck of any visual stage can use this control.
+
+Pigments have their own hue, saturation and lightness. For example, `design.With(Modifier.AmberHue, 26)` turns Amber pigment by 130° while preserving the other pigments. Affinities and the six traits with their own markings each have separate scale, position and hue controls.
+
+For ongoing edits, call `actor.TryUpdateSurface(next)` to reuse the current creature when only shader settings changed. If it returns false, create a replacement with `new Creature(transform, next, shader, actor, morphFromPrevious: false)` to keep the motion phase. Dispose the old actor after construction.
+
+### Record one incremental upgrade
+
+A [DesignStep](../Assets/Wildform/Runtime/DesignStep.cs) represents one change to a part, style, local Aspect or shape setting. Apply the same starting genome and the same ordered tokens to reproduce a design, regardless of the input device or frame rate.
+
+```csharp
+var edit = new DesignStep(Trait.Segmented, Modifier.Segments, +1);
+string token = edit.Encode();
+if (DesignStep.TryDecode(token, out var received) && received.CanApply(design))
+    design = received.Apply(design);
+```
+
+`TryDecode` checks the command and its owner. `CanApply` checks the current anatomy and bounds without creating a new genome. `Apply` performs the same checks and returns the same instance for an unavailable change. A delayed wingspan command for Feather wings has no effect on newly fitted fins. A host can inspect `Kind`, `Part`, `Style`, `Aspect`, `Modifier` and `Direction` before applying the edit. Commands are deltas. Store or transmit them in sequence and apply each once.
+
+| Goal | Runtime call |
+| --- | --- |
+| Find one change toward a preset | `current.NextStep(target)` |
+| Limit a change to one part | `current.NextStep(target, Trait.Segmented)` |
+| Expand a preset, bulk reset or import | `current.StepsTo(target)` |
+| Replay actual revisions, including edits later reversed | `designer.History.Edits()` |
+| Observe a running editing session, including undo and redo | Subscribe to `designer.History.Changed` after `Configure` |
+| Omit an embedded designer's initial setup | Capture `designer.History.Cursor` after `Configure` and call `Edits(cursor)` while that entry remains on the active branch |
+| Compare final snapshots | `current.Matches(target)` |
+
+`NextStep` returns null at a match. `StepsTo` establishes the anatomy before comparing settings whose defaults depend on it. A slot replacement counts as one step and clears the previous occupant's dependencies. `Edits` snapshots the active undo branch through the current cursor. Bulk actions expand into single steps. To compare an embedded designer's result with its original design even if the player undoes the initial entry, use `initial.StepsTo(edited)`.
+
+When a game needs the live edits, the `Changed` event supplies both immutable snapshots. It fires once per history entry or cursor move. Camera motion, previews, repeated input at a limit and playback leave the cursor unchanged. For example, attach this recorder to a configured designer.
+
+```csharp
+var log = new System.Collections.Generic.List<string>();
+var initial = designer.History.Current;
+void Record(Genome before, Genome after)
+{
+    foreach (var step in before.StepsTo(after))
+        log.Add(step.Encode());
+}
+designer.History.Changed += Record;
+
+// When recording ends, detach the handler.
+// designer.History.Changed -= Record;
+```
+
+Replay the logged tokens once, in order, starting from `initial`. A single click to load a preset can produce many steps. Undoing a replacement may restore a part, a style, an Aspect and multiple settings. Use the event to observe changes. An importing game that restricts edits can present its own choices using `CanApply` and its own game rules before calling `Apply`.
+
+For a complete save, use `Genome.Encode()` and `Genome.TryDecode` in the runtime. Use [WF1 codes](#portable-designs) to exchange complete designs with the standalone editor. A complete save is also a convenient checkpoint between groups of edits.
+
+Use `design.Swims` and `design.MotionName(speed)` to derive motion labels from anatomy. See [Watching movement](Motion.md) for the gait combinations.
+
+### Use the example library
+
+`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies 12 additional recipes. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
+
+```csharp
+var example = System.Array.Find(Variations.All, item => item.Name == "Dolphin");
+var start = example.Basis?.Genome ?? new Genome();
+foreach (var step in start.StepsTo(example.Genome))
+    start = step.Apply(start);
+Debug.Assert(start.Matches(example.Genome));
+```
+
+Each variation has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
+
+You can wrap your own design in a recipe with `new Form(name, design, angle, elevation, basis)`. Angles are in degrees. Omitting elevation follows the body's suggested view. The optional basis documents the starting form. A custom recipe can be used directly with `NextPart` and `Step` without changing either built-in library.
+
 ## Edit a design in a game
 
 Give the designer a dedicated scene with a Main Camera and a directional light. It sets camera and lighting properties and creates its own canvas. Place `WildformGame` on a GameObject at the origin. In a host component on the same object, configure the initial genome and the return action in `Awake`. Include the two scenes in the build and substitute the name of your game scene below.
@@ -80,6 +225,42 @@ public sealed class EditDesign : MonoBehaviour
 }
 ```
 
-At the top level, the back arrow, Escape and controller B apply the current design. Inside a dialog, aspect picker or path list they first return to the parent view. In the game, load the same key using `Genome.TryDecode`. The journal maintains three additional slots in the current Unity product's PlayerPrefs. Opening the standalone Wildform project uses its own product and storage.
+At the top level, the back arrow, Escape and controller B apply the current design. Inside a dialog, part editor, Aspect picker or style list they first return to the parent view. In the game, load the same key using `Genome.TryDecode`. The journal maintains three additional slots in the current Unity product's PlayerPrefs. Opening the standalone Wildform project uses its own product and storage.
 
-A scene with `WildformGame` alone opens the standalone title screen. The designer's Windows build command is available only in the standalone project. Include [the MIT notice](../LICENSE) in game distributions and [Inter's font license](../Assets/Wildform.Designer/Resources/Wildform/Inter-LICENSE.txt) when shipping the designer.
+On desktop, a scene with `WildformGame` alone opens the standalone title screen. The designer's Windows build command is available only in the standalone project. Include [the MIT notice](../LICENSE) in game distributions and [Inter's font license](../Assets/Wildform.Designer/Resources/Wildform/Inter-LICENSE.txt) when shipping the designer.
+
+## Portable designs
+
+The runtime includes [CreatureCode](../Assets/Wildform/Runtime/CreatureCode.cs), so a game can import portable files without installing the designer. Use `CreatureCode.Encode(design)` to export a code and `CreatureCode.TryDecode(text, out var design)` to validate one without changing the editor. A UTF-8 `.wildform` file contains the same `WF1:` prefix and complete current genome. The decoder limits inputs to 512 characters, trims surrounding whitespace, checks the version, validates the genome, and requires an exact round trip. Continue using `Genome.TryDecode` for stored journal records, including older versions.
+
+The genome payload uses `traits~paths~aspects` at standard size. The 125 trait slots and the first 89 path slots keep their original positions. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. Equipping any one of them extends the field to 97 slots. Removing the last whale path restores the 89- or 94-slot format required by the remaining paths. Existing `WF1:` codes retain their exact text, including aspects and proportions.
+
+When legacy dimensions are the only edits and their original parents are at stage five, the encoder retains the six two-digit decimal step counts. For example, Sauropod still ends in `~140717102000`.
+
+Independent styles below stage five and new shape controls use a fourth field beginning with `~M`. It holds an unpadded URL-safe Base64 payload with a length byte and signed settings in stable [modifier order](../Assets/Wildform/Runtime/Modifiers.cs). Only controls with a fitted owner contribute a position, even if one is temporarily disabled. Shared settings occupy one position. A stored zero follows the fitted form. Counts, palm width, tail angle and stroke use the value plus one when overridden. Trailing zeros are omitted. A style without any custom settings can use `~MAA`. Use the public encoder and decoder to preserve the exact canonical representation.
+
+Older designers can load their original codes. Update both ends before exchanging new settings. The largest supported combination of settings fits in 498 characters including the prefix. The decoder accepts up to 512 characters. Invalid values, missing anatomy, truncated payloads and noncanonical share codes are rejected.
+
+Call `WildformGame.ImportGenome(code)` on a running designer to apply a design in one undoable step. Importing never writes a journal slot or invokes the host callback. The host still receives the current design when the player returns.
+
+## WebGL integration
+
+[WebPlayer.html](WebPlayer.html) is a small standalone example of the bridge below. In the standalone project, build the sample scene to a directory named `Web` with Unity's Web profile, compression disabled and file name hashing off. Copy the example to `Web/index.html` beside the generated `Build` folder. Serve that directory over HTTP with the `.wasm` MIME type `application/wasm`. **Design code** lets you open, save and exchange a `.wildform` file. **Portrait** captures the current creature. All transfers in the example stay on the device.
+
+The standalone web build opens Forms. A URL such as `?form=Blue%20Whale`, `?form=Water%20Dragon` or `?form=Dragonfly` starts with the named form, defaulting to Kitsune. Set the HTML canvas ID to `unity-canvas`, set `tabindex="0"`, and focus the canvas after loading. Register these optional callbacks on the page before creating the Unity instance.
+
+| Callback | When it runs |
+| --- | --- |
+| `window.wildformGenome(code)` | At first display and on edits, including undo and redo. Replay frames are excluded. |
+| `window.wildformImportResult(ok, message)` | After validation, with a boolean and a short message. |
+| `window.wildformPortrait(uri)` | After capture, with a 640 × 480 JPEG data URL or an empty string on failure. |
+
+The sample scene's GameObject is named `Wildform`. After `createUnityInstance` resolves, use these messages from the hosting page.
+
+```js
+instance.SendMessage("Wildform", "ExportGenome")
+instance.SendMessage("Wildform", "ImportGenome", code)
+instance.SendMessage("Wildform", "CapturePortrait")
+```
+
+The portrait uses the current orbit and pose. The camera fits the creature into the frame and excludes the editor interface. Wait for the portrait callback before requesting another image. The [JavaScript bridge](../Assets/Wildform.Designer/Plugins/WebGL/Sharing.jslib) passes data only to the host page. The host decides when to save or publish a creation.

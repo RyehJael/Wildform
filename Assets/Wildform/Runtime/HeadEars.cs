@@ -27,10 +27,33 @@ namespace Wildform
             if(Has(Trait.KeenEyes) && (Has(Trait.ForkedTongue) || Has(Trait.EquineHead)))lateral=true;
             bool forwardEar=Has(Trait.EquineHead) && !lateral && !crown && !HasSlot(Slot.Mouth);
             float z=-(lateral?.283f:fan||frill?.344f:round?.313f:forwardEar?.441f:.371f)*nose;
+            // A broad pinna and a protruding brow compete for space on a
+            // narrow temple. Slide the root along the skull as either grows.
+            if(forwardEar && style==Trait.Ears && Has(Trait.BeadEyes) && !Has(Branch.HornBuds))
+            {
+                float rim=BeadWidth(L(Trait.BeadEyes))*GrazingEyeScale*genes.Scale(Modifier.EyeSize);
+                float pinna=PinnaWidth(level,false)*genes.Scale(Modifier.EarWidth)/width;
+                // The socket clears a lens of radius .134 and a pinna of
+                // radius .242. Reserve only the extra space requested.
+                float room=Max(0,rim-.134f)*1.42f+Max(0,pinna-.242f)*.66f;
+                room+=Max(0,genes[Modifier.EyeSpacing])*.019f+Max(0,genes[Modifier.EyeHeight])*.049f;
+                room+=Max(0,genes[Modifier.EarTilt])*.012f;
+                // Move up the temple once we run out of skull behind the ear.
+                bool horn=Has(Trait.Horn);
+                z+=nose*Min(horn?.303f:.218f,room);
+                angle-=Min(horn?.104f:.458f,Max(0,room-.102f)*1.75f);
+            }
             if(round && !crown && !lateral)
             {
                 z-=.142f*nose*felineRank;
                 angle-=.084f*felineRank;
+            }
+            // Keep round ears forward of a knuckle walker's shoulders,
+            // including when a crown is fitted above them.
+            if(round && Has(Branch.ApeMuzzle))
+            {
+                z=Lerp(z,-.661f*nose,L(Branch.ApeMuzzle));
+                angle=Lerp(angle,1.423f,L(Branch.ApeMuzzle));
             }
             var socket=Surface(z,PI*.5f-s*angle);
             int joint=ears[index]=Joint("Pinna "+index,socket,head);
@@ -49,9 +72,13 @@ namespace Wildform
         {
             float w=width*(fan?.619f+.542f*rank:.176f+.192f*rank);
             float h=height*(fan?.597f+.503f*rank:.203f+.196f*rank);
-            Vector3 center=seat+new Vector3(s*w*(fan?.42f:.399f),h*(fan?-.279f:.368f),0);
+            float ape=fan?0:L(Branch.ApeMuzzle);
+            w*=1-.266f*ape;
+            h*=1-.32f*ape;
+            Vector3 center=seat+new Vector3(s*w*(fan?.42f:.399f+.32f*ape),h*(fan?-.279f:.368f),0);
             Color pink=Mix(Hex(fan?0xf7aaa1:0xfa9791),Colors.Base,fan?.78f:.23f);
             if(!fan)pink=Mix(pink,Hex(0x633820),felineRank);
+            pink=Mix(pink,Mix(Colors.Base,Colors.Ink,.532f),ape);
             int sides=fan?68:42;
             const int rings=30;
             for(int i=0;i<=rings;i++)
@@ -84,6 +111,7 @@ namespace Wildform
                     float recess=(fan?.048f:.088f)*Max(0,front)*(1-rim);
                     float back=fan?(.311f*u-.07f*v+.149f*u*u):.066f*u;
                     float depth=back+recess+fold-(fan?.091f:.144f)*front-.047f*rim;
+                    depth*=1-.259f*ape;
                     if(fan)depth+=.142f*(1-Ease(.118f,.683f,u));
                     // Leave room for the lateral eye row at the inner edge.
                     if(fan && u<0)depth+=.289f*u*u;
@@ -138,12 +166,15 @@ namespace Wildform
             }
         }
 
+        float PinnaWidth(float rank,bool tall) =>
+            width*(tall?.138f+.072f*rank:.188f+.134f*rank)*(1+.19f*L(Trait.Fur));
+
         void UprightEar(int s,Vector3 seat,int joint,float rank,Trait style,bool crown)
         {
             bool tall=style==Trait.LongEars;
             bool tuft=style==Trait.TuftEars;
             float h=height*(tall?.782f+1.017f*rank:.565f+.672f*rank)*(1-.18f*L(Trait.EquineHead));
-            float w=width*(tall?.138f+.072f*rank:.188f+.134f*rank)*(1+.19f*L(Trait.Fur));
+            float w=PinnaWidth(rank,tall);
             float sweep=tall?.164f:tuft?.786f:Has(Trait.EquineHead)?.276f:.352f;
             float spread=crown?.133f:.024f;
             Vector3 start=seat-new Vector3(.089f*s,.142f,-.036f);

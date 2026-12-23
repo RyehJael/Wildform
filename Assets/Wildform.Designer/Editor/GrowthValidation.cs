@@ -32,6 +32,7 @@ namespace Wildform.EditorTools
                 }
 
                 foreach(var form in Form.All) CheckRecipe(form,parent.transform,shader);
+                CheckStanceAndArms(parent.transform,shader,indices);
                 var tails=Catalogue.Groups[Catalogue.PageOf(Trait.Tail)];
                 foreach(var part in tails.Append(Trait.ArmCrown).Append(Trait.Shell).Append(Trait.Wings)
                     .Append(Trait.Quills).Append(Trait.VeilFins))
@@ -182,6 +183,7 @@ namespace Wildform.EditorTools
             foreach(var part in Catalogue.Groups.SelectMany(page=>page))
                 for(int r=1;r<=form.Genome.AspectRank(part);r++)
                     rebuilt=rebuilt.WithAspect(part,form.Genome.AspectOf(part),r);
+            foreach(Proportion p in Enum.GetValues(typeof(Proportion)))rebuilt=rebuilt.With(p,form.Genome[p]);
             if(rebuilt.Encode()!=form.Genome.Encode() || !Genome.TryDecode(rebuilt.Encode(),out var restored))
                 throw new InvalidOperationException(form.Name+" cannot be recreated from the catalogue.");
             using var a=new Creature(parent,form.Genome,shader);
@@ -239,9 +241,36 @@ namespace Wildform.EditorTools
                 if(bones[i].position.x<0) left++;
                 else right++;
             }
-            int pairs=eyes ? rank+1 : part==Trait.Filaments ? 1+rank/2 : rank;
+            int pairs=eyes ? rank+1 : part==Trait.Filaments ? 1+rank/2 :
+                part==Trait.Tentacles ? c.Genes.TentaclePairs : rank;
             if(left!=pairs || right!=pairs)
                 throw new InvalidOperationException($"{part} rank {rank} expected {pairs} pairs, found {left} left and {right} right.");
+        }
+
+        static void CheckStanceAndArms(Transform parent,Shader shader,List<int> indices)
+        {
+            var baseForm=new Genome().With(Trait.Upright,5).With(Trait.Haunches,5).With(Trait.HeavyNeck,3);
+            float Rise(int rank)
+            {
+                using var c=new Creature(parent,baseForm.With(Branch.TallStance,rank),shader);
+                var bones=c.Root.GetComponent<SkinnedMeshRenderer>().bones;
+                return bones.Single(b=>b.name=="Head").position.y-bones.Single(b=>b.name=="Pelvis").position.y;
+            }
+            if(Rise(5)<Rise(0)+.25f)
+                throw new InvalidOperationException("Tall stance failed to lift the head relative to the hips.");
+
+            var octopus=Form.All.Single(f=>f.Name=="Octopus").Genome;
+            if(octopus.TentaclePairs!=4 || octopus.With(Branch.WebbedArms,0).TentaclePairs!=5)
+                throw new InvalidOperationException("Removing the arm web must restore all five pairs.");
+            using var animal=new Creature(parent,octopus,shader);
+            CheckPairs(animal,Trait.Tentacles,octopus[Trait.Tentacles],indices);
+            var tips=animal.Root.GetComponent<SkinnedMeshRenderer>().bones
+                .Where(b=>b.name.StartsWith("Arm tip ",StringComparison.Ordinal) && b.childCount==0).ToArray();
+            animal.Animate(1/60f,MotionSpeed.Idle,null,1,1);
+            var start=tips.Select(t=>t.localRotation).ToArray();
+            for(int frame=0;frame<30;frame++)animal.Animate(1/60f,MotionSpeed.Slow,null,1,1);
+            if(tips.Length!=8 || tips.Where((t,i)=>Quaternion.Angle(t.localRotation,start[i])<.5f).Any())
+                throw new InvalidOperationException("The eight free ends should curl independently of their supporting arms.");
         }
 
         static void CheckSwap(Genome original,Slot slot,Trait current,Trait[] choices,Trait retained)

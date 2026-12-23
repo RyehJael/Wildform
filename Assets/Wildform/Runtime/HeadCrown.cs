@@ -6,7 +6,7 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        readonly int[] crownJoints=new int[2*Catalogue.MaxRank-1];
+        readonly int[] crownJoints=new int[2*Modifiers.MaxPairs+1];
 
         void Crown()
         {
@@ -63,23 +63,27 @@ namespace Wildform
             float h=height*(.485f+1.47f*strength);
             bool dorsal=genes.Equipped(Slot.Back).HasValue;
             int first=mesh.Count;
-            // Begin with one tall plume, then grow a symmetric pair per
-            // rank. The second row sits behind the gaps in the front fan.
-            int count=2*genes[Trait.PlumeCrest]-1;
+            // Keep a central plume and stagger the side pairs in rows behind
+            // its fan. New rows tuck into the gaps left by earlier feathers.
+            int count=1+2*genes[Modifier.CrestPairs];
             for(int j=0;j<count;j++)
             {
                 int plume=mesh.Count;
                 int pair=(j+1)/2;
                 bool second=pair>=3;
-                float d=(j%2==0?1:-1)*(second?.25f+.5f*(pair-3):.5f*pair);
+                int row=pair<3?0:pair<5?1:2+(pair-5)/3;
+                float lane=second?.25f+.5f*(pair-3):.5f*pair;
+                if(row>=2)lane=.14f+.448f*((pair-5)%3)+.19f*(row%2);
+                float d=(j%2==0?1:-1)*lane;
                 float f=Abs(d);
                 float length=h*(1-.324f*f)*(second?.881f:1)*(HasSlot(Slot.Ears)?.827f:1);
-                var seat=Surface(-(.486f-.124f*f-(second?.139f:0))*nose,PI*.5f-(HasSlot(Slot.Ears)?.194f:.36f)*d);
+                length*=1-.113f*Max(0,row-1);
+                var seat=Surface(-(.486f-.124f*f-.139f*row)*nose,PI*.5f-(HasSlot(Slot.Ears)?.194f:.36f)*d);
                 int joint=crownJoints[j]=Joint("Crest "+j,seat,head);
                 var start=seat-Vector3.up*.091f;
                 var bend=seat+new Vector3(d*.039f,length*.711f,second?-.049f:-.161f);
                 var curve=seat+new Vector3(d*.234f,length*1.034f,length*(second?.453f:.316f));
-                float trail=dorsal?.219f:Has(Trait.Upright)?.656f:.512f;
+                float trail=(dorsal?.219f:Has(Trait.Upright)?.656f:.512f)+.165f*Max(0,row-1);
                 var tip=seat+new Vector3(d*.462f,length*(1.21f-.218f*f),trail*length);
                 Vector3 Feather(float t) => Curve(start,bend,curve,tip,t);
                 float w=width*(.082f+.058f*strength)*(1-.28f*f)*(second?.699f:1)*(HasSlot(Slot.Ears)?.721f:1);

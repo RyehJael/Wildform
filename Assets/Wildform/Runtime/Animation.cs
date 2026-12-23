@@ -7,6 +7,7 @@ namespace Wildform
     public sealed partial class Creature
     {
         float age;
+        static readonly int SkinScaleId=Shader.PropertyToID("_SkinScale");
         static readonly int PulseId=Shader.PropertyToID("_Pulse");
         public float FloatHeight { get; private set; }
 
@@ -21,7 +22,7 @@ namespace Wildform
         // Use the same touchdown times here and in the foot solver.
         BodyPose GroundBody()
         {
-            float length=legLength;
+            float length=legLength/Sqrt(genes.Scale(Proportion.LegHeight));
             float phase=motion.ground;
             float stagger=Touchdown(0,0);
             float rear=Cos(2*Tau*(phase-.5f*Duty(true)));
@@ -54,7 +55,7 @@ namespace Wildform
                 p.neck=-.857f*fore;
                 p.nod=.497f*fore;
             }
-            else if(BirdStance)
+            else if(BirdStance || pairCount==1)
             {
                 // Avian hold-and-thrust. The head lags above the support foot,
                 // then reaches quickly forward as the opposite foot is placed.
@@ -181,14 +182,49 @@ namespace Wildform
             => Animate(dt,moving?MotionSpeed.Slow:MotionSpeed.Idle,cue,phase,growth);
 
         public void Animate(float dt,MotionSpeed speed,Trait? cue,float phase,float growth)
+            => Sample(dt,speed,cue,phase,growth,MotionStyle.Walk,null,default);
+
+        // displacement is the root's actual XZ travel since the last sample,
+        // in unscaled model coordinates (forward is -Z). Turn is the change
+        // in yaw around Midpoint. The host controls surface and dive depth.
+        public void Animate(float dt,MotionTrack motionTrack,MotionStyle style,Vector2 displacement,
+            Trait? cue,float phase,float growth,float turnDegrees=0,Vector3? instanceScale=null)
         {
+            if(motionTrack==null)throw new System.ArgumentNullException(nameof(motionTrack));
+            var speed=displacement.sqrMagnitude<1e-10f?MotionSpeed.Idle:
+                style==MotionStyle.Run?MotionSpeed.Fast:MotionSpeed.Slow;
+            counterTurn=Quaternion.Euler(0,-turnDegrees,0);
+            Sample(dt,speed,cue,phase,growth,style,motionTrack,displacement,instanceScale);
+        }
+
+        void Sample(float dt,MotionSpeed speed,Trait? cue,float phase,float growth,
+            MotionStyle style,MotionTrack motionTrack,Vector2 delta,Vector3? instanceScale=null)
+        {
+            // A pooled rig can drive several differently sized animals.
+            // Copy the displayed scale with the pose on both skin layers.
+            Vector3 scale=instanceScale ?? root.lossyScale;
+            material.SetVector(SkinScaleId,scale);
+            if(veil!=null)veil.SetVector(SkinScaleId,scale);
+            track=motionTrack;
+            displacement=delta;
+            if(track!=null)
+            {
+                age=track.age;
+                motion=track.state;
+                if(motion.level<=0)motion.level=altitude;
+            }
             age+=dt;
             if(morph)
             {
                 renderer.SetBlendShapeWeight(0,100*(1-Ease(0,.87f,growth)));
                 if(growth>=.87f)morph=false;
             }
-            AdvanceMotion(dt,speed);
+            AdvanceMotion(dt,speed,style);
+            if(track!=null)
+            {
+                track.age=age;
+                track.state=motion;
+            }
             float breath=Sin(age*(Has(Trait.Pillars)?1.61f:Has(Trait.Stilts)?2.84f:2.18f)+.156f*Sin(age*1.13f));
             float idle=(1-walk)*(1-flying);
             float watch=Pow(Clamp01(Cos(.836f*age-.738f)),6)-.72f*Pow(Clamp01(Cos(.836f*age-3.383f)),4);
@@ -199,6 +235,24 @@ namespace Wildform
             bool low=Axial;
             bool snake=Has(Trait.Sinuous) && !HasLegs;
             var ground=HasLegs?GroundBody():WaterAndBellyBody();
+            if(HasLegs && Has(Trait.Sinuous))
+            {
+                // A flexible trunk transfers weight locally. A full turn of
+                // the entire barrel would throw both ends across the stride.
+                float bend=L(Trait.Sinuous);
+                ground.yaw*=1-.84f*bend;
+                ground.hips*=1-.72f*bend;
+                ground.side*=1-.58f*bend;
+            }
+            if(HasLegs && motion.paddle>0)
+            {
+                float stroke=motion.fin*Tau;
+                float blend=motion.paddle;
+                ground.rise*=1-blend;
+                ground.pitch=Lerp(ground.pitch,1.7f*Sin(stroke),blend);
+                ground.roll=Lerp(ground.roll,2.9f*Cos(stroke),blend);
+                ground.yaw=Lerp(ground.yaw,2.6f*Sin(stroke-.6f),blend);
+            }
             var flight=AirBody();
 
             ActionType action=cue.HasValue?genes.Ability(cue.Value).Action:ActionType.Pulse;
@@ -210,13 +264,15 @@ namespace Wildform
             float strike=action==ActionType.Charge?hit:0;
             float bite=action==ActionType.Bite?hit:0;
             float sweep=action==ActionType.Lash?Sin(Tau*phase)*k:0;
+            float kick=cue==Trait.CrescentTail?flukeStroke*k:0;
+            if(cue==Trait.CrescentTail)sweep*=1-flukeStroke;
             float look=action==ActionType.Listen?k:0;
             float floatUp=action==ActionType.Glide?k:0;
             float shine=action==ActionType.Pulse?k:0;
 
             float wingHeave=Has(Trait.MothWings)?.052f:Has(Trait.BatWings)?.209f:.142f;
             if(Has(Branch.HoverWings))wingHeave=.037f-.029f*L(Branch.HoverWings);
-            FloatHeight=leap+.48f*floatUp+WaterHeight()+
+            FloatHeight=leap+.48f*floatUp+(track==null?WaterHeight():0)+
                 air*(motion.level-wingHeave*Cos(wingAngle-1.12f)*(1-.949f*soaring)-soaring*.133f);
             float press=.012f*breath-.119f*guard+walk*ground.pressure+air*flight.pressure;
             float grow=.036f*Sin(PI*growth);
@@ -234,19 +290,20 @@ namespace Wildform
                 yaw+=idle*1.157f*Sin(.984f*age);
             }
             float drive=walk*ground.drive+air*flight.drive;
+            roll*=spineRoll;
             var spine=bones[body];
             float stretch=walk*(ground.flex+ground.stretch)+air*flight.stretch;
             // The puffer takes in water instead of crouching during Inflate.
             float inflate=cue==Trait.PuffBody?guard*L(Trait.PuffBody):0;
             spine.localScale=new Vector3(1+press*(Has(Trait.Mantled)?.913f:-.354f)+.013f*breath+grow,
-                1+press+grow,1+strike*.098f+grow+stretch)+inflate*new Vector3(.152f,.295f,.052f);
+                1+press+grow,1+(strike*.098f+grow+stretch)*spineTurn)+inflate*new Vector3(.152f,.295f,.052f);
             spine.localPosition=pivots[body]+new Vector3(side,FloatHeight+rise,drive-strike*.316f-bite*.118f);
             float attackPitch=low?0:(Has(Trait.SilkenTail)?.72f:4)*strike-bite*3;
             bool prowling=Has(Branch.Sprawl);
             if(prowling)attackPitch=0;
-            spine.localRotation=Quaternion.Euler(pitch+attackPitch-1.34f*crouch,yaw+sweep*16,roll);
-            bones[hip].localRotation=Quaternion.Euler(walk*ground.back+air*flight.back,
-                (low?0:-1.39f*idle*weight)+walk*ground.hips+air*flight.hips,-.334f*roll);
+            spine.localRotation=Quaternion.Euler((pitch+attackPitch-1.34f*crouch)*spineTurn,(yaw+sweep*16)*spineTurn,roll);
+            bones[hip].localRotation=Quaternion.Euler((walk*ground.back+air*flight.back)*spineTurn,
+                ((low?0:-1.39f*idle*weight)+walk*ground.hips+air*flight.hips)*spineTurn,-.334f*roll);
             if(Has(Trait.Mantled) && !HasLegs)
             {
                 // Only the mantle is a pump. Keep the eyes and arm crown rigid.
@@ -274,6 +331,7 @@ namespace Wildform
             float gape=Has(Branch.SpearBeak)?-7.5f:Has(Trait.Coil)?-1.4f:Has(Branch.LongJaws)?-12.4f:prowling?-6:low?1.13f:10;
             bones[head].localRotation=Quaternion.Euler(nod-lunge*strike-gape*bite+7*look+6*shine,
                 gaze+13*sweep+look*19,rest*(1.39f*idle*weight+2.31f*alert)-.472f*roll+look*13);
+            AnimateNeck();
             bones[jaw].localRotation=Quaternion.Euler(-13*bite-1.27f*breath,0,0);
             AnimateExpression(breath,alert,stride,bite,look,guard);
             AnimateBotany(age,walk,shine);
@@ -282,9 +340,11 @@ namespace Wildform
             if(Has(Trait.Mane)) AnimateMane(age,walk,guard);
             if(Has(Trait.FlowMane)) AnimateLocks();
             if(Has(Trait.VeilFins)) DriftVeils(floatUp);
+            if(!HasLegs)SettleBelly();
+            Undulate(kick,phase);
             AnimateLimbs(dt,floatUp,strike,bite);
-            Undulate();
-            if(snake)ProjectBellyShadow();
+            if(hairSupports!=null)SettleHair();
+            if(snake || ContinuousShadow)ProjectBellyShadow();
             if(HasSlot(Slot.Tail))AnimateTail(age,walk,sweep,shine);
             if(Has(Trait.Trunk))AnimateTrunk(breath,sweep,alert);
             float pulse=.33f*shine+.09f*hit+.17f*Sin(PI*growth);

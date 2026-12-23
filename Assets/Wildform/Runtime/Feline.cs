@@ -104,14 +104,17 @@ namespace Wildform
             }
 
             // A dark inverted triangle with raised wings and two swept nostrils.
+            int padStart=mesh.Count;
             var basePoint=tip+new Vector3(0,-.09f,-.183f);
             mesh.Tube(t=>basePoint+new Vector3(0,.246f*t,.052f*t),
                 t=>new Vector2(noseSpan*(.293f+.822f*Ease(0,.751f,t)),.122f)*
                     Pow(Clamp01(Sin(PI*t)),.44f),
                 t=>Mix(dark,Hex(0x694036),.68f*Ease(.39f,.84f,t)),_=>head,
                 Finish.Velvet,26,34,Vector3.right);
+            ShapeNose(padStart,mesh.Count,basePoint);
             mesh.Stem(basePoint,tip+new Vector3(0,-.156f,-.171f),
                 tip+new Vector3(0,-.255f,-.181f),.023f,.012f,dark,lip,head,Finish.Velvet);
+            int rimStart=mesh.Count;
             for(int s=-1;s<=1;s+=2)
             {
                 var from=basePoint+new Vector3(s*.067f,.102f,-.083f);
@@ -122,6 +125,7 @@ namespace Wildform
             }
             if(genes.AspectRank(Trait.Snout)>0)
                 AspectNose(Trait.Snout,basePoint+new Vector3(0,.117f,-.077f),noseSpan);
+            ShapeNose(rimStart,mesh.Count,basePoint);
             Mount(first,tip,Quaternion.identity,new Vector3(width*skullWidth,height*skullHeight,skullDepth));
             Bud(Trait.Snout,first,tip);
         }

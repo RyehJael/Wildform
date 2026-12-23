@@ -58,11 +58,11 @@ namespace Wildform
             float k=Power(Trait.Shell);
             float open=Ease(.2f,1,k);
             float end=TailJoin();
-            float z=Lerp(.113f,end-.149f,.537f);
+            float z=Slide(Lerp(.113f,end-.149f,.537f),Modifier.BackPosition);
             var seat=Surface(z,PI*.5f);
             var anchor=Backbone(z);
             int parent=anchor.T<.5f?anchor.A:anchor.B;
-            flowerStem=Joint("Flower stem",seat,parent);
+            flowerStem=Joint("Flower stem",seat,parent,waveRoot:true);
             float scale=(.49f+.51f*rank)*(.875f+.144f*width)*(.58f+.54f*k);
             float span=HasSlot(Slot.Sides)?.62f:1;
             float depth=Min(1,Max(.308f,Min(z-.052f,end-z-.034f))/(.996f*scale));
@@ -85,7 +85,7 @@ namespace Wildform
                     scale*.206f,Root,Hex(0x12563e),LeafGreen,Hex(0xb9ec5f),Finish.Petal,depth,true);
             }
             DetailRange(baseLeaves,night?Detail.Pearl:Detail.Leaf);
-            Bud(Trait.Shell,first,seat);
+            RecordBud(Trait.Shell,first,seat);
             Color rootTint=night?Hex(0x32246d):Hex(0xffb054);
             Color tint=night?Hex(0x206cff):Hex(0xff90b3);
             Color rim=night?Hex(0x63fdff):Hex(0xe62e79);
@@ -134,10 +134,14 @@ namespace Wildform
                             green?Hex(0x91d652):rim,green?Finish.Petal:finish,depth,green);
                     }
                     DetailRange(first,night?Detail.Pearl:green?Detail.Leaf:Detail.Blossom);
-                    Bud(Trait.Shell,first,core);
+                    RecordBud(Trait.Shell,first,core);
                 }
             }
-            if(open==0)return;
+            if(open==0)
+            {
+                ShapeBack(Trait.Shell,baseLeaves,seat);
+                return;
+            }
             first=mesh.Count;
             float h=(.634f-.236f*open)*scale;
             var heart=core+Vector3.up*h;
@@ -155,7 +159,10 @@ namespace Wildform
                     night?Hex(0x82fff2):Hex(0xffde35),flowerStem,finish,default,10,7);
             }
             DetailRange(first,Detail.Inlay);
-            Bud(Trait.Shell,first,core);
+            RecordBud(Trait.Shell,first,core);
+            // Every petal shares the stem and several share a hinge. Apply
+            // the shape once after collecting their individual growth ranges.
+            ShapeBack(Trait.Shell,baseLeaves,seat);
         }
 
         void AnimateBotany(float time,float travel,float shine)

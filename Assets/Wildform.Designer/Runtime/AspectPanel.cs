@@ -22,7 +22,7 @@ namespace Wildform
             var a=g.AspectOf(part);
             var circle=Center(x,y,24,24);
             bool over=Target(Inset(circle,-3),Command.OpenAspects,(int)part,
-                a+"  ·  Rank "+g.AspectRank(part)+"  ·  Edit aspect");
+                a+"  ·  Stage "+g.AspectRank(part)+"  ·  Edit aspect");
             Frame(circle,Ink,over?Ivory:AspectColor(a),12,1.4f);
             AspectIcon(a,x,y,19);
         }
@@ -35,7 +35,7 @@ namespace Wildform
                 Centered(Center(cx,302,w,42),"One aspect per part",25,Ivory,true);
                 for(int i=0;i<Aspects.All.Length;i++)
                     AspectIcon(Aspects.All[i],cx+(i-2.5f)*58,391,49);
-                Centered(Center(cx,475,w-48,36),"Grow a body part to give it an aspect.",18,Pale);
+                Centered(Center(cx,475,w-48,36),"Fit a body part to give it an aspect.",18,Pale);
                 Centered(Center(cx,512,w-48,31),"Try fiery wings or a frosted tail.",16,Smoke);
                 Button(Center(cx,620,241,54),Command.EditPart,(game.Pad?"A    ":"")+"Browse parts",18,true);
                 return;
@@ -110,7 +110,6 @@ namespace Wildform
             Line(left,644,width,Hex(0x637456));
             Glyph(Mark.Diamond,cx,644,11,Gold);
             TextAt(Box(left,655,width,43),item.Skill,25,Ivory,TextAnchor.MiddleLeft,true);
-            TextAt(Box(left,655,width,43),"+"+item.Gain+" "+item.Attribute+" / rank",15,Mint,TextAnchor.MiddleRight);
             string design=(part,choice) switch {
                 (Trait.FanEars,Aspect.Bloom)=>"Unfurl two broad leaves with golden veins.",
                 (Trait.LongEars,Aspect.Bloom)=>"Bend tall grass blades in the breeze.",
@@ -125,7 +124,7 @@ namespace Wildform
                 _=>item.Description
             };
             TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale);
-            string note=applied ? "Rank "+g.AspectRank(part)+" of 5     ·     +"+(item.Gain*g.AspectRank(part))+" "+item.Attribute+" total" :
+            string note=applied ? "Stage "+g.AspectRank(part)+" of 5" :
                 swap ? "Replaces "+active+" on this part only." : "Applies to this part only.";
             if(game.RecipePart==part && game.Recipe.Genome.AspectRank(part)>0)
                 note=game.Recipe.Name+"   ·   "+(g.SameAspect(game.Recipe.Genome,part)?"Aspect matched":
@@ -137,8 +136,8 @@ namespace Wildform
             string action=applied?"Preview aspect":swap?"Switch to "+choice:"Apply "+choice;
             Button(Box(left+136,774,width-136,54),applied?Command.Preview:Command.Add,
                 (game.Pad?"A    ":"")+action,18,true,game.Row);
-            Centered(Center(cx,848,w-34,29),game.Pad?"Y   Choose part    ·    D-pad   Select / rank    ·    B   Back":
-                "V   Choose part    ·    W / S   Select    ·    A / D   Rank",14,Smoke);
+            Centered(Center(cx,848,w-34,29),game.Pad?"Y   Choose part    ·    D-pad   Select / stage    ·    B   Back":
+                "V   Choose part    ·    W / S   Select    ·    A / D   Stage",14,Smoke);
         }
 
         void TargetGrid(float x,float w)

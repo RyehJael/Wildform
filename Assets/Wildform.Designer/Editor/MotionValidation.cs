@@ -17,6 +17,118 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Check movement",true)]
         static bool Available()=>!EditorApplication.isPlayingOrWillChangePlaymode;
 
+        // BakeMesh stops before the body wave. Check the actual shader inputs
+        // so a tine sweeping back over the ribs still turns with the skull.
+        static void CheckMounts(Creature c,Transform[] bones,float station,string label)
+        {
+            var mounts=new List<Vector4>();
+            c.Model.GetUVs(2,mounts);
+            if(mounts.Count!=c.Model.vertexCount ||
+                mounts.Any(m=>!float.IsFinite(m.sqrMagnitude) || m.y<-.00001f || m.y>1.00001f ||
+                    m.w<-.00001f || m.w>1.00001f) ||
+                mounts.Any(m=>m.y>.98f)!=c.Genes.CanFly || (!c.Genes.CanFly && mounts.Any(m=>m.y!=0)))
+                throw new InvalidOperationException(label+" invalid anchors for body wave.");
+
+            bool Skull(Vector4 m)=>Abs(m.x-station)<.0001f && m.w>.9999f;
+            int spine=Array.FindIndex(bones,b=>b.name=="Spine");
+            int pelvis=Array.FindIndex(bones,b=>b.name=="Pelvis");
+            var weights=c.Model.boneWeights;
+            int trunk=Array.FindIndex(weights,w=>w.boneIndex0==spine &&
+                w.boneIndex1==pelvis && w.weight1>.1f);
+            if(!Skull(mounts[0]) || !mounts.Any(m=>Abs(m.x-station)<.0001f && m.w>.1f && m.w<.9f) ||
+                trunk<0 || mounts[trunk].w!=0)
+                throw new InvalidOperationException(label+" invalid head to torso blend.");
+
+            foreach(var (part,first,end) in c.AttachmentRanges())
+            {
+                if(Catalogue.Get(part).Slot is not (Slot.Crown or Slot.Ears or Slot.Eyes or Slot.Mouth))continue;
+                for(int j=first;j<end;j++)
+                    if(!Skull(mounts[j]))
+                        throw new InvalidOperationException($"{label}, {part} vertex {j} bends independently of the skull.");
+            }
+            // Only the jointed pectoral fins share the shoulder. Pelvic
+            // fins in the same attachment range must still ride the hips.
+            for(int i=0;i<bones.Length;i++)
+            {
+                var root=bones[i];
+                if(root.name!="Flower stem" && (c.Genes.CanFly || !root.name.StartsWith("Wing root ",StringComparison.Ordinal)))continue;
+                float socket=c.Model.bindposes[i].inverse.m23;
+                var carried=Array.ConvertAll(bones,b=>b.IsChildOf(root));
+                for(int j=0;j<weights.Length;j++)
+                {
+                    var w=weights[j];
+                    if(!carried[w.boneIndex0] || (w.weight1>0 && !carried[w.boneIndex1]))continue;
+                    if(mounts[j].w<.9999f || Abs(mounts[j].x-socket)>.0001f)
+                        throw new InvalidOperationException($"{label}, vertex {j} lost its anchor at {root.name}.");
+                }
+            }
+        }
+
+        static void CheckWalkingBend(Transform parent,Shader shader)
+        {
+            var snake=Form.All.Single(f=>f.Name=="Snake").Genome;
+            foreach(var leg in new[]{Trait.Haunches,Trait.Crawler,Trait.Striders})
+            {
+                var g=snake.With(leg,5);
+                if(leg==Trait.Haunches)g=g.With(Branch.Sprawl,5);
+                if(leg==Trait.Striders)g=g.With(Trait.Wings,3);
+                using var c=new Creature(parent,g,shader);
+                var renderer=c.Root.GetComponent<SkinnedMeshRenderer>();
+                var material=renderer.sharedMaterial;
+                int head=Array.FindIndex(renderer.bones,b=>b.name=="Head");
+                CheckMounts(c,renderer.bones,c.Model.bindposes[head].inverse.m23,"Walking snake / "+leg);
+                var soles=Array.ConvertAll(renderer.bones,b=>b.name.StartsWith("Sole ",StringComparison.Ordinal));
+                var mounts=new List<Vector4>();
+                c.Model.GetUVs(2,mounts);
+                var weights=c.Model.boneWeights;
+                int pinned=0;
+                for(int i=0;i<weights.Length;i++)
+                {
+                    var w=weights[i];
+                    if(!(w.weight0==1 && soles[w.boneIndex0] || w.weight1==1 && soles[w.boneIndex1]))continue;
+                    if(i>=mounts.Count || mounts[i].z!=-1 || mounts[i].y!=(g.CanFly?1:0))
+                        throw new InvalidOperationException($"Walking snake / {leg} has an unpinned sole at vertex {i}.");
+                    pinned++;
+                }
+                if(pinned==0)throw new InvalidOperationException($"Walking snake / {leg} has no sole samples.");
+
+                const float dt=1/30f;
+                float front=c.Midpoint-.34f,back=c.Midpoint+.34f;
+                Vector2 Centerline()=>new(c.UndulationX(front),c.UndulationX(back));
+                c.Animate(0,MotionSpeed.Idle,null,1,1);
+                var rest=Centerline();
+                Vector2 low=default,high=default,previous=default,first=default;
+                float area=0;
+                for(int i=-45;i<120;i++)
+                {
+                    c.Animate(dt,MotionSpeed.Slow,null,1,1);
+                    if(i<0)continue;
+                    var range=material.GetVector("_BendRange");
+                    if(range.z!=1 || !(range.y>0))
+                        throw new InvalidOperationException($"Walking snake / {leg} has no ground bend.");
+                    var data=material.GetVectorArray("_BendData");
+                    float X(float z)
+                    {
+                        var p=data[1+RoundToInt((z-range.x)*range.y)];
+                        return p.x+p.y;
+                    }
+                    var now=new Vector2(X(front),X(back));
+                    low=Vector2.Min(low,now);
+                    high=Vector2.Max(high,now);
+                    // The two probes trace a counterclockwise loop only when
+                    // the front leads the back. Rigid sway traces a line.
+                    if(i==0)first=now;
+                    area+=(previous.x-first.x)*(now.y-first.y)-(previous.y-first.y)*(now.x-first.x);
+                    previous=now;
+                }
+                if(!(Max(low.x,low.y)<-.01f && Min(high.x,high.y)>.01f && area>.1f*(high.x-low.x)*(high.y-low.y)))
+                    throw new InvalidOperationException($"Walking snake / {leg} lacks a reversing tailward wave ({low} to {high}, area {area:F4}).");
+                for(int i=0;i<60;i++)c.Animate(dt,MotionSpeed.Idle,null,1,1);
+                if(material.GetVector("_BendRange").z!=0 || (Centerline()-rest).sqrMagnitude>1e-8f)
+                    throw new InvalidOperationException($"Walking snake / {leg} retained a ground bend at rest.");
+            }
+        }
+
         [MenuItem("Wildform/Check movement")]
         public static void Run()
         {
@@ -64,16 +176,29 @@ namespace Wildform.EditorTools
                     float carriedSpan=0,flightSpan=0;
                     var pelvis=Array.Find(bones,b=>b.name=="Pelvis");
                     var spine=Array.Find(bones,b=>b.name=="Spine");
-                    bool water=g.Swims;
-                    if(!c.HasLegs && (g.Has(Trait.Sinuous) || water && !g.Has(Trait.Mantled)))
+                    int head=Array.FindIndex(bones,b=>b.name=="Head");
+                    var headBind=c.Model.bindposes[head];
+                    var rack=c.AttachmentRanges().Where(b=>b.part is Trait.Antlers or Trait.SweptHorns).ToArray();
+                    var original=rack.Length>0?c.Model.vertices:null;
+                    if(g.Has(Trait.Antlers) || g.Has(Trait.SweptHorns))
                     {
-                        var mounts=new List<Vector2>();
-                        c.Model.GetUVs(2,mounts);
-                        if(mounts.Count!=c.Model.vertexCount ||
-                            mounts.Any(m=>m.y<-.00001f || m.y>1.00001f || !float.IsFinite(m.x+m.y)) ||
-                            mounts.Any(m=>m.y>.98f)!=g.CanFly || (!g.CanFly && mounts.Any(m=>m.y!=0)))
-                            throw new InvalidOperationException(label+" invalid wing anchors for body wave.");
+                        // Fitting each tine to the resting S also pulls the
+                        // paired beams off center before animation starts.
+                        double offset=0;
+                        int count=0;
+                        foreach(var range in rack)
+                        for(int j=range.first;j<range.end;j++)
+                        {
+                            offset+=headBind.MultiplyPoint3x4(original[j]).x;
+                            count++;
+                        }
+                        if(rack.Length!=2 || count==0 || Math.Abs(offset/count)>.001)
+                            throw new InvalidOperationException(label+" missing or off-center crown.");
                     }
+                    bool water=g.Swims;
+                    bool flukes=water && g[Branch.FlukeTail]==Catalogue.MaxRank && !g.Has(Trait.Sinuous) && !g.Has(Trait.Mantled);
+                    if(g.Has(Trait.Sinuous) || (water && !g.Has(Trait.Mantled)))
+                        CheckMounts(c,bones,headBind.inverse.m23,label);
                     bool grounded=g[Branch.Sprawl]>0||g.Has(Trait.Pillars)||g.Has(Trait.Crawler)||g.Has(Trait.Filaments)||g.Has(Trait.Tentacles);
                     float walkingSpeed=0;
                     const float dt=1/60f;
@@ -97,7 +222,7 @@ namespace Wildform.EditorTools
 
                         // Include acceleration, launch, deceleration and landing.
                         const int settle=72;
-                        int count=idle?34:146;
+                        int count=idle?34:flukes?270:146;
                         for(int i=-settle;i<count;i++)
                         {
                             c.Animate(dt,speed,null,1,1);
@@ -126,6 +251,14 @@ namespace Wildform.EditorTools
                             {
                                 renderer.BakeMesh(baked);
                                 baked.GetVertices(points);
+                                if(rack.Length>0)
+                                {
+                                    var pose=c.Root.worldToLocalMatrix*bones[head].localToWorldMatrix*headBind;
+                                    foreach(var range in rack)
+                                    for(int j=range.first;j<range.end;j++)
+                                        if((pose.MultiplyPoint3x4(original[j])-points[j]).sqrMagnitude>.000004f)
+                                            throw new InvalidOperationException($"{label}, {speed}, frame {i}, crown vertex {j} moved relative to the skull.");
+                                }
                                 // Use the actual tips, including secondary feathers and
                                 // hindwings. A rotated shoulder alone need not close a wing.
                                 if(g.CanFly && i>=0)
@@ -179,7 +312,13 @@ namespace Wildform.EditorTools
                             }
                             if(!c.HasLegs)
                             {
-                                float wave=g.Has(Trait.Sinuous) || (water && !g.Has(Trait.Mantled))?
+                                if(flukes)
+                                {
+                                    Require(Abs(c.UndulationX(c.Bounds.max.z-.86f))<.09f,"flukes swept sideways");
+                                    Require(Abs(c.UndulationY(.2f))<.02f,"stroke shook the shoulders");
+                                }
+                                float wave=flukes?c.UndulationY(c.Bounds.max.z-.86f):
+                                    g.Has(Trait.Sinuous) || (water && !g.Has(Trait.Mantled))?
                                     c.UndulationX(c.Midpoint*2):g.Has(Trait.Mantled)?
                                     pelvis.localScale.x:spine.localScale.z;
                                 minWave=Min(minWave,wave);
@@ -240,6 +379,10 @@ namespace Wildform.EditorTools
                                 }
                             }
                         }
+                        else if(flukes)
+                        {
+                            Require(maxWave>.49f && minWave<-.49f,"flukes missed a half-stroke");
+                        }
                         else Require(maxWave-minWave>.022f,"missing propulsion");
                     }
                     float spanLimit=g.Has(Trait.Wings)?.4f:.9f;
@@ -269,6 +412,13 @@ namespace Wildform.EditorTools
                         Check(g.With(wings,3),leg+" / "+wings,false);
                 }
                 var lowBody=Form.All.First(f=>f.Genome.Has(Trait.Sinuous)).Genome;
+                Check(new Genome().With(Trait.Sinuous,5).With(Trait.Antlers,5),"Sinuous antlers",true);
+                Check(new Genome().With(Trait.Sinuous,5).With(Trait.Antlers,5).With(Branch.SpikedAntlers,5)
+                    .With(Trait.GillFrills,5).With(Trait.Shell,5).WithAspect(Trait.Shell,Aspect.Bloom,5),
+                    "Spiked antlers, frills and blossom",true);
+                Check(lowBody.With(Trait.Antlers,5).With(Branch.PalmateAntlers,5).With(Trait.LongEars,5)
+                    .With(Trait.Wings,5),"Flying snake with palmate antlers",true);
+                Check(new Genome().With(Trait.Streamlined,5).With(Trait.SweptHorns,5),"Swimming horns",true);
                 foreach(Trait wings in new[]{Trait.Wings,Trait.BatWings,Trait.MothWings})
                 {
                     // Measure the actual moving tips on the same torso. The
@@ -288,6 +438,7 @@ namespace Wildform.EditorTools
                     }
                     Check(lowBody.With(wings,5),"Low shoulders / "+wings,true);
                 }
+                CheckWalkingBend(parent.transform,shader);
                 Debug.Log($"Wildform motion checks passed. {designs} designs, {frames} animation frames and {meshes} mesh poses.");
             }
             finally

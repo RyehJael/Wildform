@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wildform · Creature Designer</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui,sans-serif; color: #fff3dd; background: #071918 }
+  * { box-sizing: border-box }
+  body { margin: 0; display: grid; min-height: 100vh; min-height: 100dvh; place-items: center }
+  main { width: min(100%, calc((100dvh - 54px) * 1.88)) }
+  section { position: relative }
+  canvas { display: block; width: 100%; height: min(calc(100dvh - 54px),75vw); background: #102d2a; outline: none }
+  canvas:fullscreen { height: 100%; width: 100% }
+  header, footer { display: flex; align-items: center; gap: 8px }
+  header { height: 54px; padding: 0 12px }
+  strong { color: #ffd585; letter-spacing: .13em; font-size: .95rem; margin-right: auto }
+  button, a { display: inline-block; text-decoration: none; border: 1px solid #537466; background: #15332f;
+    color: inherit; border-radius: 6px; padding: 7px 13px; font: 600 .88rem/1.35 system-ui,sans-serif; cursor: pointer }
+  button:enabled:hover, a:hover { background: #254a41 }
+  :focus-visible { outline: 2px solid #ffdb89; outline-offset: 2px }
+  button:disabled { opacity: .5; cursor: default }
+  .primary { background: #f7cd7d; border-color: #ebc279; color: #1d302b }
+  .primary:enabled:hover, a.primary:hover { background: #ffdd9c }
+  #loading { position: absolute; inset: 45% 0 auto; text-align: center; padding: 0 1rem }
+  dialog { width: min(92%,640px); padding: 20px; color: inherit; background: #102e2b;
+    border: 1px solid #a89964; border-radius: 12px }
+  dialog::backdrop { background: #00100fb8 }
+  h2 { margin: 0; font-size: 1.3rem }
+  p { margin: 8px 0 14px; color: #c6e2d6 }
+  textarea { display: block; width: 100%; resize: vertical; padding: 10px; border: 1px solid #608175;
+    border-radius: 6px; background: #081e1b; color: #ffefcc; font: .9rem/1.5 monospace; overflow-wrap: anywhere }
+  #notice { min-height: 1.5em; margin: 6px 0; color: #ffcc8d }
+  footer { flex-wrap: wrap; justify-content: flex-end }
+  #photo { width: 100%; display: block; border-radius: 6px; margin: 0 0 14px }
+  @media (max-width: 540px) {
+    header { gap: 5px; padding: 0 5px }
+    strong { font-size: .8rem; letter-spacing: .05em }
+    button, a { font-size: .79rem; padding: 7px 8px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <strong>WILDFORM</strong>
+    <button id="design" disabled>Design code</button>
+    <button id="portrait" disabled>Portrait</button>
+    <button id="fullscreen" disabled>Full screen</button>
+  </header>
+  <section>
+    <canvas id="unity-canvas" tabindex="0" width="1280" height="720" aria-label="Wildform creature designer"></canvas>
+    <div id="loading" role="status">Loading Wildform…</div>
+  </section>
+</main>
+<dialog id="transfer" aria-labelledby="codeTitle">
+  <h2 id="codeTitle">Design code</h2>
+  <p>Copy the selected code or save the current creature. To open a different design, paste its entire WF1 code or choose a file. You can undo an import with Z.</p>
+  <textarea id="code" aria-label="Wildform design code" rows="7" spellcheck="false" autocapitalize="off"></textarea>
+  <p role="status" id="notice"></p>
+  <footer>
+    <a id="save" download="Creature.wildform">Save current design</a>
+    <input type="file" id="file" accept=".wildform,.txt" hidden>
+    <button id="open">Choose file</button>
+    <button data-close>Cancel</button>
+    <button id="apply" class="primary">Import</button>
+  </footer>
+</dialog>
+<dialog id="picture" aria-label="Creature portrait">
+  <img id="photo" alt="Current Wildform creature">
+  <footer>
+    <button data-close>Close</button>
+    <a class="primary" id="jpeg" download="Portrait.jpg">Save portrait</a>
+  </footer>
+</dialog>
+<script>
+  'use strict';
+  const find = id => document.getElementById(id);
+  const canvas = find('unity-canvas'), transfer = find('transfer'), code = find('code');
+  const notice = find('notice'), loading = find('loading'), file = find('file');
+  let player, current = '';
+  window.wildformGenome = value => {
+    current = value;
+    find('design').disabled = !player || !value;
+  };
+  window.wildformImportResult = (ok, message) => {
+    if (ok) transfer.close();
+    else notice.textContent = message;
+  };
+  window.wildformPortrait = uri => {
+    find('portrait').disabled = false;
+    if (!uri.startsWith('data:image/jpeg;base64,')) {
+      loading.textContent = 'Could not capture a portrait. Try again.';
+      loading.hidden = false;
+      setTimeout(() => loading.hidden = true, 3000);
+      return;
+    }
+    find('photo').src = find('jpeg').href = uri;
+    find('picture').showModal();
+  };
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.onclick = () => button.closest('dialog').close();
+  });
+  document.querySelectorAll('dialog').forEach(dialog => dialog.onclose = () => canvas.focus());
+  find('design').onclick = () => {
+    notice.textContent = '';
+    code.value = current;
+    find('save').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(current);
+    transfer.showModal();
+    code.select();
+  };
+  find('open').onclick = () => file.click();
+  file.onchange = async () => {
+    const entry = file.files[0];
+    file.value = '';
+    if (!entry) return;
+    if (entry.size > 1024) {
+      notice.textContent = 'Choose a single .wildform design.';
+      return;
+    }
+    try {
+      code.value = await entry.text();
+      notice.textContent = 'Press Import to apply this design.';
+    } catch {
+      notice.textContent = 'Could not read this file.';
+    }
+  };
+  find('apply').onclick = () => {
+    if (code.value.length > 512 || !code.value.trim().startsWith('WF1:')) {
+      notice.textContent = 'Paste the complete code starting with WF1:';
+      return;
+    }
+    player.SendMessage('Wildform', 'ImportGenome', code.value);
+  };
+  find('portrait').onclick = () => {
+    find('portrait').disabled = true;
+    canvas.focus();
+    player.SendMessage('Wildform', 'CapturePortrait');
+  };
+  find('fullscreen').onclick = () => { canvas.focus(); player.SetFullscreen(1); };
+  const loader = document.createElement('script');
+  loader.src = 'Build/Web.loader.js';
+  loader.onerror = () => loading.textContent = 'Serve this page over HTTP beside the Wildform Web build.';
+  loader.onload = async () => {
+    try {
+      player = await createUnityInstance(canvas, {
+        dataUrl: 'Build/Web.data', frameworkUrl: 'Build/Web.framework.js', codeUrl: 'Build/Web.wasm',
+        streamingAssetsUrl: 'StreamingAssets', companyName: 'RyehJael', productName: 'Wildform', productVersion: '0.1.0'
+      }, value => loading.textContent = 'Loading Wildform · ' + Math.round(100 * value) + '%');
+      loading.hidden = true;
+      find('portrait').disabled = find('fullscreen').disabled = false;
+      find('design').disabled = !current;
+      canvas.focus();
+    } catch (error) {
+      loading.textContent = 'Could not start Wildform. ' + String(error);
+    }
+  };
+  document.head.appendChild(loader);
+</script>
+</body>
+</html>

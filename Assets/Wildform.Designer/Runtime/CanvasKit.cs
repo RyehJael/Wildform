@@ -13,7 +13,10 @@ namespace Wildform
         None, Start, Help, Exit, Back, Undo, Redo, Tab, Select, Add, Subtract,
         Reset, Random, Journal, Store, Load, Pose, Center, Hide, Preview, Confirm, Cancel,
         Menu, Previous, Next, Replay, Template, Recipe, BrowseRecipe, FindPart, Paths, ClosePaths, PickPath, StageUp, StageDown,
-        OpenAspects, AspectTargets, CycleTarget, FocusTarget, ClearAspect, EditPart, AutoRotate
+        OpenAspects, AspectTargets, CycleTarget, FocusTarget, ClearAspect, EditPart, AutoRotate,
+        ExportCode, ImportCode, SetProportion, Shrink, Extend, ResetProportion,
+        Fit, PickSetting, Increase, Decrease, DefaultSetting, More, ResetShape, Remove, ChooseStyle, MatchStep,
+        RecipeItem, RecipeSheet, RecipeStart
     }
 
     public readonly struct Hit
@@ -42,7 +45,7 @@ namespace Wildform
         int index, screenWidth, screenHeight;
         protected readonly Ornaments Pen = new();
         protected readonly Texture2D Logo;
-        protected readonly Texture2D Icons, Portraits, PathIcons;
+        protected readonly Texture2D Icons, Portraits, VariationPortraits, PathIcons;
         protected static readonly Color Ivory = Hex(0xfff4d6), Gold = Hex(0xffd680), Pale = Hex(0xd4e3ce),
             Mint = Hex(0x96edbb), Smoke = Hex(0x9ebcb3), Ink = Hex(0x092624), Edge = Hex(0x88774f);
         protected float W, H;
@@ -62,6 +65,7 @@ namespace Wildform
             Icons=Resources.Load<Texture2D>("Wildform/Parts");
             PathIcons=Resources.Load<Texture2D>("Wildform/Paths");
             Portraits=Resources.Load<Texture2D>("Wildform/Portraits");
+            VariationPortraits=Resources.Load<Texture2D>("Wildform/Variations");
             Logo = Resources.Load<Texture2D>("Wildform/Wildform");
             atlases = new Texture2D[]{null,
                 Resources.Load<Texture2D>("Wildform/Mantle"),Resources.Load<Texture2D>("Wildform/Adaptations")};
@@ -150,9 +154,9 @@ namespace Wildform
         protected static Rect Inset(Rect r,float amount) => new(r.x+amount,r.y+amount,r.width-2*amount,r.height-2*amount);
         protected static Color Alpha(Color c, float a) { c.a=a;return c; }
 
-        protected void TextAt(Rect r,string content,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool serif=false,bool shadow=false)
+        protected void TextAt(Rect r,string content,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool serif=false,bool shadow=false,bool fit=false)
         {
-            if (shadow) TextAt(new Rect(r.x+1,r.y+2,r.width,r.height),content,size,Alpha(Ink,.8f),align,serif);
+            if (shadow) TextAt(new Rect(r.x+1,r.y+2,r.width,r.height),content,size,Alpha(Ink,.8f),align,serif,fit:fit);
             var label = Draw<Text>(r,color);
             label.font = serif ? Pen.Serif : Pen.Body;
             label.fontSize=size;
@@ -161,6 +165,11 @@ namespace Wildform
             label.verticalOverflow=VerticalWrapMode.Overflow;
             label.supportRichText=false;
             label.text=content;
+            if(fit)
+            {
+                float width=label.preferredWidth;
+                if(width>r.width)label.fontSize=Max(10,FloorToInt(size*r.width/width));
+            }
         }
         protected void Centered(Rect r,string content,int size,Color color,bool serif=false,bool shadow=false)
             => TextAt(r,content,size,color,TextAnchor.MiddleCenter,serif,shadow);

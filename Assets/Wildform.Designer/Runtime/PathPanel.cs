@@ -15,7 +15,7 @@ namespace Wildform
             float cx=x+w*.5f, left=x+24;
             Tool(Center(x+46,242,40,40),Command.ClosePaths,Mark.Back,"Back to "+Catalogue.Pages[game.Page]);
             Centered(Center(cx,232,w-139,36),Catalogue.Get(parent).Name,24,Ivory,true);
-            Centered(Center(cx,263,w-52,27),group.Length==1?"Rank 5    ·    Specialization":"Rank 5    ·    Choose one path",15,Mint);
+            Centered(Center(cx,263,w-52,27),group.Length==1?"Optional style":"Choose a style",15,Mint);
             Line(x+44,283,w-88,Hex(0x416354));
             int count=group.Length;
             bool compact=count>3, solo=count==1;
@@ -59,7 +59,7 @@ namespace Wildform
                     Glyph(Mark.Diamond,at,y+9,13,stage>j?Gold:Hex(0x789585));
                     if(j>=stage)Glyph(Mark.Diamond,at,y+9,8,Ink);
                 }
-                string rank=stage==0?"Available":"Rank "+stage+" of 5";
+                string rank=stage==0?"Available":"Stage "+stage+" of 5";
                 if(goal)rank="Goal   "+game.Recipe.Genome[path.Id]+" / 5";
                 if(compact)rank=goal?"Goal "+game.Recipe.Genome[path.Id]:stage>0?stage+" / 5":"";
                 TextAt(compact?Box(text+102,y-3,82,24):Box(text,y+17,147,24),rank,14,goal || stage>0?Mint:Smoke);
@@ -79,15 +79,14 @@ namespace Wildform
             var item=focus.Upgrade;
             float width=w-56;
             TextAt(Box(left+4,655,width,43),item.Skill,24,Ivory,TextAnchor.MiddleLeft,true);
-            TextAt(Box(left+4,655,width,43),"+"+item.Gain+" "+item.Attribute+" / rank",15,Mint,TextAnchor.MiddleRight);
             TextAt(Box(left+4,698,width,31),item.Description,PanelWidth<=460?15:16,Pale);
-            string detail=active==focus?"Rank "+g[focus.Id]+" of 5    ·    +"+(item.Gain*g[focus.Id])+" "+item.Attribute+" total":
-                active==null?"Choose a path to gain its ability.":"Replaces "+active.Upgrade.Name+"  ·  Rank "+g[active.Id];
+            string detail=active==focus?"Stage "+g[focus.Id]+" of 5":
+                active==null?"Apply a style to this part.":"Replaces "+active.Upgrade.Name+"  ·  Stage "+g[active.Id];
             TextAt(Box(left+4,730,width,32),detail,15,active==focus?Mint:Smoke);
             Button(Box(left,774,126,54),Command.ClosePaths,game.Pad?"B    Back":"Back",17);
-            Button(Box(left+136,774,w-184,54),active==focus?Command.Preview:Command.StageUp,
-                (game.Pad?"A    ":"")+(active==focus?"Preview ability":active==null?"Grow path":"Switch path"),18,true,game.PathRow);
-            Centered(Center(cx,847,w-40,30),game.Pad?"D-pad    Select / change rank":"W / S    Select      ·      A / D    Change rank",14,Smoke);
+            Button(Box(left+136,774,w-184,54),active==focus?Command.Preview:Command.ChooseStyle,
+                (game.Pad?"A    ":"")+(active==focus?"Preview motion":active==null?"Apply style":"Switch style"),18,true,game.PathRow);
+            Centered(Center(cx,847,w-40,30),game.Pad?"D-pad    Select / change stage":"W / S    Select      ·      A / D    Change stage",14,Smoke);
         }
     }
 }
