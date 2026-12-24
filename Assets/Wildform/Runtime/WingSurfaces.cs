@@ -116,7 +116,7 @@ namespace Wildform
                 }
                 if(genes.AspectRank(Trait.MothWings)>0)
                 {
-                    AspectSail(Trait.MothWings,Wing,(u,t)=>Bind(t),cells,scale,rear);
+                    AspectLobe(Wing,Pigment,Bind,cells,scale,rear,true,side);
                     continue;
                 }
                 Sheet(Wing,Pigment,(u,t)=>Bind(t),cells*8,54,frost?Finish.Petal:Finish.Membrane);
@@ -193,22 +193,29 @@ namespace Wildform
         {
             float rank=L(Branch.SailWings);
             float display=wingDisplay;
+            var art=new WingArt(genes,Trait.BatWings);
+            float aspect=Power(Trait.BatWings);
             float reach=4.403f+1.632f*rank;
             float wrist=2.586f/reach;
             // Span and camber are measured in the rig's bind frame.
             Vector3 At(float x,float y,float depth)=>seat+new Vector3(
                 side*(.743f*x-.669f*y),.669f*x+.743f*y,depth)*scale;
             var bone=Mix(Hex(0x532528),Colors.Ink,.263f+.199f*Colors.Intensity);
+            bone=Mix(bone,art.Ink,aspect);
             var web=Mix(Hex(0x973722),Colors.Accent,.116f+.271f*Colors.Intensity);
             var light=Mix(Hex(0xd56a42),Colors.Glow,.283f*Colors.Intensity);
             var sand=Mix(Gold,Bone,.46f);
+            sand=Mix(sand,art.Light,aspect);
             var hand=arm(1);
             // The fourth digit arches away from the wrist and sweeps
             // back into a narrow point, with the sail following its arc.
             var end=At(reach+.296f*display,.077f+.279f*display,.722f+.055f*display);
-            Vector3 Finger(float u)=>Curve(hand,At(3.539f,.034f,-.348f-.231f*display),
-                At(reach-.649f+.494f*display,.198f+.354f*display,.124f-.622f*display),end,u);
-            mesh.Tube(Finger,t=>Vector2.one*scale*(.073f-.066f*t)*(1+.172f*display),
+            Vector3 Finger(float u)=>WebFinger(Curve(hand,At(3.539f,.034f,-.348f-.231f*display),
+                At(reach-.649f+.494f*display,.198f+.354f*display,.124f-.622f*display),end,u),
+                art,side,u,1,scale,true);
+            var point=Finger(1);
+            int digit=mesh.Count;
+            mesh.Tube(Finger,t=>Vector2.one*scale*(.073f-.066f*t)*(1+.172f*display)*WebBoneWidth(art,t),
                 t=>Mix(Mix(bone,Colors.Ink,t*.571f),sand,display*Ease(.68f,.97f,t)),
                 _=>wingTips[i],Finish.Enamel,37,14,Vector3.forward);
             mesh.Oval(hand,Vector3.one*(.114f*scale),bone,wingTips[i],Finish.Satin);
@@ -223,8 +230,9 @@ namespace Wildform
                     (.069f-.032f*t+.012f*Sin(3*PI*t)),t=>Mix(bone,Colors.Base,t*.524f),
                     _=>wingTips[i],Finish.Satin,13,9,Vector3.up);
                 mesh.Stem(nail,nail+scale*new Vector3(.022f*side,.048f,-.133f),claw,
-                    .049f*scale,0,Mix(Bone,bone,.389f),Bone,wingTips[i],Finish.Enamel,11,9);
+                    .049f*scale,0,Mix(Bone,bone,.389f),Mix(Bone,art.Light,aspect),wingTips[i],Finish.Enamel,11,9);
             }
+            if(art.Step>0)DetailRange(digit,Detail.FlightLine,wrist);
 
             float back=Min(z+scale*1.898f,Max(z+.238f,rump+(HasLegs?-.201f:.139f)));
             float aftAngle=Min(angle,HasLegs?.778f:.584f);
@@ -236,7 +244,7 @@ namespace Wildform
             }
             Vector3 Leading(float u)=>u<wrist?arm(u/wrist):Finger((u-wrist)/(1-wrist));
             Vector3 Trailing(float u)=>Curve(Rib(1),At(1.821f,-.339f,1.313f),
-                At(reach-1.614f,-.211f+.262f*display,1.458f-.315f*display),end,u);
+                At(reach-1.614f,-.211f+.262f*display,1.458f-.315f*display),point,u);
             Vector3 Panel(float u,float t)
             {
                 var from=Leading(u);
@@ -272,9 +280,9 @@ namespace Wildform
                 sheet=Mix(sheet,sand,display*bands*(.628f+.268f*rays));
                 return Mix(bone,sheet,Ease(.011f,.152f,t)*(1-.736f*Ease(.872f,1,t)));
             }
-            if(genes.AspectRank(Trait.BatWings)>0)
+            if(art.Step>0)
             {
-                AspectSail(Trait.BatWings,Panel,Weight,9,scale);
+                Patagium(art,Panel,Weight,Tint,0,side,scale);
                 return;
             }
             Sheet(Panel,Tint,Weight,102,27,Finish.Membrane);

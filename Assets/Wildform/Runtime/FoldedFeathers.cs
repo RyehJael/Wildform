@@ -20,6 +20,7 @@ namespace Wildform
             readonly Vector3[,] flank=new Vector3[Along+1,Around+1];
             readonly Creature owner;
             readonly int side;
+            public int Side=>side;
             readonly float hover, loft;
             int Next=>owner.featherStart+owner.foldedPoints.Count;
 
@@ -144,19 +145,21 @@ namespace Wildform
 
             // Stack the vanes from the back down towards the belly. Short
             // shoulder feathers cover the roots of the next row like tiles.
-            void Vane(float from,float to,float upper,float lower,float width,float depth,float bow,
-                Func<float,Vector3> shaft=null,Vector3 across=default,float size=0)
+            // Reuse one small scratch profile per wing. Spines, splits and
+            // translucent barbs share the parent's fold coordinates. Projecting
+            // them onto a straight shaft would flatten all long or curled ends.
+            readonly List<Vector3> relief=new();
+            public void Record(float x,float y,float t)=>relief.Add(new Vector3(x,y,t));
+
+            void Vane(float from,float to,float upper,float lower,float width,float depth,float bow)
             {
                 var mesh=owner.mesh;
-                var origin=shaft==null?default:shaft(0);
-                var axis=shaft==null?default:shaft(1)-origin;
-                var wide=Vector3.ProjectOnPlane(across,axis).normalized;
-                var normal=Vector3.Cross(axis,wide).normalized;
-                for(int i=Next;i<mesh.Count;i++)
+                int first=Next;
+                for(int i=first;i<mesh.Count;i++)
                 {
                     var uv=mesh.Parameters(i);
                     float t=uv.w,x=uv.x,y=uv.y;
-                    if(shaft==null)
+                    if(relief.Count==0)
                     {
                         float taper=Pow(Clamp01(Sin(PI*t)),.38f);
                         x*=taper;
@@ -164,19 +167,17 @@ namespace Wildform
                     }
                     else
                     {
-                        // A magical vane can include a flame, a vein or a
-                        // filament. Carry the entire relief with its shaft.
-                        var p=mesh.Position(i)-origin;
-                        t=Vector3.Dot(p,axis)/Max(.001f,axis.sqrMagnitude);
-                        x=Vector3.Dot(p,wide)/size;
-                        y=Vector3.Dot(p,normal)*5/size;
-                        if(t>.78f)t=.78f+.31f*(1-Exp(-3.23f*(t-.78f)));
+                        var p=relief[i-first];
+                        t=p.z;
+                        x=p.x;
+                        y=p.y;
                     }
                     float u=Lerp(from,to,t);
                     float v=Lerp(upper,lower,t)+bow*Sin(PI*t)+x*width;
                     float h=depth*(.44f+.56f*Sin(2.36f*t))-.015f*upper+.032f*side*y+.021f*x;
                     owner.foldedPoints.Add(Point(u,v,h));
                 }
+                relief.Clear();
             }
 
             public void Coverts(int row,float u,int face)
@@ -195,7 +196,7 @@ namespace Wildform
                     .175f-.014f*row,-.018f);
             }
 
-            public void Flight(int row,float u,Func<float,Vector3> shaft=null,Vector3 across=default,float size=0)
+            public void Flight(int row,float u)
             {
                 float hand=Clamp01((u-.42f)/.58f);
                 float start=.041f+.088f*Pow(2*u-1,2);
@@ -218,7 +219,7 @@ namespace Wildform
                 lower+=(.145f+.05f*hover)*tuck;
                 end-=(.036f+.054f*hover)*tuck;
                 float width=row==0?.077f:.102f;
-                Vane(start,end,.098f+.796f*u,lower,width,.077f+.025f*row,.048f,shaft,across,size);
+                Vane(start,end,.098f+.796f*u,lower,width,.077f+.025f*row,.048f);
             }
         }
 
@@ -234,6 +235,8 @@ namespace Wildform
                 featherDelta[i]=foldedPoints[j]-points[i];
                 points[i]=foldedPoints[j];
             }
+            foreach(var mount in effectRanges)
+                for(int i=mount.first;i<mount.end;i++)featherDelta[i]=featherDelta[mount.source];
             model.vertices=points;
             model.RecalculateNormals();
             featherNormals=model.normals;

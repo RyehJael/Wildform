@@ -217,12 +217,18 @@ namespace Wildform
         readonly List<Transform> bones = new();
         readonly List<Vector3> pivots = new();
         List<int> waveRoots = new();
-        readonly Transform root;
-        readonly Material material;
-        readonly Mesh model;
-        readonly SkinnedMeshRenderer renderer;
+        Transform root;
+        Material material;
+        Mesh model;
+        SkinnedMeshRenderer renderer;
+        List<(string name,int parent)> skeleton=new();
         public readonly Bounds Bounds;
         readonly Vector3[] silhouette;
+        readonly int faceSample,faceSampleEnd;
+        // Ground movement fades before full flight. Keep the resting
+        // pose off throughout that handover, including water strokes.
+        float AtRest=>(1-Ease(0,1,motion.travel))*(1-flying)*(1-motion.paddle);
+        float RestingTurn=>-5*genes[Modifier.HeadTurn]*AtRest;
 
         // A sparse set of points across every loft is sufficient for framing.
         // Testing the projected silhouette avoids empty space between wing tips
@@ -231,8 +237,17 @@ namespace Wildform
         {
             var basis=Quaternion.Inverse(look);
             Vector3 min=Vector3.positiveInfinity,max=Vector3.negativeInfinity;
-            foreach(var point in silhouette)
+            // A sideways glance can put a broad rack well outside its
+            // straight-ahead outline. Frame the intended pose, leaving the
+            // small animated nods and blinks free to move within that frame.
+            float turn=RestingTurn;
+            var pivot=pivots[head];
+            var glance=Quaternion.AngleAxis(turn,Vector3.up);
+            for(int i=0;i<silhouette.Length;i++)
             {
+                var point=silhouette[i];
+                if(turn!=0 && i>=faceSample && i<faceSampleEnd)
+                    point=pivot+glance*(point-pivot);
                 var p=basis*(point-Bounds.center);
                 min=Vector3.Min(min,p);
                 max=Vector3.Max(max,p);
@@ -256,7 +271,42 @@ namespace Wildform
         public Mesh Model => model;
         public Genome Genes => genes;
 
+        // The fitting pass only needs coordinates in bind space. Defer Unity
+        // objects and the final local offsets until every pivot is fitted.
+        public sealed class Prepared : IDisposable
+        {
+            Creature fitted;
+
+            /// <summary>Fit a new body. May run on a worker with an immutable genome.</summary>
+            public Prepared(Genome genome)
+            {
+                fitted=new Creature(genome);
+                fitted.mesh.Pack();
+            }
+
+            /// <summary>Consume the fit once, on Unity's main thread.</summary>
+            public Creature Create(Transform parent,Shader shader,Creature previous=null)
+            {
+                var rig=fitted ?? throw new ObjectDisposedException(nameof(Prepared));
+                fitted=null;
+                rig.Bind(parent,shader,previous,previous!=null);
+                return rig;
+            }
+
+            public void Dispose()
+            {
+                fitted?.mesh.EndCreature();
+                fitted=null;
+            }
+        }
+
         public Creature(Transform parent, Genome genome, Shader shader, Creature previous = null, bool morphFromPrevious = true)
+            : this(genome)
+        {
+            Bind(parent,shader,previous,morphFromPrevious);
+        }
+
+        Creature(Genome genome)
         {
             genes = genome;
             if(genes.CanFly && genes.Equipped(Slot.Sides) is Trait wing)
@@ -265,11 +315,8 @@ namespace Wildform
                 // The last two ranks enlarge and ornament the open fan.
                 wingMaturity=Clamp01(.4f*genes[wing]-.2f);
                 wingDisplay=Clamp01(.5f*(genes[wing]-3));
-                previousDisplay=previous!=null && previous.Has(wing)?previous.wingDisplay:wingDisplay;
             }
             Colors = new Palette(genes);
-            root = new GameObject("Living form").transform;
-            root.SetParent(parent,false);
             float mass = LateGrowth(L(Trait.Bulk));
             LegRank=SlotRank(Slot.Legs);
             FootRank=SlotRank(Slot.Feet);
@@ -339,21 +386,54 @@ namespace Wildform
             int coatEnd=mesh.Count;
             if (HasLegs) LimbPairs();
             else MeasureBelly();
-            int flowStart=mesh.Count;
             if(Has(Trait.FlowMane)) FlowingMane();
-            if(genes.AspectCount>0)
+            if(Has(Trait.Mane) || Has(Trait.FlowMane))ManeTrail();
+            if(genes.AspectCount>0 || details.Count>0)
             {
                 MapAspects(fittedCount,coatStart,coatEnd);
             }
-            var bind = new Matrix4x4[bones.Count];
-            for (int i = 0; i < bones.Count; i++) bind[i] = Matrix4x4.Translate(-pivots[i]);
-            model = mesh.MakeMesh("Wildform • skinned anatomy",bind,reshape ? WarpSkin : null,
-                fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile);
-            if(maneJoints!=null || maneLocks.Count>0)MeasureHair(flowStart);
+            Bounds=mesh.Fit(reshape ? WarpSkin : null,
+                fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile,Nap);
+            if(genes.AspectCount>0)
+            {
+                GrowAspects();
+                Bounds=mesh.IncludeEffects(Bounds,effectRanges);
+            }
+            int interval=Max(1,mesh.Count/2317);
+            faceSample=(faceFirst+interval-1)/interval;
+            faceSampleEnd=(faceEnd+interval-1)/interval;
+            silhouette=new Vector3[(mesh.Count-1)/interval+1];
+            for(int i=0;i<silhouette.Length;i++)silhouette[i]=mesh.Position(i*interval);
+            sections=null;
+            if(!Has(Trait.Wings) && (Has(Trait.Sinuous) || (!HasLegs && genes.Swims && !Has(Trait.Mantled))))
+                FitWaveAnchors();
+        }
+
+        void Bind(Transform parent,Shader shader,Creature previous,bool morphFromPrevious)
+        {
+            if(genes.CanFly && genes.Equipped(Slot.Sides) is Trait wing)
+                previousDisplay=previous!=null && previous.Has(wing)?previous.wingDisplay:wingDisplay;
+            root=new GameObject("Living form").transform;
+            root.SetParent(parent,false);
+            var bind=new Matrix4x4[pivots.Count];
+            bones.Capacity=pivots.Count;
+            for(int i=0;i<pivots.Count;i++)
+            {
+                var (name,link)=skeleton[i];
+                var node=new GameObject(name).transform;
+                node.SetParent(link<0?root:bones[link],false);
+                node.localPosition=pivots[i]-(link<0?Vector3.zero:pivots[link]);
+                bones.Add(node);
+                bind[i]=Matrix4x4.Translate(-pivots[i]);
+            }
+            skeleton=null;
+            model=mesh.Upload("Wildform • skinned anatomy",bind);
+            model.bounds=Bounds;
+            if(maneJoints!=null || maneLocks.Count>0)MeasureHair();
             // The reticulated pigment needs physical distances along the raised
             // neck and legs. Store its rest position independently of skinning.
             if(Has(Branch.Patchwork))model.SetUVs(3,model.vertices);
-            if(genes.AspectCount>0)
+            if(aspectOwners!=null)
             {
                 BindAspects(previous);
                 BindAspectDetails();
@@ -370,11 +450,6 @@ namespace Wildform
                 model.AddBlendShapeFrame("Folded feathers",100,featherDelta,featherNormals,null);
                 featherNormals=null;
             }
-            int interval=Max(1,mesh.Count/2317);
-            silhouette=new Vector3[(mesh.Count-1)/interval+1];
-            for(int i=0;i<silhouette.Length;i++)silhouette[i]=mesh.Position(i*interval);
-            sections=null;
-            Bounds = model.bounds;
             renderer = root.gameObject.AddComponent<SkinnedMeshRenderer>();
             renderer.sharedMesh = model;
             renderer.bones = bones.ToArray();
@@ -405,6 +480,7 @@ namespace Wildform
             material.SetVector("_Evolution",new Vector4(L(Branch.PlateScales),L(Branch.MirrorScales),L(Branch.Magma),L(Branch.Embers)));
             material.SetVector("_Climates",new Vector4(L(Branch.Aurora),L(Branch.Rime),L(Branch.WarningRings),L(Branch.ToxicStripes)));
             material.SetVector("_Enchantment",new Vector4(L(Trait.Runic),L(Trait.CrystalSkin),L(Trait.Dusting),0));
+            material.SetVector("_Pigments",new Vector4(L(Trait.Verdant),L(Trait.Melanism),L(Trait.Amber),0));
             material.SetVector("_Wild",new Vector4(L(Branch.Patchwork),L(Branch.JewelPlumes),L(Branch.BluntMuzzle),L(Branch.RidgeArmor)));
             material.SetVector("_Dusk",new Vector4(L(Branch.StarField),L(Branch.LuminousLines),0,0));
             material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));
@@ -412,9 +488,11 @@ namespace Wildform
             material.SetVector("_Whale",new Vector4(rorqual,baleen,0,0));
             // Mesh streams that do not exist are undefined on some graphics
             // backends. Only read channels supplied by this particular mesh.
-            if(genes.AspectCount>0)
+            if(aspectOwners!=null)
             {
-                aspectChannels=model.HasVertexAttribute(VertexAttribute.TexCoord5)?2:1;
+                aspectChannels=model.HasVertexAttribute(VertexAttribute.TexCoord7)?4:
+                    model.HasVertexAttribute(VertexAttribute.TexCoord6)?3:
+                    model.HasVertexAttribute(VertexAttribute.TexCoord5)?2:1;
                 material.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
                 // Match the painted vertex owner, including on hybrid builds.
                 // The three regions meet on one continuous skin.
@@ -430,6 +508,9 @@ namespace Wildform
             if(model.subMeshCount>1)
             {
                 veil=new Material(material){name="Luminous film",renderQueue=(int)RenderQueue.Transparent};
+                // Shader-only uniforms are not serialized material properties.
+                // Initialize the film even for previews which never tick.
+                veil.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
                 veil.SetFloat("_WriteDepth",0);
                 // Premultiplied glass and additive flame light share the
                 // transparent pass without dimming the scene behind a flame.
@@ -439,7 +520,7 @@ namespace Wildform
                 renderer.sharedMaterials=new[]{material,veil};
             }
             else renderer.sharedMaterial = material;
-            FitMotion(interval);
+            FitMotion(Max(1,mesh.Count/2317));
             featherDelta=null;
             waveRoots=null;
             mesh.EndCreature();
@@ -459,6 +540,9 @@ namespace Wildform
             target.SetVector("_RippleEdit",Motif(Modifier.RippleScale,Modifier.RippleShift,Modifier.RippleHue));
             target.SetVector("_TintEdit",new Vector4(genes[Modifier.CoatHue],genes[Modifier.IrisHue],
                 genes[Modifier.PatternHue],0)*(5*Deg2Rad));
+            target.SetFloat("_Silver",genes[Modifier.HairSilver]/20f);
+            target.SetVector("_Trim",new Vector4(genes[Modifier.MarkBorder]/20f,genes[Modifier.IrisGlow]/20f,
+                genes[Modifier.FurLength]/20f,BrushCoverage));
             target.SetVector("_PatternEdit",new Vector4(1/genes.Scale(Modifier.PatternScale),
                 genes[Modifier.PatternShift]*.047f,genes.Scale(Modifier.PatternContrast),0));
             target.SetVector("_SurfaceEdit",new Vector4(1/genes.Scale(Modifier.CoatScale),
@@ -474,6 +558,12 @@ namespace Wildform
             SetSurface(material);
             if(veil!=null)SetSurface(veil);
             return true;
+        }
+
+        /// <summary>Play the fitted growth transition again after a preview.</summary>
+        public void RestartGrowth()
+        {
+            morph=model.blendShapeCount>0 && model.GetBlendShapeName(0)=="Growth";
         }
 
         public void Dispose()
@@ -498,11 +588,8 @@ namespace Wildform
 
         int Joint(string name, Vector3 position, int parent = -1, bool waveRoot = false)
         {
-            int index = bones.Count;
-            var node = new GameObject(name).transform;
-            node.SetParent(parent < 0 ? root : bones[parent],false);
-            node.localPosition = position - (parent < 0 ? Vector3.zero : pivots[parent]);
-            bones.Add(node);
+            int index = pivots.Count;
+            skeleton.Add((name,parent));
             pivots.Add(position);
             // Descendants retain their local animation inside the same moving frame.
             waveRoots.Add(waveRoot ? index : parent < 0 ? -1 : waveRoots[parent]);
@@ -543,6 +630,7 @@ namespace Wildform
                 surfaceY=RadY(z);
                 surfaceAxis=AxisY(z);
                 surfaceRadius=CrossSection(z);
+                BodyContours(z);
             }
             float y = Sin(angle);
             float h = surfaceY;
@@ -559,7 +647,12 @@ namespace Wildform
                 float round=Max(L(Trait.DiscBody),L(Trait.PuffBody));
                 vertical=Lerp(vertical,surfaceAxis+h*y,round);
             }
-            float x=surfaceX*Cos(angle)*widen;
+            // Round the ribs at mid-height, flatten the shoulder on a
+            // heavy build, and let the belly tuck up behind the ribcage.
+            float sideCurve=(1-y*y)*Abs(y);
+            float x=surfaceX*Cos(angle)*widen*(1+shoulderVolume+flankRoll*sideCurve);
+            float contour=backLine*Max(0,y)*y+bellyTuck*Max(0,-y)*Ease(floor,floor+.34f,vertical);
+            vertical+=surfaceY*contour;
             if(HasLegs && (Has(Trait.Striders) || Has(Trait.Haunches) || Has(Trait.Pillars)))
             {
                 // The upper edge of each limb disappears under a sheet of

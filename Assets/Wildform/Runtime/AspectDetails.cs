@@ -11,12 +11,18 @@ namespace Wildform
         // A design is fitted in its parent's coordinate system. These marks
         // describe material and movement along its actual stem, ray or vane.
         // Values are shared with AspectSurface.hlsl.
-        enum Detail { Natural, Ember, Ice, Leaf, Nimbus, Pearl, Gilt, Bolt, Blossom, Veil, Halo, Cinder, Inlay, Mist }
-        readonly List<(int start,int end,Detail type,float phase,float sway)> details=new();
+        enum Detail { Natural, Ember, Ice, Leaf, Nimbus, Pearl, Gilt, Bolt, Blossom, Veil, Halo, Cinder, Inlay, Mist, Antler, Dew, Aurora, Glint, Breeze,
+            Coal, Magma, Plume, Prism, Snow, Petal, Sap, Gale, Arc, Umbra, Corona,
+            Spark, Orbit, Rain, Drift, Flame, AuroraEdge, Solar, Night, Scatter, Discharge,
+            Mane, ManeVeil, ManeLight, Vine, Glacier, Rime, Shadow,
+            Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk }
+        readonly List<(int start,int end,Detail type,float phase,float sway,float from,float to)> details=new();
         Material veil;
         float Power(Trait part)=>genes.AspectRank(part)/(float)Catalogue.MaxRank;
-        void DetailRange(int start,Detail type,float phase=0,float sway=0)
-            => details.Add((start,mesh.Count,type,phase,sway));
+        // Shorter strands inherit the motion of the section they grow on.
+        // The unscaled parameter remains in UV0.w for their own shading.
+        void DetailRange(int start,Detail type,float phase=0,float sway=0,float from=0,float to=1)
+            => details.Add((start,mesh.Count,type,phase,sway,from,to));
 
         static Color Deep(Aspect a) => Hex(a switch {
             Aspect.Fire=>0x72152d, Aspect.Frost=>0x214394, Aspect.Bloom=>0x105847,
@@ -36,16 +42,22 @@ namespace Wildform
             Aspect.Fire=>Detail.Gilt, Aspect.Storm=>Detail.Blossom, _=>(Detail)a
         };
 
+        static bool Translucent(Detail type)=>type is
+            Detail.Veil or Detail.Halo or Detail.Mist or Detail.Aurora or Detail.Glint or
+            Detail.Gale or Detail.Corona or Detail.Spark or Detail.Orbit or Detail.Rain or
+            Detail.Drift or Detail.AuroraEdge or Detail.Scatter or Detail.Discharge or
+            Detail.ManeVeil or Detail.ManeLight or Detail.Rime or Detail.LobeGlass or Detail.FlightSilk;
+
         void BindAspectDetails()
         {
             if(details.Count==0)return;
             var field=new Vector4[mesh.Count];
             bool glass=false;
-            foreach(var (start,end,type,phase,sway) in details)
+            foreach(var (start,end,type,phase,sway,from,to) in details)
             {
-                glass|=type is Detail.Veil or Detail.Halo or Detail.Mist;
+                glass|=Translucent(type);
                 for(int i=start;i<end;i++)
-                    field[i]=new Vector4((int)type,Clamp01(Abs(mesh.Parameters(i).w)),phase,sway);
+                    field[i]=new Vector4((int)type,Lerp(from,to,Abs(mesh.Parameters(i).w)),phase,sway);
             }
             model.SetUVs(5,field);
             if(!glass)return;
@@ -57,7 +69,7 @@ namespace Wildform
             for(int i=0;i<indices.Count;i+=3)
             {
                 var type=(Detail)(int)field[indices[i]].x;
-                var group=type is Detail.Veil or Detail.Halo or Detail.Mist ? film:solid;
+                var group=Translucent(type)?film:solid;
                 group.Add(indices[i]);
                 group.Add(indices[i+1]);
                 group.Add(indices[i+2]);

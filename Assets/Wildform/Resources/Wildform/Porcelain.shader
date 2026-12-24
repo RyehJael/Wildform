@@ -3,6 +3,7 @@ Shader "Wildform/Porcelain"
     Properties
     {
         [HideInInspector] _SkinScale ("Skinned model scale", Vector) = (1,1,1,0)
+        [HideInInspector] _SceneLighting ("Use environment lighting", Float) = 0
         [HideInInspector] _BendRange ("Bend range", Vector) = (0,0,0,0)
         [HideInInspector] _WriteDepth ("Write depth", Float) = 1
         [HideInInspector] _Source ("Source", Float) = 1
@@ -13,27 +14,95 @@ Shader "Wildform/Porcelain"
     #define BEND_SAMPLES 96
     CBUFFER_START(UnityPerMaterial)
         float4 _Form, _Hide, _Magic, _Traits, _Ecology, _Accent, _Ink, _Glow, _Belly;
-        float4 _PatternEdit, _SurfaceEdit, _TintEdit;
+        float4 _PatternEdit, _SurfaceEdit, _TintEdit, _Trim;
         float4 _AffinityEdit, _FrostingEdit, _WarningEdit, _StarEdit, _SeamEdit, _VeinEdit, _RippleEdit;
-        float4 _Vision, _Coat, _Marks, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
+        float4 _Vision, _Coat, _Marks, _Pigments, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
         float4 _AspectCue, _AspectChange, _BasePigment;
         float _Pulse, _WriteDepth, _Source, _Destination;
         float4 _BendRange, _SkinScale;
-        float _FeatherFold, _Feline;
+        float _FeatherFold, _Feline, _SceneLighting, _Silver;
         float4 _Reef;
         float4 _Whale, _WhalePanels;
         float4 _BendData[BEND_SAMPLES];
         float4 _BendLift[BEND_SAMPLES];
     CBUFFER_END
+    // Optional host lighting. Linear key and night amount, mist and
+    // subject distance, immersion / sunset / depth / animation time.
+    float4 _WildformLight, _WildformMist, _WildformWeather;
+    #include "ManeSurface.hlsl"
+    #include "WingSurface.hlsl"
 
-    void AspectFlutter(inout float3 p,float4 detail)
+    void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        if(detail.x>=47 && detail.x<=52)
+        {
+            WingBend(p,detail,element,path,across);
+            return;
+        }
+        if(detail.x>=40 && detail.x<=46)
+        {
+            ManeBend(p,detail,element,path);
+            return;
+        }
         float phase=detail.z;
         float age=_AspectCue.z;
         float u=detail.y;
         float wave=phase+u*6.1;
         float speed=age*2.5;
+        // Independent sub-parts move as a unit (ice, dew, falling petals).
+        // A ribbon or a flame bends along its own length instead.
+        if(detail.x==27 || detail.x==39)
+        {
+            // The nine junctions stay fixed. Each span takes a different
+            // route on a new discharge, including the translucent outline.
+            float cycle=floor(age*6.8+phase)*4.677;
+            float noise=floor(u*8)*11.83+cycle+phase;
+            float arm=sin(25.1327412*u);
+            p+=detail.w*arm*float3(sin(noise),sin(2.57*noise),cos(1.11*noise));
+            return;
+        }
+        if(detail.x==32 || detail.x==33 || detail.x==38)
+        {
+            float fall=frac(age*(detail.x==32?1.6:detail.x==38?.85:.38)+phase);
+            float drift=sin(fall*6.283+phase);
+            if(detail.x==33)
+            {
+                float tumble=phase+fall*15.7;
+                float flutter=(u-.5)*.088;
+                p+=detail.w*float3(.17*drift+flutter*cos(tumble),-fall+.032*sin(tumble)+flutter*sin(tumble),
+                    .19*cos(phase+fall*8)+.36*fall);
+                return;
+            }
+            p+=detail.w*float3(.072*drift,-fall*(.46+.54*fall),
+                detail.x==32?.34*fall:.137*cos(fall*8+phase));
+            return;
+        }
+        if(detail.x==19 || detail.x==22 || detail.x==23 || detail.x==28 || detail.x==30 || detail.x==37)
+        {
+            float spin=age*1.4+phase;
+            p+=detail.w*float3(.69*cos(spin),sin(spin*1.23),.72*sin(spin));
+            return;
+        }
+        if(detail.x==26 || detail.x==31)
+        {
+            float gust=phase+u*11.3-age*3;
+            p+=detail.w*sin(3.14159265*u)*float3(.58*sin(gust),cos(.94*gust),.52*sin(.69*gust));
+            return;
+        }
+        if(detail.x==16 || detail.x==18 || detail.x==35)
+        {
+            float drift=age*2.09-15.3*u-phase;
+            p+=detail.w*smoothstep(.04,.67,u)*float3(.81*sin(drift*.72+phase),
+                .8*cos(drift)+.41*sin(1.6*drift-.6*phase),.39*cos(.85*drift));
+            return;
+        }
+        if(detail.x==15 || detail.x==17)
+        {
+            float fall=frac(age*1.07+phase);
+            p.y-=detail.w*fall*fall;
+            return;
+        }
         if(detail.x==13)
         {
             // Vapor is pinned at the crystal edge. Eddies widen and sink
@@ -51,7 +120,7 @@ Shader "Wildform/Porcelain"
             p+=detail.w*float3(.28*sin(age*4+phase),2.27*h-.35,.39*cos(age*5+phase));
             return;
         }
-        if(detail.x==1 || detail.x==10)
+        if(detail.x==1 || detail.x==10 || detail.x==34)
         {
             float heat=age*9.8;
             // Two waves travel from the burn front to the tip. Keep the
@@ -189,7 +258,8 @@ Shader "Wildform/Porcelain"
         n = normalize(lerp(n,normal,mount.w));
     }
 
-    void DeformSkin(inout float3 p, inout float3 n, float station, float4 mount, float4 detail)
+    void DeformSkin(inout float3 p, inout float3 n, float station, float4 mount, float4 detail,
+        float3 tangent,float4 path,float4 sweep,float element,float across)
     {
         if (_BendRange.z < .5 && _AspectCue.w < 1.5) return;
         // Unity skins with the actor's scale already applied. Pivot points,
@@ -197,7 +267,18 @@ Shader "Wildform/Porcelain"
         float3 scale = max(_SkinScale.xyz, 1e-6);
         p /= scale;
         n *= scale;
-        AspectFlutter(p,detail);
+        if(_AspectCue.w>3.5 && sweep.w!=0)
+        {
+            // Orbit axes follow the skinned frame of their host part.
+            float3 normal=normalize(n);
+            float3 axis=tangent/scale;
+            axis=normalize(axis-normal*dot(normal,axis));
+            float sn,cs;
+            sincos(_AspectCue.z*sweep.w,sn,cs);
+            float2 d=path.zw*(cs-1)+sweep.xy*sn;
+            p+=normal*d.x+axis*d.y+cross(normal,axis)*(sn*sweep.z);
+        }
+        AspectFlutter(p,detail,element,_AspectCue.w>2.5?path.x:0,across);
         BendBody(p,n,station,mount);
         p *= scale;
         n = normalize(n / scale);
@@ -220,6 +301,7 @@ Shader "Wildform/Porcelain"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Pigment.hlsl"
             #include "AspectSurface.hlsl"
+            #include "AntlerSurface.hlsl"
 
             struct Input
             {
@@ -232,6 +314,9 @@ Shader "Wildform/Porcelain"
                 float3 patternPos:TEXCOORD3;
                 float4 element:TEXCOORD4;
                 float4 detail:TEXCOORD5;
+                float4 path:TEXCOORD6;
+                float4 sweep:TEXCOORD7;
+                float4 tangent:TANGENT;
             };
             struct Interp
             {
@@ -243,14 +328,17 @@ Shader "Wildform/Porcelain"
                 float3 patternPos:TEXCOORD4;
                 float4 element:TEXCOORD5;
                 float4 detail:TEXCOORD6;
+                float2 path:TEXCOORD7;
                 float4 color:COLOR;
             };
             Interp Vert(Input v)
             {
                 Interp o;
                 o.element=_AspectCue.w>.5?v.element:0;
-                o.detail=_AspectCue.w>1.5?v.detail:0;
-                DeformSkin(v.vertex.xyz,v.normal,v.bind.w,v.mount,v.detail);
+                o.path=_AspectCue.w>2.5?v.path.xy:0;
+                // Wind moves ordinary locks without replacing their hair shading.
+                o.detail=_AspectCue.w>1.5 && v.detail.x!=18?v.detail:0;
+                DeformSkin(v.vertex.xyz,v.normal,v.bind.w,v.mount,v.detail,v.tangent.xyz,v.path,v.sweep,o.element.x,v.param.x);
                 o.world = TransformObjectToWorld(v.vertex.xyz);
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(v.normal);
@@ -311,6 +399,14 @@ Shader "Wildform/Porcelain"
                     float star=pow(abs(uv.x),.53)+pow(abs(uv.y),.53);
                     c+=iris*.74*(1-smoothstep(.55,1,d))+(1-smoothstep(.63,.81+.17*rank,star));
                 }
+                if(_Trim.y>0)
+                {
+                    // Leave the pupil and the limbal ring dark.
+                    float aperture=lerp(pupil,length(uv*float2(1.41,.93))*1.66,_Vision.x==2?_Feline:0);
+                    float ring=smoothstep(.4,.72,aperture)*(1-smoothstep(.73,1,d));
+                    float fibre=sin(59*atan2(uv.y,uv.x)+2*d);
+                    c+=iris*ring*(.75+.41*ring+.21*fibre)*_Trim.y;
+                }
                 float shine = pow(saturate(dot(normal,normalize(view+float3(-.52,.78,0)))),18);
                 c += .136*shine;
                 float2 highlight = uv-float2(-.264,.376);
@@ -318,6 +414,14 @@ Shader "Wildform/Porcelain"
                 c = lerp(c,float3(.905,1,1),1-smoothstep(.042,.067,length(uv-float2(.224,.14))));
                 return c;
             }
+            float3 WorldFinish(float3 color,float3 at)
+            {
+                float dist=length(_WorldSpaceCameraPos-at);
+                float near=max(.34,2.8*_WildformMist.w);
+                float haze=1-exp(-max(0,dist-near)*lerp(.031,.081,_WildformWeather.x));
+                return lerp(color,_WildformMist.rgb,haze*.61);
+            }
+
             half4 Frag(Interp i) : SV_Target
             {
                 float3 n = normalize(i.normal);
@@ -328,18 +432,49 @@ Shader "Wildform/Porcelain"
                 if(kind==2)
                 {
                     c=Eye(c,i.param.xy,n,v);
-                    if(i.element.x>.001)c=AspectEye(c,i.param.xy,n,v,i.element);
+                    if(i.element.x>.001)c=AspectEye(c,i.param.xy,n,v,i.element,i.path);
+                    if(i.path.x>0)
+                    {
+                        float aura=0;
+                        c=Inlay(c,i.bind.xyz,n,v,i.element,i.path,aura,.44*smoothstep(.71,.93,length(i.param.xy)));
+                    }
+                    if(_SceneLighting>.5)
+                    {
+                        float3 eye=SRGBToLinear(saturate(c))*lerp(1,_WildformLight.rgb,.29);
+                        return half4(WorldFinish(eye,i.world),1);
+                    }
                     return half4(SRGBToLinear(saturate(c)),1);
                 }
-                if(i.detail.x>.5)
+                [branch] if((int)round(i.detail.x)==14)
+                {
+                    float3 horn=AntlerSurface(c,i.bind.xyz,n,v,i.element,i.param.xy,i.detail,i.path);
+                    return half4(SRGBToLinear(saturate(horn)),1);
+                }
+                int mode=(int)round(i.detail.x);
+                bool mane=mode>=40 && mode<=46;
+                bool wing=mode>=47 && mode<=52;
+                if(i.detail.x>.5 && !mane && !wing)
                 {
                     float4 surface=DesignSurface(c,i.bind.xyz,n,v,i.element,i.param,i.detail);
+                    if(i.path.x>0 && i.detail.x<14)
+                    {
+                        float aura=0;
+                        surface.rgb=Inlay(surface.rgb,i.bind.xyz,n,v,i.element,i.path,aura,.81);
+                    }
                     half3 color=SRGBToLinear(saturate(surface.rgb))*surface.a;
-                    // A flame adds light with no extinction. Glass retains
+                    // A glow adds light with no extinction. Glass retains
                     // its true coverage and occludes the background by it.
-                    return half4(color,round(i.detail.x)==10?0:surface.a);
+                    bool additive=mode==10 || mode==17 || mode==29 || mode==30 || mode==31 || mode==35 || mode==38 || mode==39;
+                    return half4(color,additive?0:surface.a);
                 }
-                if (kind!=7 && kind<16) c = Pattern(c,i.bind,i.patternPos,i.param,kind==15?5:kind,n,i.world,glow);
+                float3 natural=c;
+                if (!wing && (!mane || i.detail.x<40.5) && ((kind!=7 && kind<16) || kind==19 || kind==21))
+                {
+                    float4 parameters=i.param;
+                    if(kind==21)parameters.w=0;
+                    int region=kind==21?1:kind==19?13:kind==15?5:kind;
+                    c=Pattern(c,i.bind,i.patternPos,parameters,region,n,i.world,glow);
+                }
                 if(kind==1 && _WhalePanels.w>0 && i.element.w>.001)
                     c=WhaleMarking(c,i.bind,i.param,i.element,glow);
                 if(kind==16)
@@ -355,17 +490,68 @@ Shader "Wildform/Porcelain"
                     c+=float3(.052,.136,.205)*shimmer;
                 }
                 if(kind==18)glow=.089;
+                if(kind==20)
+                {
+                    // Soft underfur catches more skylight than the topcoat.
+                    float angle=18*i.param.x+3*i.param.y+2*i.param.w;
+                    float wave=sin(angle)+.65*sin(2.6*angle);
+                    float down=saturate(1.54*(c.b-_BasePigment.b)+.32*i.param.w);
+                    if(_TintEdit.x!=0)c=RotatePigment(c,_TintEdit.x);
+                    float grey=dot(c,float3(.299,.587,.114));
+                    c=saturate(lerp(grey.xxx,c,1+_SurfaceEdit.z));
+                    c=lerp(c,_SurfaceEdit.w>0?1:0,.86*abs(_SurfaceEdit.w));
+                    float3 tips=lerp(float3(.391,.426,.514),float3(.952,.925,.931),down);
+                    c=lerp(c,tips,_Trim.z*(.21+.766*down));
+                    c*=1+.043*wave;
+                }
+                if(kind==19)
+                {
+                    float h=i.param.w;
+                    float silver=saturate(_Silver*(.796+.584*h));
+                    float warmth=dot(natural,float3(.299,.587,.114));
+                    float sheen=saturate(.083+.682*warmth+.348*h);
+                    float3 silverHair=lerp(float3(.188,.237,.354),float3(.996,.986,1),sheen);
+                    c=lerp(c,silverHair,silver);
+                    float flute=22*i.param.x+5*i.param.y+1.37*sin(7.1*h+4*i.param.x);
+                    c*=1+.072*sin(flute)+.046*cos(flute*2.719+.71*h);
+                }
                 if(kind==15)
                 {
                     float facingLight=abs(dot(n,v));
                     float3 tint=lerp(float3(.15,.4,.99),float3(.08,.98,.78),facingLight);
                     c=lerp(c,tint,.59*smoothstep(.32,.91,abs(i.param.x))*smoothstep(.1,.6,i.param.w));
                 }
-                float3 l = normalize(float3(-.263,.817,-.503));
+                [branch] if(wing)
+                {
+                    float4 surface=WingSurface(c,n,v,i.element,i.param,i.detail,i.path,glow);
+                    if(mode==50 || mode==52)
+                    {
+                        half3 film=SRGBToLinear(saturate(surface.rgb))*surface.a*(1+.51*glow);
+                        return half4(film,surface.a);
+                    }
+                    c=surface.rgb;
+                }
+                else if(mane)
+                {
+                    float4 hair=ManeSurface(c,n,v,i.element,i.param,i.detail,i.path,glow);
+                    if(mode==41 || mode==42 || mode==45)
+                    {
+                        half3 film=SRGBToLinear(saturate(hair.rgb))*hair.a*(1+.44*glow);
+                        return half4(film,mode==42?0:hair.a);
+                    }
+                    c=hair.rgb;
+                }
+                else if(i.path.x>0)
+                {
+                    bool hair=kind==13 || kind==19;
+                    if(hair)c=EnchantedHair(c,i.param,i.path,glow);
+                    c=Inlay(c,i.bind.xyz,n,v,i.element,i.path,glow,hair?(kind==19?.24:.46):.89);
+                }
+                float3 l = _SceneLighting>.5 ? GetMainLight().direction : normalize(float3(-.263,.817,-.503));
                 float key = saturate(.43+.54*dot(n,l));
                 float shadow = 1;
                 #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
-                    shadow = lerp(.784,1,MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world)));
+                    shadow = lerp(_SceneLighting>.5 ? .32 : .784,1,MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world)));
                 #endif
                 float fresnel = pow(1-saturate(dot(v,n)),2.67);
                 float facing = saturate(n.y*.5+.5);
@@ -378,7 +564,43 @@ Shader "Wildform/Porcelain"
                 if (kind==1 || kind==0 || kind==10 || kind==12)
                     gloss = saturate(gloss*(1+_SurfaceEdit.y)+.38*max(0,_SurfaceEdit.y));
                 if (kind==7) gloss = .019;
-                if (kind==13) gloss=.132;
+                if (kind==13 || kind==19) gloss=.132;
+                if (kind==20) gloss=.08;
+                if(mode==44)gloss=.31;
+                if((mane || wing) && abs(i.path.x-10)<.5)gloss=.038;
+                if (_SceneLighting>.5)
+                {
+                    // Shade in linear light. Local bind height keeps a
+                    // climbing, diving or very small body off the studio
+                    // floor. Soft warm bounce and cool skylight describe
+                    // the underside even on a perfectly pale animal.
+                    float3 pigment=SRGBToLinear(saturate(c));
+                    float ndl=dot(n,l);
+                    float lit=smoothstep(-.46,1,ndl);
+                    float night=_WildformLight.a;
+                    float bath=_WildformWeather.x;
+                    float occlusion=lerp(.61,1,smoothstep(-.04,.64,i.bind.y));
+                    float3 keyTint=lerp(_WildformLight.rgb,float3(.48,.61,1),night*.33);
+                    float3 ground=lerp(float3(.19,.141,.127),float3(.046,.143,.195),bath);
+                    float3 sky=lerp(float3(.278,.376,.501),float3(.16,.44,.52),bath);
+                    float3 ambient=lerp(ground,sky,facing)*(1-.39*night);
+                    ambient+=float3(.042,.047,.051)*(1-abs(dot(n,v)));
+                    float3 lamp=keyTint*float3(.72,.605,.443)*lit*shadow;
+                    float3 radiance=pigment*(ambient+lamp)*occlusion;
+                    // Thin ears and membranes tint the transmitted light.
+                    float transmit=kind==14 ? .26 : .041;
+                    radiance+=float3(1,.44,.27)*pigment*transmit*saturate(-ndl)*shadow;
+                    float side=saturate(dot(n,normalize(float3(-l.x,.42,-l.z))));
+                    float3 edgeTint=lerp(float3(1,.81,.47),float3(.34,.73,1),max(bath,night));
+                    radiance+=fresnel*(edgeTint*(.085+.46*side)*facing+sky*.15);
+                    radiance+=keyTint*(gloss+.038*bath)*pow(spec,kind==4 ? 14 : 33)*shadow;
+                    // Compress broad highlights while reserving headroom
+                    // for emissive markings and a brief hit pulse.
+                    float3 hot=max(0,radiance-.72);
+                    radiance=min(radiance,.72)+.37*hot/(.37+hot);
+                    radiance+=pigment*glow*.81+SRGBToLinear(_Glow.rgb)*_Pulse*(fresnel+.51);
+                    return half4(WorldFinish(radiance,i.world),1);
+                }
                 float fill=saturate(dot(n,normalize(float3(.87,.341,-.423))));
                 float3 finalColor = (c*shade+bounce*sqrt(max(0,c)))*ao*shadow;
                 finalColor+=float3(.069,.083,.081)*c*fill*ao;
@@ -404,9 +626,11 @@ Shader "Wildform/Porcelain"
             #pragma vertex CastShadow
             #pragma fragment ShadowPassFragment
             #include "Packages/com.unity.render-pipelines.universal/Shaders/ShadowCasterPass.hlsl"
-            Varyings CastShadow(Attributes v, float4 bind : TEXCOORD1, float4 mount : TEXCOORD2, float4 detail : TEXCOORD5)
+            Varyings CastShadow(Attributes v, float4 bind : TEXCOORD1, float4 mount : TEXCOORD2,
+                float4 element : TEXCOORD4, float4 detail : TEXCOORD5,
+                float4 tangent : TANGENT, float4 path : TEXCOORD6, float4 sweep : TEXCOORD7)
             {
-                DeformSkin(v.positionOS.xyz,v.normalOS,bind.w,mount,detail);
+                DeformSkin(v.positionOS.xyz,v.normalOS,bind.w,mount,detail,tangent.xyz,path,sweep,element.x,v.texcoord.x);
                 return ShadowPassVertex(v);
             }
             ENDHLSL

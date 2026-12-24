@@ -199,9 +199,9 @@ namespace Wildform
                     var pos=pivots[lens];
                     var rot=LensRotation(pos,y);
                     float radius=size.x*1.22f;
-                    mesh.Tube(t=>pos+rot*new Vector3(radius*Cos(2*PI*t),1.13f*radius*Sin(2*PI*t),.012f),
+                    if(rank>=.4f)mesh.Tube(t=>pos+rot*new Vector3(radius*Cos(2*PI*t),1.13f*radius*Sin(2*PI*t),.012f),
                         _=>Vector2.one*(.009f+.004f*rank),_=>Gold,_=>lens,Finish.Gold,48,8,Vector3.forward);
-                    mesh.Oval(Cheek(x*.768f,y+.329f,.022f),new Vector3(.041f,.074f,.035f)*(1+.32f*rank),
+                    if(rank>=.6f)mesh.Oval(Cheek(x*.768f,y+.329f,.022f),new Vector3(.041f,.074f,.035f)*(1+.32f*rank),
                         Colors.Glow,head,Finish.Enamel,rot,6,5,Colors.Accent);
                 }
                 else if(felineRank>0 && style==Trait.KeenEyes)
@@ -273,7 +273,7 @@ namespace Wildform
                 }
                 float r=radius*(1+.086f*L(Trait.Bulk))*genes.Scale(Modifier.EyeSize);
                 int first=mesh.Count;
-                var eye=Lens(Sign(x)*u,v,new Vector2(r,r*1.09f),Trait.ManyEyes,rank);
+                var eye=Lens(Sign(x)*u,v,new Vector2(r,r*1.09f*genes.Scale(Modifier.EyeOpening)),Trait.ManyEyes,rank,satellite:true);
                 satelliteEyes[2*pair+side]=eye;
                 Sprout(Trait.ManyEyes,pair+1,first,pivots[eye]);
             }
@@ -287,7 +287,7 @@ namespace Wildform
 
         // The contour and glass are built in lens space. The aperture narrows at
         // its corners for a stalking gaze, while the shader receives a round iris.
-        int Lens(float x,float y,Vector2 size,Trait? style,float rank,Vector3? seat=null)
+        int Lens(float x,float y,Vector2 size,Trait? style,float rank,Vector3? seat=null,bool satellite=false)
         {
             Vector3 pos=seat??Cheek(x,y,.004f);
             var rot=LensRotation(pos,y);
@@ -356,6 +356,8 @@ namespace Wildform
                     if (i==0||i==rings) mesh.Pole(first,sides,rot*(i==0 ? Vector3.back : Vector3.forward));
                 }
             }
+            if(!satellite && style.HasValue)
+                EyeFrame(style.Value,Sign(x),joint,pos,rot,size,depth,angular,tilt);
             return joint;
         }
 
@@ -392,8 +394,9 @@ namespace Wildform
         void Smile()
         {
             float saber=L(Branch.SaberFangs);
-            float half = Has(Trait.Fangs) ? .215f+.045f*L(Trait.Fangs) : .14f;
-            if(saber>0)half+=.037f+.074f*saber;
+            float mature=Ease(.2f,1,L(Trait.Fangs));
+            float half = Has(Trait.Fangs) ? .215f+.045f*L(Trait.Fangs)+.126f*mature : .14f;
+            if(saber>0)half=.297f+.074f*saber;
             float Smile(float x) => -.163f-.041f*(1-x*x/(half*half));
             mesh.Tube(t=> {
                 float x = (t*2-1)*half;
@@ -421,10 +424,23 @@ namespace Wildform
                 else
                 {
                     float length = .092f + .22f*rank;
-                    mesh.Tube(t=>Curve(socket+Vector3.up*.015f,socket+new Vector3(s*.018f,-length*.46f,-.07f),
-                            socket+new Vector3(-s*.026f,-length,.014f),t),
-                        t=>Vector2.one*((.045f+.03f*rank)*Pow(1-t,.69f)),
+                    mesh.Tube(t=>Curve(socket+Vector3.up*.015f,socket+new Vector3(s*(.018f+.047f*mature),
+                            -length*.46f,-.07f-.098f*mature),socket+new Vector3(-s*(.026f+.077f*mature),-length,.014f),t),
+                        t=>new Vector2(1,1+.467f*mature)*((.045f+.03f*rank)*Pow(1-t,.69f)),
                         t=>Mix(Mix(Colors.Ink,Bone,.55f),Bone,Ease(0,.27f,t)),_=>head,Finish.Enamel,18,16);
+                }
+                if(saber==0 && genes[Trait.Fangs]>=2)
+                {
+                    int n=genes[Trait.Fangs]>=4?2:1;
+                    for(int j=0;j<n;j++)
+                    {
+                        float dx=s*half*(j==0?.342f:.107f);
+                        float size=(.416f+mature*.689f)*(j==0?.149f:.091f);
+                        var tooth=Front(dx,Smile(dx),.022f);
+                        mesh.Tube(t=>tooth+new Vector3(-.012f*s*t,.012f-size*t,-.037f*Sin(t*PI)),
+                            t=>Vector2.one*(.027f+.019f*mature)*Pow(1-t,.694f),
+                            t=>Mix(Shade(Bone,.672f),Bone,Ease(.04f,.463f,t)),_=>head,Finish.Enamel,12,10);
+                    }
                 }
                 Bud(Trait.Fangs,first,socket);
             }
@@ -473,6 +489,7 @@ namespace Wildform
             var basePoint=Cheek(0,crowded?-.144f:.102f,-.148f);
             float rank=L(Trait.Trunk);
             float reach=nose*(.36f+.605f*rank)*genes.Scale(Modifier.MuzzleLength);
+            float mature=Ease(.18f,1,rank);
             float rim=genes.AspectRank(Trait.Trunk)>0?.046f+.055f*Power(Trait.Trunk):0;
             float down=Min((.73f+.71f*rank)*height,basePoint.y-.092f-rim);
             if (Has(Trait.DomedHead) && HasLegs)
@@ -486,7 +503,12 @@ namespace Wildform
                 var tip=t<.599f ? Curve(basePoint,basePoint+new Vector3(0,.048f,-.573f*reach),m+v,m,t/.599f)
                     : Curve(m,m-v*.669f,m+new Vector3(-.073f,-.399f*down,-.241f*reach),
                         m+new Vector3(-.176f,-.081f*down,-.457f*reach),(t-.599f)/.401f);
-                tip.y+=.027f*genes[Modifier.MuzzleCurve]*reach*t*t;
+                // A young trunk hangs down. The distal grip doubles back in
+                // a high, asymmetric curl once the bridge has lengthened.
+                float lift=Ease(.656f,1,t);
+                tip.x+=(.087f-.23f*mature)*reach*lift;
+                tip.y+=.027f*genes[Modifier.MuzzleCurve]*reach*t*t+(.387f*mature-.138f)*down*lift*lift;
+                tip.z+=.192f*mature*reach*lift*lift*lift;
                 return tip;
             }
             for (int i=0;i<trunk.Length;i++)
@@ -494,7 +516,7 @@ namespace Wildform
             float Fold(float t) => Cos(t*PI*(46+17*t))*.65f+.35f*Sin(t*PI*97);
             float Radius(float t) => genes.Scale(Modifier.MuzzleWidth)*width*(.252f+.069f*rank)*(crowded?.703f:1)*
                 (1.186f-.475f*Ease(0,.349f,t)-.457f*Ease(.087f,.954f,t)+.021f*Ease(.922f,1,t))*
-                (1+.019f*Fold(t)*Ease(.113f,.38f,t));
+                (1+(.007f+.046f*mature)*Fold(t)*Ease(.113f,.38f,t)+.286f*mature*Ease(.879f,.983f,t));
 
             const int rings=146, bridge=23;
             const float blend=bridge/(float)rings;
@@ -553,8 +575,13 @@ namespace Wildform
                     end+finger*.879f+outwards*radius*.75f,t),
                 t=>new Vector2(.592f,.35f)*radius*Sqrt(1-t*t),
                 t=>Mix(Colors.Base,Colors.Belly,.247f*t),_=>trunk[^1],Finish.Satin,13,16);
+            if(genes[Trait.Trunk]>=4)
+                mesh.Tube(t=>Curve(end-finger*.396f,end-finger*1.17f,
+                        end-finger*.692f+outwards*radius*(.561f+.587f*mature),t),
+                    t=>new Vector2(.415f,.34f)*radius*Sqrt(1-t*t),
+                    t=>Mix(Colors.Base,Colors.Belly,.329f*t),_=>trunk[^1],Finish.Satin,13,12);
             for(int s=-1;s<=1;s+=2)
-                mesh.Oval(Nose(1)+Vector3.right*(s*radius*.389f)+outwards*radius*.169f,
+                mesh.Oval(end+rot*Vector3.right*(s*radius*.389f)+outwards*radius*.169f,
                     new Vector3(.246f,.372f,.068f)*radius,Mouth,trunk[^1],Finish.Velvet,rot);
             if(genes.AspectRank(Trait.Trunk)>0)Trumpet(Section,Nose,blend);
             Bud(Trait.Trunk,first,basePoint);

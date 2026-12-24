@@ -29,12 +29,14 @@ namespace Wildform
             Vector3 At(float u,float v,float d)=>
                 seat+rot*new Vector3(side*u*size.x,v*size.y,d*size.y);
             var liner=Mix(Colors.Ink,Hex(0x160f10),.75f);
-            var high=Mix(Colors.Base,Colors.Belly,.72f);
+            var high=Mix(Mix(Colors.Base,Colors.Belly,.72f),Hex(0xb8b7bd),Nap);
+            var brows=Mix(Colors.Accent,Colors.Ink,Nap);
+            var browTint=Mix(Colors.Base,Colors.Ink,.42f*Nap);
             // Heavy supraorbital arch and pale crescent below the eye.
             mesh.Tube(t=>Curve(At(-1.06f,.31f,.17f),At(-.62f,1.51f,-.26f),
                 At(.69f,1.93f,-.18f),At(1.61f,.71f,.41f),t),
                 t=>new Vector2(.43f,.69f)*size.y*Pow(Clamp01(Sin(PI*t)),.72f),
-                t=>Mix(Colors.Accent,Colors.Base,.61f*t),_=>head,Finish.Velvet,25,12,Vector3.forward);
+                t=>Mix(brows,browTint,.61f*t),_=>head,Nap>0?Finish.Down:Finish.Velvet,25,12,Vector3.forward);
             mesh.Tube(t=>Curve(At(-.89f,-.682f,-.04f),At(-.51f,-1.51f,-.144f),
                 At(.83f,-1.18f,-.218f),At(1.38f,.19f,.12f),t),
                 t=>new Vector2(.279f,.388f)*size.y*Sin(PI*t),
@@ -58,14 +60,29 @@ namespace Wildform
             var tip=Surface(-nose,0);
             var dark=Mix(Hex(0x180f13),Colors.Ink,.23f);
             var lip=Mix(dark,Hex(0x57342a),.41f);
-            var ivory=Mix(Colors.Belly,Hex(0xffecd0),.47f);
-            var whisker=Mix(ivory,Hex(0xfffcdf),.75f);
+            var ivory=Mix(Mix(Colors.Belly,Hex(0xffecd0),.47f),Hex(0xbdbdc4),Nap);
+            var whisker=Mix(Mix(ivory,Hex(0xfffcdf),.75f),Hex(0xfffdf8),Nap);
             float half=.152f+.083f*k;
             float span=.212f+.062f*k;
             float noseSpan=.145f+.072f*k;
             var chin=tip+new Vector3(0,-.339f,.078f);
             mesh.Oval(chin,new Vector3(span*1.36f,.187f,.237f),ivory,jaw,Finish.Velvet,
-                Quaternion.identity,34,20,Colors.Belly);
+                Quaternion.identity,34,20,Mix(Colors.Belly,Hex(0x8d8a98),Nap));
+            // The lower fringe and whiskers inherit the jaw and the padded
+            // upper lip separately, so the mouth opens between them.
+            if(Nap>0)
+            {
+                for(int j=0;j<29;j++)
+                {
+                    float f=j/14f-1;
+                    float angle=2.39996f*j;
+                    float h=Nap*(.142f+.108f*Cos(f*1.66f)+.036f*Cos(angle));
+                    var at=chin+new Vector3(span*f,-.083f,-.126f+.042f*f*f);
+                    Fringe(at,at+new Vector3(.056f*f,-.083f,-.123f),
+                        at+new Vector3(.084f*f,-h,-.086f+.045f*Sin(angle)),
+                        Vector3.right,.046f*Nap,.94f,jaw,angle);
+                }
+            }
             mesh.Oval(chin+new Vector3(0,.071f,-.021f),new Vector3(span*1.5f,.098f,.23f),
                 dark,jaw,Finish.Velvet,Quaternion.identity,32,16);
 
@@ -74,7 +91,8 @@ namespace Wildform
                 int side=s;
                 var cheek=tip+new Vector3(s*half,-.12f,.034f);
                 var pad=new Vector3(span,.218f,.236f);
-                mesh.Oval(cheek,pad,Mix(Colors.Base,ivory,.57f),head,Finish.Velvet,
+                var muzzle=Mix(Mix(Colors.Base,ivory,.57f),Hex(0x616470),Nap);
+                mesh.Oval(cheek,pad,muzzle,head,Finish.Velvet,
                     Quaternion.identity,40,24,ivory);
 
                 // Follow the pad down to the corners of the mouth.
@@ -95,11 +113,12 @@ namespace Wildform
                     mesh.Oval(root,new Vector3(dot,dot*.84f,dot*.68f),lip,head,Finish.Velvet,
                         Quaternion.identity,8,5);
                     if((j+row)%2!=0)continue;
-                    float length=(.38f+.284f*k)*(.89f+.179f*Sin(2.41f*j+row));
-                    var end=root+new Vector3(s*length,-.089f-.102f*row+.157f*u,-.264f+.277f*u);
-                    var bend=root+new Vector3(s*.33f*length,.056f-.069f*row,-.204f+.08f*u);
-                    mesh.Tube(t=>Curve(root,bend,end,t),t=>Vector2.one*(.0073f*(1-t)),
-                        t=>Mix(Colors.Base,whisker,Ease(0,.28f,t)),_=>head,Finish.Satin,16,5,Vector3.up);
+                    float length=(.38f+.284f*k)*(.89f+.179f*Sin(2.41f*j+row))*(1+1.049f*Nap);
+                    var end=root+new Vector3(s*length,-.089f-.102f*row+.157f*u+Nap*(-.087f-.081f*row),-.264f+.277f*u);
+                    var bend=root+new Vector3(s*.33f*length,.056f-.069f*row+.242f*Nap,-.204f+.08f*u);
+                    mesh.Tube(t=>Curve(root,bend,end,t),t=>Vector2.one*(.0073f*(1+Nap*.68f)*(1-t)),
+                        t=>Mix(Mix(Colors.Base,lip,Nap),whisker,Ease(0,.28f,t)),_=>head,
+                        Nap>0?Finish.Velvet:Finish.Satin,16,5,Vector3.up);
                 }
             }
 
@@ -109,7 +128,7 @@ namespace Wildform
             mesh.Tube(t=>basePoint+new Vector3(0,.246f*t,.052f*t),
                 t=>new Vector2(noseSpan*(.293f+.822f*Ease(0,.751f,t)),.122f)*
                     Pow(Clamp01(Sin(PI*t)),.44f),
-                t=>Mix(dark,Hex(0x694036),.68f*Ease(.39f,.84f,t)),_=>head,
+                t=>Mix(dark,Mix(Hex(0x694036),Hex(0x877783),Nap),.68f*Ease(.39f,.84f,t)),_=>head,
                 Finish.Velvet,26,34,Vector3.right);
             ShapeNose(padStart,mesh.Count,basePoint);
             mesh.Stem(basePoint,tip+new Vector3(0,-.156f,-.171f),

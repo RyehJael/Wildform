@@ -47,6 +47,7 @@ namespace Wildform
             mesh.Tube(t=>Vector3.Lerp(l.hock,end,t),t=>Vector2.one*r*(.54f+.108f*Sin(t*PI)),
                 t=>Mix(enamel,Colors.Base,Ease(.51f,1,t)),t=>LinkSkin(l,(2+t)/3),Finish.Enamel,10,12);
             if(Has(Branch.ArmoredLegs))LegPlates(l,outside,L(Branch.ArmoredLegs));
+            else if(stage==0)TibialSpurs(l,outside,Trait.Crawler);
             if(index<2 && Has(Branch.BladeLegs))ForelegScythe(l,outside,L(Branch.BladeLegs));
         }
 
@@ -70,7 +71,7 @@ namespace Wildform
             c.y=d.y+.26f*l.radius;
             var across=Vector3.Cross(l.outward,Vector3.up);
             float bend=Sin(2*PI*t+.91f*index)*Sin(PI*t)*(1-Ease(.68f,1,t));
-            bend*=1+.054f*genes[Modifier.Curl];
+            bend*=(.581f+.76f*LegRank)*(1+.054f*genes[Modifier.Curl]);
             return Curve(a,b,c,d,t)+across*(bend*l.radius*.741f);
         }
 
@@ -138,7 +139,9 @@ namespace Wildform
                     var point=p+(edge*x+down*y)*radius;
                     point.y=Max(point.y,gap);
                     float wash=fade*Ease(.58f,.932f,band);
+                    float speckle=Ease(.84f,1,Sin(51*along+2*Sin(5*angle))*Cos(8*angle));
                     var c=Mix(pigment,lip,wash);
+                    c=Mix(c,Colors.Accent,fade*speckle*Ease(.42f,.99f,LegRank));
                     mesh.Point(point,c,skin,Finish.Satin,roll*x,y,-2-along);
                 }
                 if(from>first)mesh.Band(from-sides,sides);

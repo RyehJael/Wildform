@@ -36,6 +36,47 @@ namespace Wildform
         }
 
 #if UNITY_EDITOR
+        // Inspect the fitted part alone. Including the unchanged starter
+        // body in its bounds would let a pure size change pass a shape test.
+        public static Vector3[] StageGeometry(Genome design,Trait part)
+        {
+            var c=new Creature(design);
+            try
+            {
+                var shape=new List<Vector3>();
+                void Add(int start,int end)
+                {
+                    for(int i=start;i<end;i++)shape.Add(c.mesh.Position(i));
+                }
+
+                var slot=Catalogue.Get(part).Slot;
+                if(slot is Slot.Build or Slot.Head or Slot.Neck || part is Trait.Length or Trait.Bulk)
+                {
+                    for(int i=0;i<c.trunkRings;i++)
+                    {
+                        var t=c.trunkStations[i];
+                        float z=t*(t<0?c.nose:c.rear);
+                        if(slot==Slot.Head && z>Occiput+.0001f)continue;
+                        if(slot==Slot.Neck && (z<Occiput-.0001f || z>NeckBase+.0001f))continue;
+                        int first=c.browRing+i*BodySides;
+                        Add(first,first+BodySides);
+                    }
+                }
+                if(slot is Slot.Feet or Slot.Legs)
+                {
+                    for(int i=0;i<c.pairCount*2;i++)
+                    {
+                        var l=c.limbs[i];
+                        Add(slot==Slot.Feet?l.soleFirst:l.first,slot==Slot.Feet?l.last:l.soleFirst);
+                    }
+                }
+                else foreach(var b in c.AttachmentRanges())
+                    if(b.part==part)Add(b.first,b.end);
+                return shape.ToArray();
+            }
+            finally { c.mesh.EndCreature(); }
+        }
+
         // The same ranges that grow from a socket also bound its geometry
         // during the editor's attachment tests. Include the integrated tail.
         public IEnumerable<(Trait part,int first,int end)> AttachmentRanges()
@@ -270,7 +311,8 @@ namespace Wildform
             // For a new silhouette the old and new vertex indices may be
             // unrelated. Grow newly fitted pieces from their own moving sockets.
             if(!same && differences==1 && change is Trait target && before.Has(target) &&
-               genes.Has(target) && !genes.SameAspect(before,target))
+               genes.Has(target) && (!genes.SameAspect(before,target) ||
+                   !morph && before[target]!=genes[target]))
             {
                 var slot=Catalogue.Get(target).Slot;
                 if(slot is Slot.Legs or Slot.Feet)
@@ -328,6 +370,17 @@ namespace Wildform
                         }
                     }
                     morph=true;
+                }
+            }
+            if(!same)
+            {
+                foreach(var mount in effectRanges)
+                {
+                    bool opening=!genes.SameAspect(before,mount.part);
+                    var socket=mesh.Position(mount.source);
+                    for(int i=mount.first;i<mount.end;i++)
+                        delta[i]=delta[mount.source]+(opening?.95f:0)*(socket-mesh.Position(i));
+                    morph|=opening;
                 }
             }
             if(!morph)return;

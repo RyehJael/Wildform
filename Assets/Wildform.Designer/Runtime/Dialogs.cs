@@ -69,6 +69,13 @@ namespace Wildform
                         value=target.AspectRank(part)>0?target.AspectRank(part).ToString():"Remove";
                         AspectIcon(aspect,x,y,step*.74f);
                         break;
+                    case EditKind.AspectBranch:
+                        category="Path";
+                        var path=AspectBranches.Get(target.AspectBranchOf(part))??AspectBranches.Get(g.AspectBranchOf(part));
+                        label=path.Name;
+                        value=target.AspectBranchRank(part)>0?target.AspectBranchRank(part).ToString():"Remove";
+                        Glyph(Mark.Star,x,y,18,AspectColor(path.Parent));
+                        break;
                     case EditKind.Shape:
                         category=target.HasChanges(item.Setting)?"Shape":"Reset";
                         var info=Modifiers.Get(item.Setting);

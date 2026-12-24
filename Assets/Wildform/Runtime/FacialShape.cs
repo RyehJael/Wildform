@@ -27,6 +27,7 @@ namespace Wildform
                 if(Abs(y)>Abs(initial))x*=Sqrt((.92f-y*y)/(.92f-initial*initial));
             }
             size*=genes.Scale(Modifier.EyeSize);
+            size.y*=genes.Scale(Modifier.EyeOpening);
         }
 
         // One mapping per socket includes the whole surface, including inlays,
@@ -116,11 +117,6 @@ namespace Wildform
                 if(w.boneIndex1>jaw && w.weight1>0)joints.Add(w.boneIndex1);
             }
             foreach(int joint in joints)pivots[joint]=map(pivots[joint]);
-            foreach(int joint in joints)
-            {
-                int parent=bones.IndexOf(bones[joint].parent);
-                bones[joint].localPosition=pivots[joint]-(parent<0?Vector3.zero:pivots[parent]);
-            }
             for(int i=0;i<buds.Count;i++)
             {
                 var bud=buds[i];

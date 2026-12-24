@@ -161,8 +161,8 @@ namespace Wildform
                 }
                 if(genes.AspectRank(Trait.MothWings)>0)
                 {
-                    AspectSail(Trait.MothWings,Lobe,(u,t)=>t<.283f?new Skin(body,joint,Ease(.017f,.283f,t)):
-                        new Skin(joint,tip,Ease(.283f,.661f,t)),low?6:8,span,low);
+                    AspectLobe(Lobe,Marking,t=>t<.283f?new Skin(body,joint,Ease(.017f,.283f,t)):
+                        new Skin(joint,tip,Ease(.283f,.661f,t)),low?6:8,span,low,false,s);
                     continue;
                 }
                 Sheet(Lobe,Marking,(u,t)=>t<.283f?new Skin(body,joint,Ease(.017f,.283f,t)):
@@ -193,9 +193,12 @@ namespace Wildform
             float reef=Max(L(Trait.DiscBody),L(Trait.PuffBody));
             var aspect=genes.AspectOf(Trait.Fins);
             float power=Power(Trait.Fins);
+            int rays=3+genes[Trait.Fins];
+            float mature=Ease(.2f,1,rank);
             Vector3 Ray(float u,float t)
             {
-                float k=t*(1-(.114f-.078f*reef)*Abs(Sin(PI*6*u))*Pow(t,3));
+                float k=t*(1-(.074f+.093f*mature-.062f*reef)*Abs(Sin(PI*rays*u))*Pow(t,3));
+                k*=1+mature*(.184f*Cos(2*PI*u)-.126f*Sin(PI*u))*t*t;
                 var point=p+new Vector3(s*(-.096f+k*(.772f-.32f*u)*length),
                     k*(.734f-1.066f*u+.13f*Sin(PI*t))*length,
                     .185f*u+k*(.446f+.49f*u)*length);
@@ -226,13 +229,14 @@ namespace Wildform
             Skin At(float u,float t)=>new(joint,tip,Ease(.43f,.844f,t));
             if(genes.AspectRank(Trait.Fins)>0)
             {
-                AspectSail(Trait.Fins,Ray,At,6,length);
+                AspectSail(Trait.Fins,Ray,At,rays,length);
                 return;
             }
-            Sheet(Ray,(u,t)=>Mix(Colors.Accent,Colors.Glow,Ease(.38f,1,t)),At,60,15);
-            for(int j=0;j<=6;j++)
+            Sheet(Ray,(u,t)=>Mix(Mix(Colors.Accent,Colors.Glow,Ease(.38f,1,t)),Colors.Ink,
+                mature*.629f*Rounded((t-.612f+.037f*Cos(4*PI*u))/.053f)),At,rays*10,21);
+            for(int j=0;j<=rays;j++)
             {
-                float u=j/6f;
+                float u=j/(float)rays;
                 mesh.Tube(t=>Ray(u,t),t=>Vector2.one*((.044f-.021f*reef)*(1-t)+.007f),
                     t=>Mix(Colors.Base,Gold,t),t=>At(u,t),Finish.Enamel,14,10);
             }
@@ -241,10 +245,13 @@ namespace Wildform
         void BladeFin(Vector3 p,int s,float rank,int joint,int tip)
         {
             float size=.79f+1.114f*rank;
+            int stage=genes[Trait.BladeFins];
+            float age=Ease(.2f,1,rank);
             // Leave room below the hydrofoil for the bank on a downstroke.
             float dihedral=Has(Trait.Haunches)?.211f:HasLegs?.339f:.218f;
-            Vector3 Blade(float t) => p+new Vector3(s*(-.148f+t*1.237f),-dihedral*t+.052f*Sin(t*PI),
-                .175f+.163f*t+t*t*.441f)*size;
+            Vector3 Blade(float t) => p+new Vector3(s*(-.148f+t*1.237f),-dihedral*t+.052f*Sin(t*PI)+
+                age*.133f*Pow(t,5),.175f+.163f*t+t*t*.441f+
+                age*(.219f*t*t*t-.176f*Sin(t*PI)))*size;
             var a=genes.AspectOf(Trait.BladeFins);
             if(a!=Aspect.None)
             {
@@ -273,11 +280,24 @@ namespace Wildform
                 }
                 return;
             }
-            mesh.Tube(Blade,t=>new Vector2(.303f,.059f)*size*Pow(1-t,.642f),
+            float Chord(float t)=>.303f*size*Pow(1-t,.642f)*(1+age*(.22f*Sin(2*PI*t)+.098f*Cos(31*t)));
+            mesh.Tube(Blade,t=>new Vector2(Chord(t),.059f*size*Pow(1-t,.642f)),
                 _=>Colors.Base,t=>new Skin(joint,tip,Ease(.32f,.85f,t)),
-                Finish.Enamel,30,26,Vector3.forward,0,
+                Finish.Enamel,49,26,Vector3.forward,0,
                 (t,a)=>Mix(Mix(Colors.Base,Colors.Belly,Ease(-.15f,.29f,s*Sin(a))),
-                            Colors.Ink,Ease(.84f,.94f,t)));
+                    Colors.Ink,Ease(.84f-.147f*age,.94f,t)+age*.648f*Ease(.79f,.977f,Cos(a))));
+            // Trailing lobes bend with the foil, sharing its tip weights.
+            for(int j=0;j<stage-2;j++)
+            {
+                float t=.376f+j*.141f;
+                var start=Blade(t);
+                var far=start+new Vector3(s*.198f,.048f,.259f+.093f*age)*size;
+                var point=far+Vector3.forward*(Chord(t)*.76f);
+                mesh.Tube(u=>Curve(start,far-Vector3.right*(s*.115f),point,u),
+                    u=>new Vector2(.114f,.027f)*size*Pow(1-u,.621f),
+                    u=>Mix(Colors.Base,Colors.Ink,u*u),_=>new Skin(joint,tip,Ease(.32f,.85f,t)),
+                    Finish.Enamel,16,10,Vector3.right);
+            }
         }
 
         // Each auxiliary foil has its own socket. A long trailing edge on the
@@ -300,14 +320,17 @@ namespace Wildform
 
         void Frills(Vector3 p,int s,float rank,int joint,int tip)
         {
-            for(int j=0;j<6;j++)
+            int rays=3+genes[Trait.GillFrills];
+            float mature=Ease(.2f,1,rank);
+            for(int j=0;j<rays;j++)
             {
-                float f=j/5f;
+                float f=j/(float)(rays-1);
                 float arc=Lerp(Has(Trait.Mane)||Has(Trait.Shell)?.583f:.729f,.114f,f);
                 var start=Surface(Slide(ShoulderZ,Modifier.FinPosition)+j*.012f,s>0?arc:PI-arc);
                 if(FittedFins)start=Reshape(start);
                 start-=Vector3.right*(s*.061f);
                 var end=p+new Vector3(s*(.232f+.326f*rank),.796f-.974f*f,.458f+.406f*rank)*(.62f+rank*.56f);
+                end+=new Vector3(s*.118f,.266f*(1-2*f),.219f*(1-j%2))*mature;
                 var a=genes.AspectOf(Trait.GillFrills);
                 if(a!=Aspect.None)
                 {
@@ -323,10 +346,19 @@ namespace Wildform
                     if(a==Aspect.Bloom && j%2==0)Daisy(Frond(.88f),new Vector3(s,.3f,-1),.1f*k,tip,j);
                     continue;
                 }
-                mesh.Tube(t=>Curve(start,p+new Vector3(s*.26f,.438f-.464f*f,.32f),end,t),
-                    t=>new Vector2(.116f,.057f)*Sin(PI*t),
+                Vector3 Arch(float t)=>Curve(start,p+new Vector3(s*.26f,.438f-.464f*f,.32f),end,t);
+                mesh.Tube(Arch,t=>new Vector2(.116f,.057f)*Pow(Max(0,Sin(PI*t)),.73f),
                     t=>Mix(Colors.Base,Mix(Colors.Accent,Colors.Glow,t*t),Ease(0,.37f,t)),
-                    t=>new Skin(joint,tip,Ease(.45f,.92f,t)),Finish.Satin,17,12,Vector3.up);
+                    t=>new Skin(joint,tip,Ease(.45f,.92f,t)),Finish.Satin,21,12,Vector3.up);
+                for(int k=0;k<genes[Trait.GillFrills]-1;k++)
+                {
+                    float u=.417f+.129f*k;
+                    var bud=Arch(u);
+                    var endBud=Arch(u+.136f)+new Vector3(s*.131f,.164f*(1-2*f),.066f)*(.61f+.74f*mature);
+                    mesh.Tube(t=>Curve(bud,bud+Vector3.right*(s*.154f),endBud,t),
+                        t=>new Vector2(.037f,.024f)*Sqrt(1-t*t),t=>Mix(Colors.Accent,Colors.Glow,t),
+                        _=>new Skin(joint,tip,Ease(.45f,.92f,u)),Finish.Satin,9,7,Vector3.up);
+                }
             }
         }
 

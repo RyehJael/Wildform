@@ -37,6 +37,7 @@ namespace Wildform
             if(Has(Trait.ManyEyes))widthBase*=.795f;
             if(Has(Trait.ManyEyes)||Has(Trait.FacetEyes)||Has(Trait.MysticEyes))heightBase*=.674f;
             if(flat && Has(Trait.Tusks))widthBase=Min(widthBase,width*.462f);
+            float mature=hooked||probing||flat||cutter>0?0:Ease(.2f,1,rank);
             float lowerLength=hooked?.895f-.079f*hook:probing?.978f:flat?.964f:.919f;
             var seat=Cheek(0,-.17f,-.184f);
             Color amber=Mix(Hex(0xe9891b),Gold,.293f);
@@ -91,6 +92,15 @@ namespace Wildform
                     h=Pow(1-t,.494f);
                     seam=-.059f*u*u-(lower?.043f:.103f)*cutter*u*u*u;
                 }
+                else
+                {
+                    // A short seed bill narrows into a keeled upper plate.
+                    // The lower cutting edge follows the same curved seam.
+                    w*=1+.312f*mature*Sin(PI*t);
+                    float ridge=Pow(Max(0,-Sin(angle)),11);
+                    h*=1+mature*(.417f*ridge+.114f)*Sin(PI*t);
+                    seam+=mature*(.047f*Sin(PI*u)-.091f*u*u*u);
+                }
                 float side=Sin(angle), top=Max(0,-side), baseEdge=Max(0,side);
                 float y=lower ? .032f*top-(flat?.677f:.503f)*baseEdge : .986f*top-.055f*baseEdge;
                 float gap=lower ? (hooked?.042f:flat?.023f:probing?.015f:.027f)*Sqrt(h) : 0;
@@ -117,6 +127,12 @@ namespace Wildform
                             flat?.607f*Ease(.888f,.993f,t-.449f*Cos(a)*Cos(a)*(1-Pow(t,5.7f))):
                             .436f*Ease(.736f,1,t);
                         if(flat)edge*=1-Ease(.902f,1,t);
+                        if(mature>0)
+                        {
+                            float edgeLine=Ease(.539f,.061f,Abs(Sin(a)));
+                            c=Mix(c,Gold,mature*.722f*edgeLine);
+                            dark+=mature*(.534f*Ease(.73f,.889f,t)+.424f*Rounded((t-.642f+.051f*Sin(a))/.044f));
+                        }
                         c=Mix(c,tip,dark);
                         c=Mix(c,Mouth,edge*.913f);
                         mesh.Point(BillPoint(t,a,lower),c,lower?jaw:head,Finish.Enamel,Cos(a),Sin(a),t);
@@ -185,6 +201,12 @@ namespace Wildform
                     _=>dark,t=>new Skin(head,jaw,.46f*Ease(0,.57f,t)),Finish.Velvet,42,9,Vector3.up);
                 if(canine)
                 {
+                    int stage=genes[Trait.Snout];
+                    for(int j=0;j<stage-1;j++)
+                    {
+                        var at=Cheek(s*(.303f+.041f*j),-.038f-.048f*(j%2),.011f);
+                        MuzzleHair(at,s,j,stage,.139f,Colors.Belly,dark);
+                    }
                     if(pad>0)mesh.Oval(tip+new Vector3(s*.114f,.047f,-.076f)*pad,new Vector3(.046f,.041f,.018f)*pad,
                         Hex(0x09060a),head,Finish.Velvet,Quaternion.Euler(0,-s*23,s*17));
                 }
@@ -229,6 +251,20 @@ namespace Wildform
             Bud(genes.Equipped(Slot.Mouth)??Trait.EquineHead,first,Cheek(0,0));
         }
 
+        // Follicles emerge before the long tactile whiskers. Fan a second
+        // row down and behind the first instead of stacking parallel wires.
+        void MuzzleHair(Vector3 p,int s,int j,int stage,float r,Color hair,Color pad)
+        {
+            mesh.Oval(p,Vector3.one*(.079f*r),pad,head,Finish.Velvet,default,9,6);
+            if(stage<3)return;
+            float length=(.93f+.498f*(stage-2)+.138f*Sin(j*1.39f))*r;
+            float tilt=.271f-.21f*j;
+            var elbow=p+new Vector3(s*.433f,tilt+.213f,-.717f)*length;
+            var end=p+new Vector3(s*1.358f,tilt,-.543f+.189f*j)*length;
+            mesh.Tube(t=>Curve(p,elbow,end,t),t=>Vector2.one*(.044f*r)*Pow(1-t,.646f),
+                t=>Mix(pad,hair,Ease(0,.61f,t)),_=>head,Finish.Satin,13,6,Vector3.up);
+        }
+
         void ForkedTongue()
         {
             int first=mesh.Count;
@@ -240,9 +276,10 @@ namespace Wildform
                 int s=side;
                 Vector3 Seam(float t)=>Cheek(w*s*t,-.216f-.069f*Sin(PI*t)-.013f*t*t,.011f);
                 mesh.Tube(Seam,t=>Vector2.one*(.021f*(1-t*t*t*t)),_=>Mouth,_=>head,Finish.Velvet,33,9,Vector3.up);
-                for(int scale=0;scale<7;scale++)
+                int pits=2+genes[Trait.ForkedTongue];
+                for(int scale=0;scale<pits;scale++)
                 {
-                    float at=(scale+.6f)/7;
+                    float at=(scale+.6f)/pits;
                     var p=Seam(at)+Vector3.up*.072f;
                     mesh.Oval(p,new Vector3(.013f,.023f,.011f),Colors.Ink,head,Finish.Velvet);
                 }
@@ -253,18 +290,21 @@ namespace Wildform
             float length=nose*(.209f+.494f*rank);
             var aspect=genes.AspectOf(Trait.ForkedTongue);
             float power=Power(Trait.ForkedTongue);
-            Vector3 Tip(float t)=>mouth+new Vector3(0,-.141f*Sin(PI*t),-length*t*(1+.31f*power));
-            mesh.Tube(t=>Tip(t*.721f),t=>new Vector2(.052f,.021f)*(1-.42f*t),
-                t=>Mix(red,coral,t*.721f),_=>tongueJoint,Finish.Enamel,18,13);
+            float age=Ease(.2f,1,rank);
+            float split=aspect!=Aspect.None?.53f:.76f-.386f*age;
+            Vector3 Tip(float t)=>mouth+new Vector3(0,-.141f*Sin(PI*t)+age*.083f*Sin(2*PI*t)*t,-length*t*(1+.31f*power));
+            Color Scales(float t)=>Mix(Mix(red,coral,t),Colors.Ink,age*Ease(.697f,.976f,t));
+            mesh.Tube(t=>Tip(t*(split+.038f)),t=>new Vector2(.052f,.021f)*(1-.42f*t),
+                t=>Scales(t*split),_=>tongueJoint,Finish.Enamel,18,13);
             for(int side=-1;side<=1;side+=2)
             {
                 int s=side;
                 if(aspect!=Aspect.None)
                     AspectQuill(Trait.ForkedTongue,t=>Tip(.53f+.47f*t)+Vector3.right*s*t*(.094f+.106f*rank),
                         _=>tongueJoint,Vector3.right,.089f,.039f,s);
-                else mesh.Tube(t=>Tip(.68f+.32f*t)+Vector3.right*s*t*(.047f+.09f*rank),
-                    t=>new Vector2(.024f,.015f)*(1-t),t=>Mix(red,coral,.681f+t*.319f),
-                    _=>tongueJoint,Finish.Enamel,12,9);
+                else mesh.Tube(t=>Tip(Lerp(split,1,t))+new Vector3(s*t*(.047f+.184f*age),
+                        .129f*age*t*t*t,0),t=>new Vector2(.031f,.018f)*Pow(1-t,.721f),
+                    t=>Scales(Lerp(split,1,t)),_=>tongueJoint,Finish.Enamel,19,9);
                 mesh.Oval(Cheek(s*.122f,-.031f,.008f),new Vector3(.016f,.029f,.012f),
                     Mouth,head,Finish.Velvet,Quaternion.Euler(0,0,-s*22),13,8);
             }

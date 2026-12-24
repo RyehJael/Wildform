@@ -400,6 +400,7 @@ namespace Wildform
             float f=1-Ease(.89f,1.17f,-p.z/nose);
             y+=skullHeight*height*(brow*f*forehead-jawDrop*front);
             float u=-p.z/nose;
+            SkullContours(u,(p.y-lift)/height,ref lateral,ref y);
             if(skullType==Trait.ReefHead)
             {
                 // Narrow the leading edge of a disc from both sides of
@@ -572,6 +573,7 @@ namespace Wildform
             Vector3 top=Cranium(p);
             float horizontal=Lerp(p.x*baseRadii.x,top.x-headX,t)*(1-.128f*muscle);
             float vertical=Lerp((p.y-lift)*baseRadii.y,top.y-headY,t);
+            ThroatContours(s,collar,topUnit,ref horizontal,ref vertical);
             if(neckType is Trait neck && Power(neck)>0)
             {
                 // Reshape the continuous cross section under the ruff, with
@@ -660,13 +662,13 @@ namespace Wildform
             {
                 // Small swept keels rise from the lateral plates of the skull.
                 for(int s=-1;s<=1;s+=2)
-                for(int j=0;j<3;j++)
+                for(int j=0;j<genes[Trait.RidgedHead]-1;j++)
                 {
-                    float z=-.58f+.105f*j;
+                    float z=-.594f+.081f*j;
                     var root=Surface(z,s>0?.19f:PI-.19f);
                     root.x-=s*.051f;
                     float length=(.261f+.099f*j)*LateGrowth(headRank)*(HasSlot(Slot.Ears)?.474f:1);
-                    var tip=root+new Vector3(s*length,(.21f-.096f*j)*headRank,length*1.217f);
+                    var tip=root+new Vector3(s*length,(.268f-.104f*j)*headRank,length*(1.37f-.112f*j));
                     mesh.Tube(t=>Vector3.Lerp(root,tip,t),t=>new Vector2(.154f,.109f)*headRank*Pow(1-t,.758f),
                         t=>Mix(Colors.Base,Colors.Ink,t*.687f),_=>head,Finish.Enamel,16,12,Vector3.up);
                 }

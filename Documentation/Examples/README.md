@@ -8,18 +8,75 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 
 | Variation | Start | Steps | Try this |
 | --- | --- | ---: | --- |
-| [Tiger](Tiger.wildform) | Lion | [85](Steps/Tiger.txt) | Remove the mane and tail tuft. Change the size and contrast of Stripes. |
-| [Leopard](Leopard.wildform) | Lion | [82](Steps/Leopard.txt) | Give the same cat a lighter frame and a longer tail. Adjust Rosettes separately from the base coat. |
-| [Flowering Stag](Flowering%20Stag.wildform) | Moose | [90](Steps/Flowering%20Stag.txt) | Curve the branches inward. Turn off Bloom on the antlers to inspect the silhouette. |
-| [Dolphin](Dolphin.wildform) | Shark | [136](Steps/Dolphin.txt) | Adjust the forehead and narrow the muzzle. Try different dorsal positions and fluke angles. |
-| [Dragonfly](Dragonfly.wildform) | Blank | [169](Steps/Dragonfly.txt) | Open Veined wings → More. Decrease taper, shorten the hindwings and watch the four lobes change. |
-| [Sun Moth](Sun%20Moth.wildform) | Blank | [125](Steps/Sun%20Moth.txt) | Compare the veined wing settings with Dragonfly. Try removing the Sun Aspect and Mosaic wings style. |
-| [Crystal Centipede](Crystal%20Centipede.wildform) | Blank | [151](Steps/Crystal%20Centipede.txt) | Add segments without lengthening each one. Change leg pairs and spacing separately. |
-| [Storm Beetle](Storm%20Beetle.wildform) | Blank | [141](Steps/Storm%20Beetle.txt) | Widen the shell, adjust the stance, then try a different shape in Crown. |
-| [River Drake](River%20Drake.wildform) | Water Dragon | [116](Steps/River%20Drake.txt) | Change the spacing of its three leg pairs along the sinuous body. Watch it crawl. |
-| [Ice Griffin](Ice%20Griffin.wildform) | Griffin | [47](Steps/Ice%20Griffin.txt) | Compare the folded and open feathers. Adjust layers, sweep and tail spread. |
-| [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [86](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Edit eye pairs and the crest independently. |
-| [Solar Mare](Solar%20Mare.wildform) | Unicorn | [69](Steps/Solar%20Mare.txt) | Vary the length and flow of the mane. Swap Sun on the mane while keeping the tail golden. |
+| [Tiger](Tiger.wildform) | Lion | [61](Steps/Tiger.txt) | Try a shorter brush on the tail. Vary the scale and edging of Stripes. |
+| [Leopard](Leopard.wildform) | Lion | [59](Steps/Leopard.txt) | Give the same cat a lighter frame and a longer tail. Adjust Rosettes separately from the base coat. |
+| [Flowering Stag](Flowering%20Stag.wildform) | Moose | [72](Steps/Flowering%20Stag.txt) | Choose Bloom on the antlers. Switch Orchard to Briar to trade pink, leaf-shaped tines for curling thorns. |
+| [Dolphin](Dolphin.wildform) | Shark | [118](Steps/Dolphin.txt) | Narrow the muzzle. Try different dorsal positions and fluke angles. |
+| [Dragonfly](Dragonfly.wildform) | Blank | [150](Steps/Dragonfly.txt) | In Veined wings, decrease Taper and increase Separation to spread out the four lobes. |
+| [Sun Moth](Sun%20Moth.wildform) | Blank | [103](Steps/Sun%20Moth.txt) | Compare the veined wing settings with Dragonfly. Try removing the Sun Aspect and Mosaic wings style. |
+| [Crystal Centipede](Crystal%20Centipede.wildform) | Blank | [129](Steps/Crystal%20Centipede.txt) | Add segments without lengthening each one. Change leg pairs and spacing separately. |
+| [Storm Beetle](Storm%20Beetle.wildform) | Blank | [133](Steps/Storm%20Beetle.txt) | Widen the shell. Change Storm on the horn from Lightning to Tempest. |
+| [River Drake](River%20Drake.wildform) | Water Dragon | [99](Steps/River%20Drake.txt) | Change the number of leg pairs along the sinuous body. Watch it crawl. |
+| [Ice Griffin](Ice%20Griffin.wildform) | Griffin | [46](Steps/Ice%20Griffin.txt) | Compare the folded and open feathers. Switch Snowfall to Glacier to see how the ice grows. |
+| [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [81](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Choose Moon on the crest to see the orbiting moons of Eclipse. |
+| [Solar Mare](Solar%20Mare.wildform) | Unicorn | [55](Steps/Solar%20Mare.txt) | Lower the mane stage. Switch Daybreak to Starfall while keeping the tail golden. |
+| [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
+
+## Aurelith
+
+[![Aurelith at rest with a silver mane and a golden crown](Aurelith.jpg)](Aurelith.wildform)
+
+Choose **Aurelith** in the last row of **Forms → Variations**. Use **1** to idle, **2** to walk and **3** to run.
+
+Set **Mane** or **Flowing mane** to **Base stage 5** for full, flowing locks. Choose **Aspects → Moon 5 → Aurora 5** to add the light trail. **Silvering** changes the hair color independently. Try **Eclipse** and let the creature stand still. Watch the violet edges trace each tendril as it reaches down and curls around empty air. On a **Tufted tail**, use **Brush length** to bring the long hair toward the hips and **Tip curl** to hook the end. **Edging** also works with Spots and Stripes. The golden drops come from **Sun 5 → Starfall 5** on the antlers. Lower **Beam reach** to zero to bring the cups closer to the ears. [Compare the short and long beams](Beam-reach.jpg).
+
+## Wing Aspects
+
+Load a form below, select its wings and press **V**. Raise an Aspect to stage 5 and try either path. Press **3** to fly and **1** to land. Each row shows the parent and its two paths at stage 5.
+
+| Form | At rest | In flight |
+| --- | --- | --- |
+| Griffin | [Folded pinions](FeatheredRest.jpg) | [Feather fans](FeatheredFlight.jpg) |
+| Dragon | [Gathered membranes](MembraneRest.jpg) | [Spread membranes](MembraneFlight.jpg) |
+| Butterfly | [Upright lobes](VeinedRest.jpg) | [Open lobes](VeinedFlight.jpg) |
+
+Start with **Bloom 5** and advance **Orchard** one step at a time. The Griffin’s outer feathers take on a blush while the shoulder stays green. The vanes broaden into petal cups as the color works its way inward. On the Dragon, each panel cups between the fingers. On the Butterfly, the veins radiate through lobes that take the shape of petals.
+
+Try **Moon 5 → Eclipse** on all three forms. Follow the violet edges as the Griffin’s feathers narrow, the Dragon’s membranes gather into dark flutes and the Butterfly’s outer cells sweep back into hooked folds. Clear the path to see which curves came from Moon.
+
+## Mane Aspects
+
+Compare the [Lion’s ruff](Mane.jpg) with the [Unicorn’s flowing mane](Flowing-mane.jpg). Each row shows one Aspect at stage 5 and the two paths it unlocks, also at stage 5. Press **V** on the mane to try them.
+
+- **Fire** curls the ends upward. **Phoenix** sweeps back into scarlet plumes. **Caldera** forms short folds of black glass with hot seams.
+- Cold mist spills from the **Frost** mane. **Glacier** joins the locks into a ridged mantle of blue ice. **Snowfall** softens the fringe into powdered silk.
+- **Bloom** weaves leafy vines around the neck. **Orchard** opens pink flowers among the leaves. **Briar** hardens the vines into wood studded with hooked thorns.
+- **Storm** sweeps the locks back. **Tempest** rolls the ends into open curls. **Lightning** sends quick flashes along angular forks.
+- **Moon** lifts the hair in pearly folds. **Aurora** trails overlapping curtains of light. **Eclipse** sends violet-edged tendrils creeping down the shoulders.
+- **Sun** spreads the tips into gold rays. **Daybreak** threads fine wisps of rose gold through the hair. **Starfall** draws the ends down into bright drops.
+
+## Antler Aspects
+
+Each row shows an Aspect at stage 5 and the two paths that grow from it. Open a sheet for [stag](Stag-antlers.jpg), [spiked](Spiked-antlers.jpg) or [palmate](Palmate-antlers.jpg) antlers.
+
+Try **Moon 5 → Eclipse** on the Flowering Stag. Turn the creature to see how the hooks frame the gaps between its tines. Switch to **Aurora** and follow the ridges back into the longer, iridescent strands. On the wider palms of the Moose, compare the jagged forks of **Lightning** with the backward sweep of **Tempest**.
+
+## Try both paths
+
+![The twelve paths on the same horn at their final stage](Aspects.jpg)
+
+Choose **Aspects** on an equipped part. Raise an element to stage 5 and press **+** on either path. Each path has five stages. Use **Clear path** to go back to the parent element at 5. Try giving two parts the same element and choosing a different path for each.
+
+Compare all five stages on the same horn. Each sheet shows the original Aspect on top and its two paths below. The camera stays fixed within each row.
+
+| Aspect | First path | Second path |
+| --- | --- | --- |
+| [Fire](Fire-stages.jpg) | Phoenix grows a fan of burning feathers. | Caldera throws molten rock through a split in black glass. |
+| [Frost](Frost-stages.jpg) | Glacier grows a crown of faceted spires. | Snowfall sends tiny snowflakes around a six-pointed star. |
+| [Bloom](Bloom-stages.jpg) | Orchard flowers, then sheds petals. | Briar curls into thorny vines that drip luminous sap. |
+| [Storm](Storm-stages.jpg) | Tempest builds a rain cloud over a spinning funnel. | Lightning draws forked arcs between floating stones. |
+| [Moon](Moon-stages.jpg) | Aurora trails ribbons of light and falling stars. | Eclipse sets small moons in orbit around a dark disc. |
+| [Sun](Sun-stages.jpg) | Daybreak opens a fan of rays around a rising sun. | Starfall hangs stars from chains of gold. |
 
 ## Shape a body
 
@@ -35,7 +92,7 @@ Start with the original form in each row. Under **Traits**, Amber pigment colors
 
 ## Replay a design in Unity
 
-The numbered links above open lists of individual edits in order. Each line is one `DesignStep`. Start from the listed form in the same version of Wildform. A blank start means `new Genome()`. The following example uses only `Wildform.Runtime` and follows the 85 edits from Lion to Tiger.
+The numbered links above open lists of individual edits in order. Each line is one `DesignStep`. Start from the listed form in the same version of Wildform. A blank start means `new Genome()`. The following example uses only `Wildform.Runtime` and follows the 61 edits from Lion to Tiger.
 
 ```csharp
 using System;

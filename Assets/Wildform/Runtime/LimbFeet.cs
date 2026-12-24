@@ -486,6 +486,7 @@ namespace Wildform
             l.knee=Vector3.Lerp(l.root,l.ankle,tall?.293f:.355f)+new Vector3(l.side*splay,0,-flex*sign*.77f);
             l.hock=Vector3.Lerp(l.root,l.ankle,tall?.568f:.67f)+new Vector3(l.side*splay*.52f,0,sign*flex*.804f);
             Articulate(l,index);
+            float mature=tall?Ease(.2f,1,LegRank):0;
             float shank=l.radius*(tall?.553f:.921f);
             float thigh=Min(l.radius*(tall?1.985f:1.54f),(l.hind?.308f:.275f)+.076f*stretch);
             l.depth=thigh;
@@ -495,6 +496,7 @@ namespace Wildform
                 float calf=Lerp(thigh,shank,Ease(tall?.135f:.25f,tall?.455f:.671f,t));
                 float hock=Exp(-Pow((t-.66f)/.076f,2));
                 calf+=shank*(tall?.44f:.19f)*hock;
+                calf*=1+mature*(.389f*Rounded((t-.342f)/.155f)-.179f*Rounded((t-.559f)/.076f)+.199f*hock);
                 calf=Lerp(calf,l.footRadius,Ease(.765f,.964f,t));
                 calf*=Sqrt(Ease(0,.234f,t));
                 return new Vector2(calf,calf*(1+.046f*(1-Ease(.32f,.66f,t))));
@@ -508,7 +510,7 @@ namespace Wildform
                 Vector3 p=Contour(l,t);
                 Vector2 r=Profile(t);
                 float band=tall && t>.65f?Pow(.5f+.5f*Cos(2*PI*(t-.707f)/.058f),4):0;
-                r*=1+.09f*band;
+                r*=1+(.024f+.184f*mature)*band;
                 Color color=Mix(Mix(Colors.Base,finish,Ease(tall?.31f:.47f,.74f,t)),Gold,.48f*band);
                 var skin=LinkSkin(l,t);
                 int from=mesh.Count;
@@ -522,7 +524,11 @@ namespace Wildform
                 else mesh.Pole(from,sides,Vector3.up);
             }
             BlendLimb(first,first+(rings/2)*sides,l.radius*1.07f);
-            if(tall && leg.HasValue)WalkingAspect(l,leg.Value,first,sides,rings);
+            if(tall && leg.HasValue)
+            {
+                DistalLeg(l,leg.Value,first,sides,rings);
+                WalkingAspect(l,leg.Value,first,sides,rings);
+            }
         }
 
         void SprawlingLeg(Limb l,int index)
@@ -566,6 +572,7 @@ namespace Wildform
         void SculptWalkingLimb(Limb l,int index,bool column,bool spring)
         {
             bool hind=l.hind, hoof=Has(Trait.Hooves);
+            float mature=Ease(.2f,1,LegRank);
             float reachRank=L(Branch.LongStride), stout=L(Branch.StoutStride);
             float cat=L(Branch.CatStride);
             bool raptor=Has(Trait.RaptorFeet) && !hind;
@@ -575,6 +582,7 @@ namespace Wildform
             flex=Min(flex,l.spacing*(spring?.231f:.271f));
             if(column) flex*=.21f+.427f*stout;
             flex*=1-.21f*reachRank;
+            if(spring)flex*=.729f+.722f*mature;
             flex*=1-cat*(hind?.266f:.592f);
             float splay=l.side*Min(.091f,l.radius*.52f);
             l.knee=Vector3.Lerp(l.root,l.ankle,(hind?.459f:.432f)-.063f*reachRank)
@@ -612,6 +620,18 @@ namespace Wildform
                 if(column) tendon=.06f*hock+.048f*calf+.009f*Sin(77*t);
                 float x=Lerp(muscle,bone,taper)+bone*tendon;
                 float z=Lerp(deep,bone*1.097f,taper)+bone*(tendon+(column?.031f:.321f)*calf+(column?.012f:.103f)*hock);
+                if(column)
+                {
+                    float folds=Sin(44*t+.81f)*Rounded((t-.557f)/.218f);
+                    x*=1+mature*(.159f*bulge+.133f*calf+.075f*folds+.088f*fetlock);
+                    z*=1+mature*(.121f*calf+.069f*folds-.091f*distalTendon);
+                }
+                else
+                {
+                    float tension=mature*(1-.572f*cat);
+                    x*=1+tension*((spring?.346f:.139f)*calf+.124f*hock-.127f*distalTendon);
+                    z*=1+tension*((spring?.38f:.153f)*bulge+.264f*calf-.124f*distalTendon+.137f*fetlock);
+                }
                 x=Lerp(x,l.footRadius,Ease(.886f,.994f,t))*flare;
                 z=Lerp(z,l.footRadius,Ease(.886f,.994f,t))*flare;
                 Vector3 center=Contour(l,t);
@@ -646,7 +666,76 @@ namespace Wildform
                 else mesh.Pole(from,sides,Vector3.up);
             }
             BlendLimb(first,first+27*sides,muscle*.832f);
-            WalkingAspect(l,column?Trait.Pillars:spring?Trait.Haunches:Trait.Striders,first,sides,rings);
+            if(Nap>0)LegFur(l,first,sides,rings);
+            var part=column?Trait.Pillars:spring?Trait.Haunches:Trait.Striders;
+            DistalLeg(l,part,first,sides,rings);
+            WalkingAspect(l,part,first,sides,rings);
+        }
+
+        // Keep skin details on the loft and above the sole so that they
+        // travel with the knee, hock or shin without moving the foot plant.
+        void DistalLeg(Limb l,Trait part,int first,int sides,int rings)
+        {
+            int stage=genes[part];
+            if(stage<3 || genes.AspectRank(part)>0)return;
+            bool column=part==Trait.Pillars, bird=part==Trait.Stilts, spring=part==Trait.Haunches;
+            bool tuft=!column && !bird;
+            int count=stage-2+(bird?1:0);
+            float depth=l.root.y-l.ankle.y;
+            float length=Min(l.radius*(1.184f+.272f*count),depth*.264f);
+            if(length<.014f)return;
+            var cuticle=Mix(Colors.Base,bird?Gold:Colors.Ink,bird?.729f:.25f);
+            for(int j=0;j<count;j++)
+            {
+                float f=(j+.5f)/count;
+                float t=column?.409f+.243f*f:bird?.655f+.22f*f:spring?.434f+.26f*f:.663f+.138f*f;
+                float a=column?-.961f:bird?-.479f:spring?.513f+.597f*f:.819f+.736f*f;
+                if(l.side<0)a=PI-a;
+                int row=RoundToInt(t*rings);
+                int lane=(RoundToInt(a*sides/(2*PI))+sides)%sides;
+                var p=mesh.Position(first+row*sides+lane);
+                var n=new Vector3(Cos(a),0,Sin(a));
+                var across=Vector3.Cross(n,Vector3.up);
+                var bind=LinkSkin(l,row/(float)rings);
+                float q=length*(1-.289f*f);
+                if(tuft)
+                {
+                    // Close coats lie flush against the hock. Leave the
+                    // longer, swept silhouette for a full guard coat.
+                    float sleek=L(Branch.CatStride)*(1-Ease(0,.74f,Nap));
+                    float sweep=spring?.461f:.292f;
+                    if(Has(Trait.Hooves))sweep*=.604f;
+                    for(int strand=0;strand<6;strand++)
+                    {
+                        float phase=strand*2.39996f+1.3f*j;
+                        float offset=strand/5f-.5f;
+                        var root=p-n*(l.radius*.31f)+across*(l.radius*.94f*offset);
+                        var middle=p+(n*sweep+across*(.598f*offset)+Vector3.forward*.116f-Vector3.up*.353f)*q;
+                        var end=p+(n*(sweep+.079f*Cos(phase))+across*(.668f*offset)+
+                            Vector3.forward*.293f-Vector3.up*(.89f+.119f*Sin(phase)))*q;
+                        if(sleek>0)
+                        {
+                            // Follow the shrinking calf to the next joint.
+                            int strip=first+(lane+strand-3+sides)%sides;
+                            int span=4+strand%3;
+                            var flatRoot=mesh.Position(strip+row*sides)-n*l.radius*.18f;
+                            var ridge=mesh.Position(strip+(row+2)*sides)+n*l.radius*.144f;
+                            var tip=mesh.Position(strip+(row+span)*sides)+n*l.radius*.068f;
+                            root=Vector3.Lerp(root,flatRoot,sleek);
+                            middle=Vector3.Lerp(middle,ridge,sleek);
+                            end=Vector3.Lerp(end,tip,sleek);
+                        }
+                        Fringe(root,middle,end,across,l.radius*.364f,.36f-.19f*sleek,bind,phase);
+                    }
+                }
+                else
+                {
+                    var dim=column?new Vector3(.676f,.348f,.214f):new Vector3(.526f,.368f,.192f);
+                    var turn=Quaternion.LookRotation(n,Vector3.up)*Quaternion.Euler(23,0,0);
+                    mesh.Oval(p-n*(l.radius*.058f),dim*Min(q,l.radius),cuticle,bind,
+                        bird?Finish.Enamel:Finish.Leg,turn,15,9,bird?Gold:Colors.Base);
+                }
+            }
         }
 
         // Approximate the closest point on the fitted belly and blend normals

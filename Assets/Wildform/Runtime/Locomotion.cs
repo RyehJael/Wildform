@@ -24,7 +24,7 @@ namespace Wildform
         {
             const int span=9;
             underside=new Underside[trunkRings*span];
-            ventralPose=new Matrix4x4[bones.Count];
+            ventralPose=new Matrix4x4[pivots.Count];
             for(int ring=0;ring<trunkRings;ring++)
                 for(int i=0;i<span;i++)
                 {
@@ -605,6 +605,30 @@ namespace Wildform
                 // A tall, short-backed animal takes short steps. Match the
                 // recovery arc to the room left for the knee under the chest.
                 if(!Radial && !tall)lift*=Lerp(1/legSpread,1,strideRoom);
+                // A held step uses the same ankle targets and sole clearance
+                // as the walking solver. Ease out as weight returns to the
+                // ground, before flight or when a water stroke takes over.
+                float pose=genes[Modifier.LeadStep]/16f;
+                float carryPaw=0;
+                if(pose!=0)
+                {
+                    bool leading=l.side*pose<0;
+                    float tension=Abs(pose)*AtRest*(1-Clamp01(strike+bite));
+                    float step=Min(l.reach,legLength*1.16f)*tension;
+                    if(i<2)
+                    {
+                        z-=step*(leading?.747f:.636f);
+                        if(leading)
+                        {
+                            carryPaw=tension;
+                            lift+=step*.401f;
+                            release=Max(release,.73f*tension);
+                            fold=Max(fold,.42f*tension);
+                        }
+                    }
+                    else if(i/2==pairCount-1)
+                        z+=leading?-Min(.173f*step,.33f*footGap):.177f*step;
+                }
                 float pitch=0, roll=0, gap=lift;
                 var ground=track==null?new Vector2(0,z):FollowGround(i,z,swing);
                 z=ground.y;
@@ -622,7 +646,7 @@ namespace Wildform
                     // The carpus can start folding before toe-off while the
                     // loaded hoof or pad still rolls about its actual sole.
                     float footCurl=fold*(Gallop && !l.hind?Ease(0,.183f,swing):1);
-                    pitch=roll-tip*footCurl*(1+.446f*run)+(column?6:13)*scoop*scoop*walk;
+                    pitch=roll-tip*footCurl*(1+.446f*run)+(column?6:13)*scoop*scoop*walk-tip*carryPaw;
                     float delta=Sin(pitch*Deg2Rad)-Sin(roll*Deg2Rad);
                     float floorLift=(Cos(pitch*Deg2Rad)-Cos(roll*Deg2Rad))*l.ankle.y+
                         Max(l.heelLength*delta,-l.toe*delta);

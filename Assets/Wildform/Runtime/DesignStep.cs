@@ -4,10 +4,10 @@ using System.Globalization;
 
 namespace Wildform
 {
-    public enum EditKind { Part, Style, Aspect, Shape }
+    public enum EditKind { Part, Style, Aspect, Shape, AspectBranch }
 
     /// <summary>A single transferable edit. Record Kind, Part, the corresponding
-    /// Style, Aspect or Modifier, and Direction to replay outside the designer.
+    /// Style, Aspect, Path or Modifier, and Direction to replay outside the designer.
     /// Equipping a conflicting form replaces the previous occupant of the slot.</summary>
     public readonly struct DesignStep
     {
@@ -15,6 +15,7 @@ namespace Wildform
         public readonly Trait Part;
         public readonly Branch Style;
         public readonly Aspect Aspect;
+        public readonly AspectBranch Path;
         public readonly Modifier Modifier;
         public readonly int Direction;
 
@@ -24,6 +25,7 @@ namespace Wildform
             Part=part;
             Style=default;
             Aspect=default;
+            Path=default;
             Modifier=default;
             Direction=Math.Sign(direction);
         }
@@ -32,6 +34,8 @@ namespace Wildform
         {Kind=EditKind.Style; Style=style;}
         public DesignStep(Trait part,Aspect aspect,int direction):this(part,direction)
         {Kind=EditKind.Aspect; Aspect=aspect;}
+        public DesignStep(Trait part,AspectBranch path,int direction):this(part,direction)
+        {Kind=EditKind.AspectBranch; Path=path; Aspect=AspectBranches.Get(path)?.Parent??Aspect.None;}
         public DesignStep(Trait part,Modifier modifier,int direction):this(part,direction)
         {Kind=EditKind.Shape; Modifier=modifier;}
 
@@ -39,6 +43,7 @@ namespace Wildform
             EditKind.Part=>true,
             EditKind.Style=>(uint)Style<Branches.All.Length && Branches.Get(Style).Parent==Part,
             EditKind.Aspect=>Aspect!=Aspect.None && (uint)Aspect<=Aspects.All.Length && Aspects.Supports(Part),
+            EditKind.AspectBranch=>AspectBranches.Get(Path)!=null && Aspects.Supports(Part),
             EditKind.Shape=>(uint)Modifier<Modifiers.Count && Modifiers.Supports(Part,Modifier),
             _=>false
         };
@@ -54,6 +59,7 @@ namespace Wildform
             return Kind switch {
                 EditKind.Style=>sign+"S"+Id(Genome.SaveIndex(Style)),
                 EditKind.Aspect=>sign+"A"+part+"."+Id((int)Aspect),
+                EditKind.AspectBranch=>sign+"B"+part+"."+Id((int)Path),
                 EditKind.Shape=>sign+"M"+part+"."+Id((int)Modifier),
                 _=>sign+"P"+part
             };
@@ -86,7 +92,7 @@ namespace Wildform
                 return false;
             }
             int option=-1;
-            if(token[1]=='M' || token[1]=='A')
+            if(token[1]=='M' || token[1]=='A' || token[1]=='B')
             {
                 if(at==token.Length || token[at++]!='.')return false;
                 option=ReadId();
@@ -100,6 +106,7 @@ namespace Wildform
                 var edit=token[1] switch {
                     'P'=>new DesignStep(part,direction),
                     'A'=>new DesignStep(part,(Aspect)option,direction),
+                    'B'=>new DesignStep(part,(AspectBranch)option,direction),
                     'M'=>new DesignStep(part,(Modifier)option,direction),
                     _=>default
                 };
@@ -114,6 +121,7 @@ namespace Wildform
             EditKind.Part=>current[Part],
             EditKind.Style=>current[Style],
             EditKind.Aspect=>current.AspectOf(Part)==Aspect?current.AspectRank(Part):0,
+            EditKind.AspectBranch=>current.AspectBranchOf(Part)==Path?current.AspectBranchRank(Part):0,
             _=>current[Modifier]
         };
 
@@ -123,6 +131,9 @@ namespace Wildform
         {
             if(current==null || !IsValid || Kind!=EditKind.Part && !current.Has(Part))return false;
             int stage=Stage(current);
+            if(Kind==EditKind.AspectBranch)
+                return current.AspectOf(Part)==Aspect && current.AspectRank(Part)==AspectBranches.UnlockRank &&
+                    (Direction>0?stage<AspectBranches.MaxRank:stage>0);
             if(Kind!=EditKind.Shape)return Direction>0?stage<Catalogue.MaxRank:stage>0;
             var info=Modifiers.Get(Modifier);
             return current.CanAdjust(Modifier) && (Direction>0?stage<info.Max:stage>info.Min);
@@ -136,6 +147,7 @@ namespace Wildform
                 EditKind.Part=>current.With(Part,next),
                 EditKind.Style=>current.With(Style,next),
                 EditKind.Aspect=>current.WithAspect(Part,Aspect,next),
+                EditKind.AspectBranch=>current.WithAspectBranch(Part,Path,next),
                 _=>current.With(Modifier,next)
             };
         }
@@ -167,6 +179,13 @@ namespace Wildform
                 if(!SameAspect(target,part))
                 {
                     var a=target.AspectOf(part);
+                    if(AspectOf(part)==a && AspectRank(part)==target.AspectRank(part))
+                    {
+                        var path=target.AspectBranchOf(part);
+                        if(path==AspectBranch.None)return new DesignStep(part,AspectBranchOf(part),-1);
+                        int current=AspectBranchOf(part)==path?AspectBranchRank(part):0;
+                        return new DesignStep(part,path,target.AspectBranchRank(part)-current);
+                    }
                     if(a==Aspect.None)return new DesignStep(part,AspectOf(part),-1);
                     int stage=AspectOf(part)==a?AspectRank(part):0;
                     return new DesignStep(part,a,target.AspectRank(part)-stage);

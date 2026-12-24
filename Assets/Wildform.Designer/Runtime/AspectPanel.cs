@@ -17,14 +17,42 @@ namespace Wildform
             Illustration((Trait)((int)Trait.Fire+(int)a-1),x,y,size);
         }
 
+        void PathIcon(Trait part,AspectBranchInfo path,float x,float y,float size)
+        {
+            var sheet=part switch {
+                Trait.Antlers=>AntlerIcons,
+                Trait.Mane=>ManeIcons,
+                Trait.FlowMane=>FlowManeIcons,
+                Trait.Wings=>FeatherIcons,
+                Trait.BatWings=>MembraneIcons,
+                Trait.MothWings=>LobeIcons,
+                _=>AspectIcons
+            };
+            if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
+            const int columns=WildformGame.AspectColumns;
+            int rows=(AspectBranches.All.Length+columns-1)/columns;
+            int index=(int)path.Id-1;
+            var uv=new Rect(index%columns/(float)columns,1-(index/columns+1f)/rows,1f/columns,1f/rows);
+            Paint(Center(x,y,size*1.33f,size*1.33f),Pen.Aura,Alpha(AspectColor(path.Parent),.224f));
+            Paint(Center(x,y,size,size),sheet,Color.white,uv);
+        }
+
+        static string AspectLabel(Genome g,Trait part)
+        {
+            var path=AspectBranches.Get(g.AspectBranchOf(part));
+            return path==null?g.AspectOf(part)+"  "+g.AspectRank(part):path.Name+"  "+g.AspectBranchRank(part);
+        }
+
         void AspectBadge(Genome g,Trait part,float x,float y)
         {
             var a=g.AspectOf(part);
             var circle=Center(x,y,24,24);
             bool over=Target(Inset(circle,-3),Command.OpenAspects,(int)part,
-                a+"  ·  Stage "+g.AspectRank(part)+"  ·  Edit aspect");
+                AspectLabel(g,part)+"  ·  Edit aspect");
             Frame(circle,Ink,over?Ivory:AspectColor(a),12,1.4f);
-            AspectIcon(a,x,y,19);
+            var path=AspectBranches.Get(g.AspectBranchOf(part));
+            if(path==null)AspectIcon(a,x,y,19);
+            else PathIcon(part,path,x,y,22);
         }
 
         void AspectPanel(float x,float w)
@@ -64,19 +92,21 @@ namespace Wildform
             TextAt(Box(label,247,w-214,25),category+"    ·    Part "+(game.TargetIndex+1)+" of "+game.Targets.Count,14,Mint);
             Glyph(Mark.Down,selector.xMax-67,selector.center.y,16,pick?Gold:Mint);
 
+            bool paths=game.PathsOpen;
             for(int i=0;i<Aspects.All.Length;i++)
             {
                 var a=Aspects.All[i];
                 int rank=active==a?g.AspectRank(part):0;
                 var tint=AspectColor(a);
-                var card=Box(x+22,290+i*58,w-44,53);
+                var card=Box(x+22,paths?286+i*49:290+i*58,w-44,paths?45:53);
                 bool focus=game.Row==i;
-                bool hover=Target(card,Command.Select,i);
+                bool hover=Target(card,Command.Select,i,
+                    part is Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(part,a,rank):null);
                 Frame(card,focus?Hex(0x245346):hover?Hex(0x1d463d):rank>0?Hex(0x153c35):Hex(0x113330),
                     focus?Gold:rank>0?tint:hover?Edge:Hex(0x254e43),10,focus?1.75f:1.2f);
                 float y=card.center.y;
                 if(focus) Glyph(Mark.Diamond,card.x+1,y,12,Gold);
-                AspectIcon(a,card.x+36,y,42);
+                AspectIcon(a,card.x+36,y,paths?36:42);
                 TextAt(Box(card.x+73,y-23,88,27),Aspects.Get(a).Name,18,rank>0?tint:focus?Ivory:Pale);
                 for(int j=0;j<Catalogue.MaxRank;j++)
                 {
@@ -93,20 +123,41 @@ namespace Wildform
                 }
                 for(int op=0;op<2;op++)
                 {
-                    bool enabled=op==0?rank>0:rank<Catalogue.MaxRank;
-                    var r=Center(card.xMax-(op==0?81:32),y,39,39);
-                    bool over=enabled && Target(Inset(r,-4),op==0?Command.Subtract:Command.Add,i);
+                    bool open=op==1 && rank==AspectBranches.UnlockRank;
+                    bool enabled=op!=0 || rank>0;
+                    float diameter=paths?35:39;
+                    var r=Center(card.xMax-(op==0?81:32),y,diameter,diameter);
+                    bool over=enabled && Target(Inset(r,-4),op==0?Command.Subtract:Command.Add,i,
+                        open?"Choose a path":op==1?AspectHints.Stage(part,a,rank+1):rank==1?"Remove "+a:
+                        g.AspectBranchRank(part)>0?"Return to stage 4 and clear the path":"Reduce stage");
                     var fill=!enabled?Hex(0x12302e):op==1?(over?Ivory:Gold):(over?Hex(0x316557):Ink);
                     Frame(r,fill,enabled?Gold:Hex(0x36584c),20,1.5f);
-                    Glyph(op==0?Mark.Minus:Mark.Plus,r.center.x,y,21,!enabled?Hex(0x527266):op==1?Ink:Gold);
+                    Glyph(open?Mark.Sprout:op==0?Mark.Minus:Mark.Plus,r.center.x,y,21,!enabled?Hex(0x527266):op==1?Ink:Gold);
                 }
             }
 
             float left=x+28,width=w-56;
-            var choice=Aspects.All[game.Row];
+            var choice=game.FocusedAspect;
             var item=Aspects.Get(choice);
             bool applied=choice==active;
             bool swap=active!=Aspect.None && !applied;
+            var path=game.OnAspectPath?game.AspectPaths[game.Row-Aspects.All.Length]:null;
+            if(paths)
+            {
+                DrawAspectPaths(x,w,g,part,active);
+                bool other=path!=null && g.AspectBranchOf(part)!=path.Id;
+                string actionText=other?(g.AspectBranchRank(part)>0?"Switch to ":"Choose ")+path.Name:
+                    applied?"Preview": "Switch to "+choice;
+                bool fitted=applied && !other;
+                var remove=path==null?Command.ClearAspect:Command.ClearAspectBranch;
+                Button(Box(left,774,126,54),fitted?remove:Command.EditPart,
+                    !fitted?"Edit part":path!=null?"Clear path":"Remove",17);
+                Button(Box(left+136,774,width-136,54),other || !applied?Command.Add:Command.Preview,
+                    (game.Pad?"A   ":"")+actionText,17,true,game.Row);
+                Centered(Center(cx,848,w-34,29),game.Pad?"Y   Choose part    ·    D-pad   Select / stage    ·    B   Back":
+                    "V   Choose part    ·    W / S   Select    ·    A / D   Stage",14,Smoke);
+                return;
+            }
             Line(left,644,width,Hex(0x637456));
             Glyph(Mark.Diamond,cx,644,11,Gold);
             TextAt(Box(left,655,width,43),item.Skill,25,Ivory,TextAnchor.MiddleLeft,true);
@@ -118,17 +169,16 @@ namespace Wildform
                 (Trait.TaperTail,Aspect.Bloom)=>"Curl a flowering sprig above the hips.",
                 (Trait.SpadeTail,Aspect.Fire)=>"Ignite a torch at the end of the tail.",
                 (Trait.SpiritTails,Aspect.Fire)=>"Turn each tail into a dancing flame.",
-                (Trait.FlowMane,Aspect.Bloom)=>"Drape flowering vines down the neck.",
-                (Trait.FlowMane,Aspect.Storm)=>"Roll thunderclouds over the shoulders.",
                 (Trait.MothWings,Aspect.Moon)=>"Stretch starlit silk between silver veins.",
-                _=>item.Description
+                _=>AspectHints.Stage(part,choice,0)
             };
-            TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale);
-            string note=applied ? "Stage "+g.AspectRank(part)+" of 5" :
+            if(applied)design="Next   ·   "+AspectHints.Stage(part,choice,g.AspectRank(part)+1);
+            TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale,fit:true);
+            string note=applied ? "Stage "+g.AspectRank(part)+" of 5    ·    Two paths at stage 5" :
                 swap ? "Replaces "+active+" on this part only." : "Applies to this part only.";
             if(game.RecipePart==part && game.Recipe.Genome.AspectRank(part)>0)
                 note=game.Recipe.Name+"   ·   "+(g.SameAspect(game.Recipe.Genome,part)?"Aspect matched":
-                    "Target "+game.Recipe.Genome.AspectOf(part)+" "+game.Recipe.Genome.AspectRank(part));
+                    "Target "+AspectLabel(game.Recipe.Genome,part));
             else if(game.RecipePart==part)
                 note=game.Recipe.Name+"   ·   "+(active==Aspect.None?"Aspect removed":"Remove "+active+" to match");
             TextAt(Box(left,730,width,32),note,15,swap?Gold:applied?Mint:Smoke);
@@ -138,6 +188,55 @@ namespace Wildform
                 (game.Pad?"A    ":"")+action,18,true,game.Row);
             Centered(Center(cx,848,w-34,29),game.Pad?"Y   Choose part    ·    D-pad   Select / stage    ·    B   Back":
                 "V   Choose part    ·    W / S   Select    ·    A / D   Stage",14,Smoke);
+        }
+
+        void DrawAspectPaths(float x,float w,Genome g,Trait part,Aspect active)
+        {
+            var tint=AspectColor(active);
+            var choices=game.AspectPaths;
+            var current=g.AspectBranchOf(part);
+            float left=x+25,width=w-50;
+            var target=game.RecipePart==part?game.Recipe.Genome:null;
+            string heading=active+" paths";
+            string note=current==AspectBranch.None?"Choose one":AspectLabel(g,part)+" / 5";
+            if(target!=null && !g.SameAspect(target,part))
+                note=target.AspectRank(part)>0?"Target   ·   "+AspectLabel(target,part):"Remove "+active;
+            TextAt(Box(left,581,157,32),heading,18,tint,TextAnchor.MiddleLeft,true);
+            TextAt(Box(left+157,581,width-158,32),note,14,Gold,TextAnchor.MiddleRight,fit:true);
+            for(int j=0;j<choices.Length;j++)
+            {
+                var branch=choices[j];
+                int rank=current==branch.Id?g.AspectBranchRank(part):0;
+                int id=Aspects.All.Length+j;
+                var card=Box(x+22,615+74*j,w-44,68);
+                bool focus=game.Row==id;
+                bool hover=Target(card,Command.Select,id,AspectHints.Stage(part,branch,0));
+                Frame(card,focus?Hex(0x245346):hover?Hex(0x204b40):rank>0?Hex(0x183f37):Hex(0x113330),
+                    focus?Gold:rank>0?tint:hover?Edge:Hex(0x35594e),10,focus?1.8f:1.2f);
+                float y=card.center.y;
+                if(focus)Glyph(Mark.Diamond,card.x+1,y,12,Gold);
+                PathIcon(part,branch,card.x+34,y,58);
+                float tx=card.x+68;
+                TextAt(Box(tx,y-28,100,27),branch.Name,18,rank>0?tint:Ivory,TextAnchor.MiddleLeft,true);
+                for(int n=0;n<AspectBranches.MaxRank;n++)
+                {
+                    float at=tx+107+n*15;
+                    Glyph(Mark.Diamond,at,y-13,11,n<rank?tint:Hex(0x7a968b));
+                    if(n>=rank)Glyph(Mark.Diamond,at,y-13,7,Ink);
+                }
+                TextAt(Box(tx,y-1,card.width-174,28),AspectHints.Stage(part,branch,rank),14,Pale,fit:true);
+                for(int op=0;op<2;op++)
+                {
+                    bool enabled=op==0?rank>0:rank<AspectBranches.MaxRank;
+                    var r=Center(card.xMax-(op==0?81:32),y,38,38);
+                    string tip=op==0?(rank==1?"Clear path":"Reduce stage"):rank==0 && current!=AspectBranch.None?
+                        "Replace "+AspectBranches.Get(current).Name:AspectHints.Stage(part,branch,rank+1);
+                    bool over=enabled && Target(Inset(r,-4),op==0?Command.Subtract:Command.Add,id,tip);
+                    var fill=!enabled?Hex(0x12302e):op==1?(over?Ivory:tint):(over?Hex(0x316557):Ink);
+                    Frame(r,fill,enabled?tint:Hex(0x36584c),19,1.5f);
+                    Glyph(op==0?Mark.Minus:Mark.Plus,r.center.x,y,21,!enabled?Hex(0x527266):op==1?Ink:tint);
+                }
+            }
         }
 
         void TargetGrid(float x,float w)
@@ -168,7 +267,7 @@ namespace Wildform
                 else
                 {
                     AspectIcon(a,label+10,y+13,20);
-                    TextAt(Box(label+26,y+1,width-87,23),a+"   "+g.AspectRank(part)+"/5",13,AspectColor(a));
+                    TextAt(Box(label+26,y+1,width-87,23),AspectLabel(g,part)+"/5",13,AspectColor(a),fit:true);
                 }
             }
             Button(Box(x+24,774,126,54),Command.AspectTargets,game.Pad?"B   Back":"Back",17);

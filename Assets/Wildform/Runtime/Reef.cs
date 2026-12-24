@@ -56,8 +56,28 @@ namespace Wildform
                     float Span(float t)=>Pow(Clamp01(Sin(PI*t)),.68f)*(.42f+.58f*k);
                     mesh.Tube(t=>Cover(t,0),t=>Vector2.one*(Span(t)*.018f),
                         t=>Mix(Colors.Ink,Colors.Base,.33f*t),_=>head,Finish.Velvet,26,9);
+                    if(k<.4f)continue;
                     mesh.Tube(t=>Cover(t,-.036f),t=>new Vector2(.019f,.029f)*Span(t),
                         t=>Mix(Colors.Belly,Colors.Glow,Sin(PI*t)),_=>head,Finish.Enamel,26,10);
+                    if(k<.6f)continue;
+                    // The operculum develops a second swept fold, then
+                    // short rays and an iridescent line of sensory pores.
+                    mesh.Tube(t=>Cover(t,-.096f-.074f*Sin(PI*t)),t=>new Vector2(.034f,.026f)*Span(t),
+                        t=>Mix(Colors.Base,Colors.Accent,.55f*Sin(PI*t)),_=>head,Finish.Iridescent,23,8);
+                    if(k<.8f)continue;
+                    for(int j=0;j<5;j++)
+                    {
+                        float q=.14f+.17f*j;
+                        var origin=Cover(q,-.036f);
+                        float reach=.089f+.142f*Sin(PI*q);
+                        var edge=origin+new Vector3(.102f*s,.142f*(q-.49f),reach);
+                        mesh.Tube(t=>Curve(origin,origin+new Vector3(s*.106f,0,.026f),edge,t),
+                            t=>new Vector2(.049f,.026f)*(1-t*t),t=>Mix(Colors.Base,Colors.Glow,t),
+                            _=>head,Finish.Iridescent,10,6,Vector3.up);
+                        if(k<1)continue;
+                        var bead=Cover(q,-.114f-.069f*Sin(PI*q))+Vector3.right*(s*.037f);
+                        mesh.Oval(bead,.032f*Vector3.one,Colors.Glow,head,Finish.Enamel,default,9,6,Colors.Accent);
+                    }
                 }
             }
             if(HasSlot(Slot.Mouth))return;

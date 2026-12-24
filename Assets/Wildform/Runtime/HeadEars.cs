@@ -79,7 +79,10 @@ namespace Wildform
             Color pink=Mix(Hex(fan?0xf7aaa1:0xfa9791),Colors.Base,fan?.78f:.23f);
             if(!fan)pink=Mix(pink,Hex(0x633820),felineRank);
             pink=Mix(pink,Mix(Colors.Base,Colors.Ink,.532f),ape);
-            int sides=fan?68:42;
+            int stage=genes[fan?Trait.FanEars:Trait.RoundEars];
+            float cup=Ease(.21f,.93f,rank);
+            int lobes=stage+3;
+            int sides=fan?76:52;
             const int rings=30;
             for(int i=0;i<=rings;i++)
             {
@@ -91,7 +94,9 @@ namespace Wildform
                 {
                     float q=PI*2*j/sides;
                     float u=Cos(q)*r,v=Sin(q)*r;
-                    float scallop=fan?1+(.052f*Sin(q*5)+.026f*Sin(q*8))*r:1;
+                    float radial=Cos(q*lobes+.691f*(1-r));
+                    float scallop=fan?1+(.018f+.076f*cup)*radial*r:
+                        1+cup*r*(.052f*Cos(2*q)-.031f*Sin(3*q));
                     float x=w*u*scallop*(fan?1+.357f*v:1-.157f*felineRank);
                     if(!fan)x+=w*felineRank*(.288f*v-.076f*v*v);
                     if(fan && u<0) x*=.715f;
@@ -111,6 +116,23 @@ namespace Wildform
                     float recess=(fan?.048f:.088f)*Max(0,front)*(1-rim);
                     float back=fan?(.311f*u-.07f*v+.149f*u*u):.066f*u;
                     float depth=back+recess+fold-(fan?.091f:.144f)*front-.047f*rim;
+                    if(fan)
+                    {
+                        // A juvenile fan is gathered at its hinge. A broad
+                        // adult pinna opens into alternating convex pleats.
+                        depth+=.151f*cup*radial*r*r+.269f*(1-cup)*u*u;
+                        x*=.75f+.25f*cup;
+                        y+=h*.212f*cup*(u-.52f)*r;
+                    }
+                    else
+                    {
+                        // Raise the outer helix and the fork of cartilage
+                        // inside it. Keep the lower ear lobe soft and full.
+                        float foldAt=.56f+.113f*Sin(2*q)+.061f*v;
+                        float ridge=Rounded((r-foldAt)/.104f)*Ease(-.82f,.048f,v);
+                        depth+=cup*front*(.112f*(1-rim)-.193f*ridge-.148f*rim);
+                        x+=w*cup*(.13f*v-.08f*v*v);
+                    }
                     depth*=1-.259f*ape;
                     if(fan)depth+=.142f*(1-Ease(.118f,.683f,u));
                     // Leave room for the lateral eye row at the inner edge.
@@ -121,7 +143,15 @@ namespace Wildform
                     Color bowl=Mix(pink,Colors.Belly,.091f+.122f*r);
                     float inside=Ease(.02f,.36f,front)*(1-Ease(fan?.587f:.661f,.898f,r));
                     float vein=fan?Pow(Clamp01(.5f+.5f*Cos(12*q-.84f*r)),11)*r*.51f:0;
+                    if(fan)vein+=cup*.72f*Pow(.5f+.5f*radial,5)*r;
+                    else bowl=Mix(bowl,Mix(Colors.Ink,pink,.427f),cup*Ease(.67f,.094f,r));
                     Color pigment=Mix(wall,Mix(bowl,Colors.Base,vein),inside);
+                    if(stage>=4)
+                    {
+                        float edge=Ease(.907f,.996f,r)*Ease(-.08f,.59f,u+.69f);
+                        pigment=Mix(pigment,Colors.Ink,edge*(stage==5?.57f:.28f));
+                        if(stage==5) pigment=Mix(pigment,Colors.Belly,.79f*Rounded((r-.936f)/.019f));
+                    }
                     mesh.Point(point,pigment,new Skin(head,joint,Ease(-.71f,-.171f,u)),
                         Finish.InnerEar,u,inside,.468f);
                 }
@@ -134,14 +164,16 @@ namespace Wildform
         {
             Vector3 a=seat+new Vector3(-s*.063f,-.006f,.026f);
             float reach=width*(.378f+.492f*rank);
+            int rays=3+genes[Trait.FrilledEars];
             Vector3 Leaf(float t,float f)
             {
-                float notch=1-.182f*Abs(Sin(f*PI*4))*t*t;
-                float theta=Lerp(1.044f,-.624f,f);
+                float notch=1-(.089f+.248f*rank)*Abs(Sin(f*PI*(rays-1)))*t*t;
+                notch+=rank*rank*.187f*t*t*Cos(3*PI*f);
+                float theta=Lerp(.78f+.53f*rank,-.48f-.39f*rank,f);
                 return a+new Vector3(s*Cos(theta)*reach*t*notch,
-                    Sin(theta)*reach*t*notch,-.088f*t-.069f*Sin(PI*t)-.036f*Sin(PI*4*f)*t);
+                    Sin(theta)*reach*t*notch,-.088f*t-.069f*Sin(PI*t)-.092f*Sin(PI*(rays-1)*f)*t+.357f*rank*t*t);
             }
-            // Thin, pleated tissue closes around the five flexible spurs.
+            // Thin, pleated tissue closes around the flexible spurs.
             const int sides=42;
             for(int i=0;i<=48;i++)
             {
@@ -158,9 +190,9 @@ namespace Wildform
                 }
                 if(i>0)mesh.Band(first-sides,sides,s<0);
             }
-            for(int i=0;i<5;i++)
+            for(int i=0;i<rays;i++)
             {
-                float f=i*.25f;
+                float f=i/(float)(rays-1);
                 mesh.Tube(t=>Leaf(t,f),t=>Vector2.one*(.039f*Pow(1-t,.65f)),
                     t=>Mix(Colors.Base,Gold,t),t=>new Skin(head,joint,Ease(0,.26f,t)),Finish.Enamel,17,9,Vector3.forward);
             }
@@ -177,34 +209,88 @@ namespace Wildform
             float w=PinnaWidth(rank,tall);
             float sweep=tall?.164f:tuft?.786f:Has(Trait.EquineHead)?.276f:.352f;
             float spread=crown?.133f:.024f;
+            int stage=genes[style];
+            float age=Ease(.23f,1,rank);
+            float roll=tall?.469f*age:tuft?.217f*age:.143f*age;
+            if(HasSlot(Slot.Back))roll*=.67f;
             Vector3 start=seat-new Vector3(.089f*s,.142f,-.036f);
             Vector3 Spine(float t) => start+new Vector3(
-                s*((sweep+.087f*t)*h*t+spread*Sin(1.441f*t)),
-                h*t,(Has(Trait.EquineHead) && !HasSlot(Slot.Mouth) && !crown?-.156f:.043f)*t-.073f*Sin(PI*t));
+                s*((sweep+.087f*t)*h*t+spread*Sin(1.441f*t)+h*roll*(.711f*t*t-.319f*Sin(PI*t))),
+                h*t*(1-.176f*roll*t*t),h*roll*t*t*t+(Has(Trait.EquineHead) && !HasSlot(Slot.Mouth) && !crown?-.156f:.043f)*t-.073f*Sin(PI*t));
             Vector2 Profile(float t)
             {
                 float r=tall?Pow(1-t,.43f)*(.738f+.617f*Sin(PI*t)):
                     Pow(1-t,.724f)*(1.073f+.355f*Sin(PI*t));
-                return new Vector2(w,w*(tuft?.463f:.57f))*r;
+                r*=1+age*(tall?.187f*Sin(2.51f*PI*t):.192f*Sin(PI*t)-.231f*t*t);
+                return new Vector2(w,w*((tuft?.463f:.57f)+.125f*age))*r;
             }
-            Color inner=Mix(Hex(0xf59295),Colors.Accent,.168f);
+            Color inner=Mix(Mix(Hex(0xf59295),Colors.Accent,.168f),Hex(0x67606a),Nap);
             var outline=Mix(Colors.Ink,Hex(0x422a34),.44f);
             mesh.Tube(Spine,Profile,_=>Colors.Base,t=>new Skin(head,joint,Ease(0,.314f,t)),
                 Finish.InnerEar,34,34,Vector3.right,0,(t,a)=>{
                     float pink=Ease(.468f,.763f,Sin(a))*Ease(.153f,.27f,t)*(1-Ease(.693f,.881f,t));
-                    float edge=Ease(.642f,.936f,t);
+                    float edge=Ease(.84f-.31f*age,.938f,t);
+                    if(stage>=3)pink*=1-.71f*age*Ease(.73f,.921f,Sin(a))*Ease(.18f,.67f,t);
                     var outer=Mix(Colors.Base,outline,edge*.82f);
                     return Mix(outer,Mix(inner,Colors.Belly,.55f*Ease(.35f,.841f,t)),pink);
                 });
+            if(stage>=2)
+            {
+                // A raised inner lip traces the pinna toward the folded tip.
+                for(int j=-1;j<=1;j+=2)
+                {
+                    Vector3 Lip(float f)
+                    {
+                        float u=Lerp(.208f,j==1?.885f:.723f,f);
+                        var q=Profile(u);
+                        return Spine(u)+new Vector3(j*q.x*.589f,-s*j*q.x*.184f,-.817f*q.y);
+                    }
+                    mesh.Tube(Lip,t=>Vector2.one*(w*(.082f+.067f*age)*Sin(t*PI)),
+                        t=>Mix(Colors.Base,inner,.59f*t),_=>joint,Finish.InnerEar,22,6);
+                }
+            }
+            if(stage>=4 && !tuft)
+            {
+                int hairs=stage==4?3:7;
+                for(int j=0;j<hairs;j++)
+                {
+                    float u=j/(float)(hairs-1);
+                    var basePoint=Spine(.36f+.146f*u);
+                    var end=Spine(.67f+.28f*u)+new Vector3(w*s*(.921f-.86f*u),.052f,-.084f);
+                    var mid=Vector3.Lerp(basePoint,end,.41f)+Vector3.back*.157f;
+                    mesh.Tube(t=>Curve(basePoint,mid,end,t),
+                        t=>new Vector2(.137f,.098f)*w*Pow(Clamp01(Sin(PI*t)),.59f),
+                        t=>Mix(Colors.Belly,Colors.Base,t),_=>joint,Finish.Hair,11,6);
+                }
+            }
+            if(Nap>0)
+            {
+                // Short guard hairs inside the pinna curl toward the rim.
+                for(int j=0;j<22;j++)
+                {
+                    float u=.26f+.122f*Sin(4.53f*j);
+                    float v=u+(.21f+.31f*Sin(PI*j/22f))*Nap;
+                    float f=j/10.5f-1;
+                    Vector3 Fur(float at,float x)
+                    {
+                        var span=Profile(at);
+                        return Spine(at)+new Vector3(x*span.x,.018f,-span.y*(.98f-.39f*x*x));
+                    }
+                    var a=Fur(u,.29f*f);
+                    var b=Fur(.5f*(u+v),.69f*f)+Vector3.back*.044f;
+                    Fringe(a+Vector3.forward*.022f,b,Fur(v,f*.812f),
+                        Vector3.right,w*.119f*Nap,.966f*Nap,joint,j*2.41f);
+                }
+            }
             if(style==Trait.Ears && Has(Branch.LeafEars))
             {
-                float stage=L(Branch.LeafEars);
+                float growth=L(Branch.LeafEars);
                 int pairs=2+genes[Branch.LeafEars];
                 for(int j=0;j<pairs;j++)
                 {
                     float u=j/(float)(pairs-1);
                     var root=Spine(.23f+.585f*u);
-                    float length=h*(.22f+.411f*stage)*(.84f+.16f*Sin(PI*u));
+                    float length=h*(.22f+.411f*growth)*(.84f+.16f*Sin(PI*u));
                     var end=root+length*new Vector3(s*(1-.439f*u),.161f+.738f*u,.077f);
                     var mid=Vector3.Lerp(root,end,.54f)+new Vector3(s*.082f,-.081f,.068f);
                     var leaf=Mix(Hex(0x2a906f),Colors.Accent,.365f);
@@ -217,10 +303,10 @@ namespace Wildform
             }
             if(style==Trait.Ears && Has(Branch.SplitEars))
             {
-                float stage=L(Branch.SplitEars);
+                float growth=L(Branch.SplitEars);
                 var a=Spine(.158f);
                 var b=a+new Vector3(s*h*.603f,.02f,.07f);
-                var end=a+h*new Vector3(s*(.43f+.49f*stage),.193f+.337f*stage,.071f);
+                var end=a+h*new Vector3(s*(.43f+.49f*growth),.193f+.337f*growth,.071f);
                 mesh.Tube(t=>Curve(a,b,end,t),
                     t=>new Vector2(w*.59f,w*.36f)*Pow(1-t,.614f)*(.73f+Sin(t*PI)),
                     _=>Colors.Base,_=>joint,Finish.InnerEar,24,22,Vector3.up,0,
@@ -228,21 +314,21 @@ namespace Wildform
                         Ease(.25f,.71f,-s*Sin(angle))*Ease(.22f,.38f,t)*(1-Ease(.64f,.9f,t))));
             }
             if(!tuft)return;
-            for(int j=0;j<3;j++)
+            for(int j=0;j<=stage;j++)
             {
-                float f=j*.5f;
+                float f=j/(float)stage;
                 Vector3 a=Spine(.192f+.179f*f);
                 Vector3 b=Spine(.58f)+new Vector3(s*h*.214f,-h*.223f*f,.013f);
-                Vector3 c=Spine(.811f)+new Vector3(s*h*(.251f-.081f*f),h*(.162f-.438f*f),-.031f);
+                Vector3 c=Spine(.811f)+new Vector3(s*h*(.156f+.341f*age-.151f*f),h*(.177f-(.342f+.326f*age)*f),-.031f);
                 mesh.Tube(t=>Curve(a,b,c,t),t=>new Vector2(.109f,.063f)*Pow(Max(0,Sin(PI*t)),.65f)*(1-.44f*t),
                     t=>Mix(Colors.Accent,Colors.Glow,t),_=>joint,Finish.Feather,16,10,Vector3.up);
             }
-            for(int j=0;j<2;j++)
+            for(int j=0;j<1+stage/2;j++)
             {
-                float f=j;
+                float f=j/(float)Max(1,stage/2);
                 Vector3 a=Spine(.641f);
                 Vector3 b=Spine(.961f)+new Vector3(.192f*h*s,0,-.064f);
-                Vector3 c=Spine(1)+new Vector3(s*(.119f+f*.127f)*h,(.353f-f*.203f)*h,-.064f);
+                Vector3 c=Spine(1)+new Vector3(s*(.107f+f*.287f)*h,(.136f+age*.387f-f*.312f)*h,-.064f);
                 mesh.Stem(a,b,c,w*.162f,0,outline,Colors.Glow,joint,Finish.Enamel,14,8);
             }
         }

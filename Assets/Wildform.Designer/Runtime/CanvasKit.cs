@@ -16,7 +16,7 @@ namespace Wildform
         OpenAspects, AspectTargets, CycleTarget, FocusTarget, ClearAspect, EditPart, AutoRotate,
         ExportCode, ImportCode, SetProportion, Shrink, Extend, ResetProportion,
         Fit, PickSetting, Increase, Decrease, DefaultSetting, More, ResetShape, Remove, ChooseStyle, MatchStep,
-        RecipeItem, RecipeSheet, RecipeStart
+        RecipeItem, RecipeSheet, RecipeStart, ClearAspectBranch
     }
 
     public readonly struct Hit
@@ -45,7 +45,8 @@ namespace Wildform
         int index, screenWidth, screenHeight;
         protected readonly Ornaments Pen = new();
         protected readonly Texture2D Logo;
-        protected readonly Texture2D Icons, Portraits, VariationPortraits, PathIcons;
+        protected readonly Texture2D Icons, Portraits, VariationPortraits, PathIcons, AspectIcons, AntlerIcons, ManeIcons, FlowManeIcons,
+            FeatherIcons, MembraneIcons, LobeIcons;
         protected static readonly Color Ivory = Hex(0xfff4d6), Gold = Hex(0xffd680), Pale = Hex(0xd4e3ce),
             Mint = Hex(0x96edbb), Smoke = Hex(0x9ebcb3), Ink = Hex(0x092624), Edge = Hex(0x88774f);
         protected float W, H;
@@ -64,6 +65,13 @@ namespace Wildform
             canvas.sortingOrder = 10;
             Icons=Resources.Load<Texture2D>("Wildform/Parts");
             PathIcons=Resources.Load<Texture2D>("Wildform/Paths");
+            AspectIcons=Resources.Load<Texture2D>("Wildform/AspectPaths");
+            AntlerIcons=Resources.Load<Texture2D>("Wildform/AntlerPaths");
+            ManeIcons=Resources.Load<Texture2D>("Wildform/ManePaths");
+            FlowManeIcons=Resources.Load<Texture2D>("Wildform/FlowManePaths");
+            FeatherIcons=Resources.Load<Texture2D>("Wildform/FeatherPaths");
+            MembraneIcons=Resources.Load<Texture2D>("Wildform/MembranePaths");
+            LobeIcons=Resources.Load<Texture2D>("Wildform/LobePaths");
             Portraits=Resources.Load<Texture2D>("Wildform/Portraits");
             VariationPortraits=Resources.Load<Texture2D>("Wildform/Variations");
             Logo = Resources.Load<Texture2D>("Wildform/Wildform");

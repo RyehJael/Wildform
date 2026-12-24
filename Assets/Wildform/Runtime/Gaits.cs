@@ -13,7 +13,7 @@ namespace Wildform
         internal struct MotionState
         {
             public float travel, pace, ground, launch, wing, wave, skyWave, fin, cruise, level, starting;
-            public float paddle, dive;
+            public float paddle, dive, strideSpeed, flow;
             public Vector2 direction;
         }
 
@@ -160,7 +160,14 @@ namespace Wildform
             if(tailStart>0)MeasureTrain();
             // Supply an explicit mount channel on every mesh the shader can
             // bend. An absent UV set can alias other texture coordinates.
-            if(Has(Trait.Sinuous) || (Axial && !Has(Trait.Mantled)))BindWaveAnchors();
+            if(Has(Trait.Sinuous) || (Axial && !Has(Trait.Mantled)))
+            {
+                // Feather stations depend on the folded mesh. All other
+                // anchors can be calculated while the skeleton is fitted.
+                if(waveVertices==null)FitWaveAnchors();
+                model.SetUVs(2,waveVertices);
+                waveVertices=null;
+            }
             if(genes.CanFly)FitFlightView(interval);
         }
 
@@ -213,18 +220,36 @@ namespace Wildform
         float TravelCycles(float dt)
         {
             float distance=displacement.magnitude;
-            if(distance>0)motion.direction=-displacement/distance;
-            if(!HasLegs)return distance/Max(.5f,Length);
-            float stride=2*stepReach/SupportTime(false,run);
+            if(!HasLegs)return Min(dt*3.4f,distance/Max(.5f,Length));
+            // Keep the last step in world space when the body turns. On a
+            // reversal pass through a gathered stance instead of swapping
+            // fore and aft feet in a single frame. FollowGround still uses
+            // the actual, unfiltered displacement during support.
+            var prior=counterTurn*new Vector3(motion.direction.x,0,motion.direction.y);
+            motion.direction=new Vector2(prior.x,prior.z);
+            if(distance>1e-6f)
+                motion.direction=Vector2.Lerp(motion.direction,-displacement/distance,
+                    motion.travel<=dt*8 || motion.direction.sqrMagnitude<.00001f ? 1 : 1-Exp(-dt*24));
+
+            float stride=Max(.0001f,2*stepReach/SupportTime(false,run));
             float hz=distance/(Max(dt,.00001f)*stride);
-            float normal=Lerp(3.6f,5,run);
-            float excess=Max(0,hz-normal);
-            float limit=normal+2*excess/(2+excess);
-            float stretch=Max(1,hz/limit);
-            float extension=Min(Sqrt(stretch),Radial?1.5f:1.28f);
+            float normal=Lerp(2.55f,3.62f,run)*(InsectLegs?1.18f:1);
+            float speed=Min(hz,normal*5);
+            // Filter stride length and duty, never the distance travelled.
+            // Short tentative steps at low stick deflection also reduce
+            // shoulder heave. The first full step settles over ~100 ms.
+            motion.strideSpeed=Lerp(motion.strideSpeed,speed,1-Exp(-dt*23));
+            float small=Lerp(.22f,1,Ease(.04f,Min(1.16f,slowHz),motion.strideSpeed));
+            walk*=small;
+            float excess=Max(0,motion.strideSpeed-normal);
+            float limit=normal+1.06f*excess/(1.06f+excess);
+            float stretch=Max(1,motion.strideSpeed/limit);
+            float extension=Min(Sqrt(stretch),Radial?1.51f:1.34f);
             stepReach*=extension;
             supportScale=extension/stretch;
-            return distance/(stride*stretch);
+            // An impulse or a leap can outrun the stride. Cap the beat
+            // through the transient instead of skipping a recovery arc.
+            return Min(dt*(normal+1.06f),distance/(stride*stretch*small));
         }
 
         void AdvanceMotion(float dt,MotionSpeed speed,MotionStyle style)
@@ -302,14 +327,18 @@ namespace Wildform
                 motion.wing=Repeat(motion.wing+active*wingHz*effort,1);
             }
             float stream=Has(Trait.Sinuous)?(Aquatic?.123f:0):Has(Trait.Mantled)?.314f:.323f;
-            float stroke=driven?Clamp(displacement.magnitude/Max(.0001f,dt*Length),.65f,2.5f):BeatRate;
+            if(driven)
+            {
+                float rate=Min(3.2f,displacement.magnitude/Max(.0001f,dt*Length));
+                motion.flow=Lerp(motion.flow,rate,1-Exp(-dt*16));
+            }
+            float stroke=driven?Clamp(motion.flow,.65f,2.5f):BeatRate;
             if(flukeStroke>0)
             {
                 stream=Lerp(stream,.079f,flukeStroke);
                 if(driven)
                 {
-                    float rate=displacement.magnitude/Max(.0001f,dt*Length);
-                    stroke=Lerp(stroke,Clamp(rate*1.52f,slowHz*.84f,fastHz*1.14f),flukeStroke);
+                    stroke=Lerp(stroke,Clamp(motion.flow*1.52f,slowHz*.84f,fastHz*1.14f),flukeStroke);
                 }
             }
             motion.wave=Repeat(motion.wave+dt*Lerp(stream,stroke,walk),1);

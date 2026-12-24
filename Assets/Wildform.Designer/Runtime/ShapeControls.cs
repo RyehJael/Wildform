@@ -7,10 +7,12 @@ namespace Wildform
 {
     public sealed partial class WildformGame
     {
-        public int SettingsPerPage=>Settings.Count==5?5:4;
+        // Public values retained for hosts that read the designer cursor.
+        // The base stage and the entire detail list always share one view.
+        public int SettingsPerPage=>Modifiers.MaxDetails;
         public bool InShape { get; private set; }
         public int Setting { get; private set; }
-        public int FirstSetting { get; private set; }
+        public int FirstSetting=>0;
         public IReadOnlyList<ModifierInfo> Settings => Modifiers.For(Selected);
 
         // The two optional frame additions follow the eight body plans in the
@@ -42,15 +44,14 @@ namespace Wildform
         void FocusSetting(int index)
         {
             Setting=Clamp(index,0,Settings.Count);
-            if(Setting<Settings.Count)FirstSetting=Setting/SettingsPerPage*SettingsPerPage;
         }
 
         void EditShape(Modifier? focus=null)
         {
             InPaths=false;
             InShape=!OnForms && !OnAspects && Displayed.Has(Selected);
-            FirstSetting=0;
-            FocusSetting(0);
+            // The final address wraps straight to detail zero on Down.
+            FocusSetting(Settings.Count);
             if(focus.HasValue)
                 for(int i=0;i<Settings.Count;i++)
                     if(Settings[i].Id==focus.Value) { FocusSetting(i);break; }
@@ -121,11 +122,13 @@ namespace Wildform
             EditShape(focus);
             glade?.Reveal(part);
             if(kind==EditKind.Style)ShowPaths(Row);
-            if(kind==EditKind.Aspect)
+            if(kind is EditKind.Aspect or EditKind.AspectBranch)
             {
                 FocusAspect(part);
                 var a=target.AspectOf(part);
                 Row=AspectRow(a==Aspect.None?g.AspectOf(part):a);
+                if(kind==EditKind.AspectBranch && PathsOpen && (a==Aspect.None || a==g.AspectOf(part)))
+                    Row=EffectRow(target.AspectBranchRank(part)>0?target:g,part);
             }
             if(kind==EditKind.Part && InShape)FocusSetting(Settings.Count);
             if(focus.HasValue)
@@ -148,6 +151,9 @@ namespace Wildform
                     return prefix+(target[step.Style]==0?"Remove "+name:name+"  "+target[step.Style]);
                 case EditKind.Aspect:
                     return prefix+(target.AspectRank(part)==0?"Remove "+step.Aspect:step.Aspect+"  "+target.AspectRank(part));
+                case EditKind.AspectBranch:
+                    var path=AspectBranches.Get(step.Path);
+                    return prefix+(target.AspectBranchRank(part)==0?"Remove "+path.Name:path.Name+"  "+target.AspectBranchRank(part));
                 case EditKind.Shape:
                     var info=Modifiers.Get(step.Modifier);
                     return prefix+(target.HasChanges(info.Id)?"":"Reset ")+info.LabelFor(part)+"  "+info.Format(target[info.Id]);

@@ -74,7 +74,9 @@ namespace Wildform
             var seat=Surface((ridge && !Has(Trait.ManyEyes)?-.67f:-.573f)*nose,PI*.5f);
             float span=nose*(.748f+1.382f*k)*(ridge?.189f:high?.663f:1);
             float rise=height*(.361f+.714f*k)*(high?1.36f:1);
-            Vector3 Spine(float t)=>seat+new Vector3(0,-.297f*height+rise*1.138f*t+.093f*Sin(PI*t),span*t);
+            float mature=Ease(.2f,1,k);
+            Vector3 Spine(float t)=>seat+new Vector3(0,-.297f*height+rise*1.138f*t+.093f*Sin(PI*t),
+                span*t*(1-.388f*mature*(1-t)));
             var baseColor=Mix(Colors.Base,Colors.Accent,.153f);
             var tip=Mix(Hex(0xbf4220),Colors.Accent,.39f);
             tip=Mix(tip,Colors.Ink,charge);
@@ -92,6 +94,19 @@ namespace Wildform
                     var pigment=Mix(c,Gold,.413f*Ease(.731f,1,t)+line+.184f*Ease(.83f,.97f,Sin(a)));
                     return Mix(Colors.Base,pigment,Ease(.073f,.357f,t));
                 });
+            // Backward-facing denticles grow along the trailing edge.
+            if(charge==0)
+            for(int j=1;j<genes[Trait.CranialBlade];j++)
+            {
+                float f=j/(float)genes[Trait.CranialBlade];
+                float at=.239f+.597f*f;
+                var root=Spine(at);
+                float reach=(1.537f-.647f*f)*thickness*(.961f+.413f*mature)*(ridge?.563f:1);
+                var tipPoint=root+new Vector3(0,reach*(.063f+.537f*f),reach);
+                mesh.Tube(u=>Curve(root+Vector3.down*.074f,root+Vector3.forward*reach*.726f,tipPoint,u),
+                    u=>new Vector2(.076f*width,.148f)*Pow(1-u,.963f),
+                    u=>Mix(tip,Gold,u*u),_=>head,Finish.Enamel,18,12,Vector3.right);
+            }
             if(charge>0)
             {
                 int count=2+(genes[Branch.StormCrown]+1)/2;

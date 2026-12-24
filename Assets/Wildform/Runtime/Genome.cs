@@ -266,22 +266,59 @@ namespace Wildform
         public int AspectCount { get; private set; }
         public int ModifierCount { get; private set; }
         public int PartCount { get; private set; }
+        // The original 30 values describe the six ordinary Aspects. Each
+        // subsequent block of five is a path that implies its parent at five.
+        const int CoreEffects=30;
         public Aspect AspectOf(Trait part)
         {
             int code=aspects[(int)part];
+            if(code>CoreEffects)return AspectBranches.Get(AspectBranchOf(part)).Parent;
             return code==0?Aspect.None:(Aspect)(1+(code-1)/Catalogue.MaxRank);
         }
 
-        public int AspectRank(Trait part) => aspects[(int)part]==0?0:1+(aspects[(int)part]-1)%Catalogue.MaxRank;
+        public int AspectRank(Trait part)
+        {
+            int code=aspects[(int)part];
+            return code>CoreEffects?AspectBranches.UnlockRank:code==0?0:1+(code-1)%Catalogue.MaxRank;
+        }
+
+        public AspectBranch AspectBranchOf(Trait part)
+        {
+            int code=aspects[(int)part]-CoreEffects;
+            return code<=0?AspectBranch.None:(AspectBranch)(1+(code-1)/AspectBranches.MaxRank);
+        }
+
+        public int AspectBranchRank(Trait part)
+        {
+            int code=aspects[(int)part]-CoreEffects;
+            return code<=0?0:1+(code-1)%AspectBranches.MaxRank;
+        }
 
         public Genome WithAspect(Trait part,Aspect aspect,int rank)
         {
             if(!Has(part) || !Aspects.Supports(part) || (uint)aspect>(uint)Aspects.All.Length)return this;
             rank=Mathf.Clamp(rank,0,Catalogue.MaxRank);
-            byte code=(byte)(rank==0 || aspect==Aspect.None?0:((int)aspect-1)*Catalogue.MaxRank+rank);
+            if(AspectOf(part)==aspect && AspectRank(part)==rank)return this;
+            return SetEffect(part,rank==0 || aspect==Aspect.None?0:((int)aspect-1)*Catalogue.MaxRank+rank);
+        }
+
+        /// <summary>A path requires its parent at five. Setting the active path
+        /// to zero leaves the root Aspect in place. Changing roots clears it.</summary>
+        public Genome WithAspectBranch(Trait part,AspectBranch path,int rank)
+        {
+            var info=AspectBranches.Get(path);
+            if(info==null || AspectOf(part)!=info.Parent || AspectRank(part)!=AspectBranches.UnlockRank)return this;
+            rank=Mathf.Clamp(rank,0,AspectBranches.MaxRank);
+            if(rank==0 && AspectBranchOf(part)!=path)return this;
+            return SetEffect(part,rank==0?(int)info.Parent*Catalogue.MaxRank:
+                CoreEffects+((int)path-1)*AspectBranches.MaxRank+rank);
+        }
+
+        Genome SetEffect(Trait part,int code)
+        {
             if(aspects[(int)part]==code)return this;
             var next=Copy();
-            next.aspects[(int)part]=code;
+            next.aspects[(int)part]=(byte)code;
             next.ReconcileShape(null);
             return next.Measure();
         }
@@ -369,7 +406,7 @@ namespace Wildform
             Growth=Count=PartCount=AspectCount=ModifierCount=0;
             foreach(sbyte value in shape)if(value!=0)ModifierCount++;
             for(int i=0;i<aspects.Length;i++)
-                if(aspects[i]>0){AspectCount++; Count++; Growth+=AspectRank((Trait)i); }
+                if(aspects[i]>0){AspectCount++; Count++; Growth+=AspectRank((Trait)i)+AspectBranchRank((Trait)i); }
             foreach(byte n in ranks){Growth+=n;if(n>0){Count++;PartCount++;}}
             foreach(byte n in specializations){Growth+=n;if(n>0)Count++;}
             return this;
@@ -435,6 +472,46 @@ namespace Wildform
         static int UprightPaths => SaveIndex(Branch.Rorqual);
         static int SavedPaths => Branches.All.Length+2;
 
+        // 'V' is outside the old alphabet. For a branching design, store a
+        // pair of digits per eligible installed part, in permanent part order.
+        // This leaves room for full shape data inside the WF1 clipboard limit.
+        string EncodeEffects()
+        {
+            if(AspectCount==0)return "";
+            if(!Array.Exists(aspects,b=>b>CoreEffects))
+            {
+                var plain=new char[SavedParts];
+                Array.Fill(plain,'0');
+                for(int i=0;i<aspects.Length;i++)plain[SaveIndex((Trait)i)]=Alphabet[aspects[i]];
+                return new string(plain);
+            }
+            var packed=new System.Text.StringBuilder("V");
+            for(int i=0;i<aspects.Length;i++)
+            {
+                if(ranks[i]==0 || !Aspects.Supports((Trait)i))continue;
+                packed.Append(Alphabet[aspects[i]/Alphabet.Length]);
+                packed.Append(Alphabet[aspects[i]%Alphabet.Length]);
+            }
+            return packed.ToString();
+        }
+
+        bool ReadEffects(string codes)
+        {
+            int at=1;
+            bool branched=false;
+            for(int i=0;i<aspects.Length;i++)
+            {
+                if(ranks[i]==0 || !Aspects.Supports((Trait)i))continue;
+                if(at+2>codes.Length)return false;
+                int high=Alphabet.IndexOf(codes[at++]),low=Alphabet.IndexOf(codes[at++]);
+                int code=high*Alphabet.Length+low;
+                if(high<0 || low<0 || code>CoreEffects+AspectBranches.All.Length*AspectBranches.MaxRank)return false;
+                branched|=code>CoreEffects;
+                aspects[i]=(byte)code;
+            }
+            return branched && at==codes.Length;
+        }
+
         public string Encode()
         {
             // WF1 imports require a byte-for-byte round trip. Keep the original
@@ -448,7 +525,8 @@ namespace Wildform
             }
             int end=SavedParts+1+paths;
             // Preserve existing share codes exactly until a dimension is edited.
-            int suffix=end+1+(AspectCount==0?0:SavedParts);
+            string effects=EncodeEffects();
+            int suffix=end+1+effects.Length;
             bool modern=NeedsShapeField();
             bool extended=!modern && Array.Exists(shape,n=>n!=0);
             var chars=new char[suffix+(extended?1+2*Proportions.Count:0)];
@@ -458,7 +536,7 @@ namespace Wildform
             for(int i=0;i<specializations.Length;i++)
                 if(specializations[i]!=0)chars[SavedParts+1+SaveIndex((Branch)i)]=(char)('0'+specializations[i]);
             chars[end]='~';
-            if(AspectCount>0)for(int i=0;i<aspects.Length;i++)chars[end+1+SaveIndex((Trait)i)]=Alphabet[aspects[i]];
+            effects.CopyTo(0,chars,end+1,effects.Length);
             if(extended)
             {
                 chars[suffix++]='~';
@@ -472,7 +550,9 @@ namespace Wildform
             return modern?new string(chars)+EncodeShape():new string(chars);
         }
 
-        public static bool TryDecode(string data, out Genome genome)
+        public static bool TryDecode(string data,out Genome genome)=>TryDecode(data,out genome,false);
+
+        internal static bool TryDecode(string data,out Genome genome,bool requireCanonical)
         {
             genome=new Genome();
             if(string.IsNullOrEmpty(data) || data.Length>512)return false;
@@ -562,7 +642,11 @@ namespace Wildform
                 }
                 if(!extended)return false;
             }
-            if(fields.Length>=3)
+            if(fields.Length>=3 && fields[2].StartsWith("V",StringComparison.Ordinal))
+            {
+                if(length!=SavedParts || !next.ReadEffects(fields[2]))return false;
+            }
+            else if(fields.Length>=3)
             {
                 var codes=fields[2];
                 if(codes.Length!=0 && codes.Length!=length)return false;
@@ -619,6 +703,8 @@ namespace Wildform
                     if(!next.Equipped(Slot.Marking).HasValue)next=next.With(Trait.Dusting,next[Branch.MosaicWings]);
                 }
             }
+            if(requireCanonical && next.Measure().Encode()!=data)return false;
+            if(modern)next.MigrateShape();
             genome=next.Measure();
             return true;
         }
@@ -653,6 +739,13 @@ namespace Wildform
                     if(result.Has(part) && Aspects.Supports(part) && random.Next(100)<14)
                         result=result.WithAspect(part,Aspects.All[random.Next(Aspects.All.Length)],random.Next(1,6));
             if(!varyShape)return result;
+            foreach(var group in Catalogue.Groups)
+                foreach(var part in group)
+                    if(result.AspectRank(part)==AspectBranches.UnlockRank && random.Next(3)!=0)
+                    {
+                        var pair=AspectBranches.For(result.AspectOf(part));
+                        result=result.WithAspectBranch(part,pair[random.Next(pair.Length)].Id,random.Next(1,AspectBranches.MaxRank+1));
+                    }
             // Choose a few legible changes per fitted part. Full extremes
             // remain available to a designer arranging the sockets by hand.
             foreach(var group in Catalogue.Groups)

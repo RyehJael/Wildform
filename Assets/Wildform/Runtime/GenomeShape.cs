@@ -15,8 +15,8 @@ namespace Wildform
             get
             {
                 int saved=shape[(int)id];
-                if(!Absolute(id))return saved;
-                return saved==0?Default(id):saved-1;
+                if(saved==0)return Default(id);
+                return Absolute(id)?saved-1:saved;
             }
         }
         public float Scale(Modifier id)=>Modifiers.Scale(this[id]);
@@ -42,13 +42,24 @@ namespace Wildform
             Modifier.SwimStroke=>HasChanges(Modifier.TailPlane)?this[Modifier.TailPlane]>=9?1:0:
                 this[Branch.FlukeTail]>0 || this[Branch.Rorqual]>0?1:0,
             Modifier.Palmation=>4*this[Branch.PalmateAntlers],
+            // Physical locks, drape and wind response develop together.
+            Modifier.HairLength=>HairStage(-5,-3,0,1,Has(Trait.FlowMane)?5:2),
+            Modifier.HairVolume=>HairStage(-4,-2,0,1,3),
+            Modifier.HairFlow=>HairStage(-4,-2,0,2,6),
+            Modifier.HairCurl=>HairStage(-6,-3,0,2,6),
             _=>0
+        };
+
+        int HairStage(int one,int two,int three,int four,int five)=> (this[Trait.Mane]+this[Trait.FlowMane]) switch {
+            1=>one,2=>two,3=>three,4=>four,5=>five,_=>0
         };
 
         static bool SharedFrame(Modifier id) => id is Modifier.BodyLength or Modifier.BodyThickness or
             Modifier.Taper or Modifier.Posture;
 
-        public Trait? Owner(Modifier id)
+        public Trait? Owner(Modifier id)=>Owner(id,false);
+
+        Trait? Owner(Modifier id,bool archive)
         {
             // Keep the old dimensions editable on their original frames.
             // On segmented animals, the same control describes one link.
@@ -56,7 +67,8 @@ namespace Wildform
             if(id==Modifier.BodyLength && Has(Trait.Length))return Trait.Length;
             if(id==Modifier.BodyThickness && Has(Trait.Bulk))return Trait.Bulk;
             Slot slot=Modifiers.SlotFor(id);
-            if(Equipped(slot) is Trait fitted && Modifiers.Supports(fitted,id))return fitted;
+            if(Equipped(slot) is Trait fitted &&
+                (archive?Modifiers.WireSupports(fitted,id):Modifiers.Supports(fitted,id)))return fitted;
             if(slot==Slot.Free && Modifiers.FreeOwner(id) is Trait trait && Has(trait))return trait;
             if(SharedFrame(id))
             {
@@ -124,7 +136,7 @@ namespace Wildform
             return true;
         }
 
-        // Keep every old share string byte-identical. Use a compact fourth
+        // Keep the field order of existing saves. Use a compact fourth
         // field for independent styling or new dimensions. A length byte makes
         // a truncated base64 payload invalid even at a complete block boundary.
         bool NeedsShapeField()
@@ -148,9 +160,23 @@ namespace Wildform
             var bytes=new byte[end+1];
             int count=0;
             for(int i=0;i<end;i++)
-                if(Owner((Modifier)i).HasValue)bytes[++count]=unchecked((byte)shape[i]);
+                if(Owner((Modifier)i,true).HasValue)bytes[++count]=unchecked((byte)shape[i]);
             bytes[0]=(byte)count;
             return "~M"+Convert.ToBase64String(bytes,0,count+1).TrimEnd('=').Replace('+','-').Replace('/','_');
+        }
+
+        // Validate the complete legacy payload before dropping retired dials.
+        // A former light trail becomes an editable Moon path when the socket
+        // is free. Never replace another element to perform this migration.
+        void MigrateShape()
+        {
+            if(HasChanges(Modifier.HairTrail) && Equipped(Slot.Back) is Trait hair &&
+                AspectBranchRank(hair)==0 && AspectOf(hair) is Aspect.None or Aspect.Moon)
+            {
+                int rank=Mathf.Clamp((this[Modifier.HairTrail]+3)/5,1,AspectBranches.MaxRank);
+                aspects[(int)hair]=(byte)(CoreEffects+((int)AspectBranch.Aurora-1)*AspectBranches.MaxRank+rank);
+            }
+            ReconcileShape(null);
         }
 
         bool ReadShape(string field)
@@ -163,15 +189,16 @@ namespace Wildform
             if(bytes.Length<1 || bytes.Length!=bytes[0]+1 || bytes[0]>shape.Length)return false;
             int at=1;
             for(int i=0;i<shape.Length && at<bytes.Length;i++)
-                if(Owner((Modifier)i).HasValue)shape[i]=unchecked((sbyte)bytes[at++]);
+                if(Owner((Modifier)i,true).HasValue)shape[i]=unchecked((sbyte)bytes[at++]);
             if(at!=bytes.Length)return false;
             for(int i=0;i<shape.Length;i++)
             {
                 if(shape[i]==0)continue;
                 var id=(Modifier)i;
                 var option=Modifiers.Get(id);
-                int value=this[id];
-                if(!CanAdjust(id) || value<option.Min || value>option.Max || value==Default(id))return false;
+                int value=Absolute(id)?shape[i]-1:shape[i];
+                if(!Owner(id,true).HasValue || id==Modifier.LegSpacing && this[Modifier.LegPairs]<2 ||
+                    value<option.Min || value>option.Max || Absolute(id) && value==Default(id))return false;
             }
             return NeedsShapeField() && EncodeShape()=="~"+field;
         }

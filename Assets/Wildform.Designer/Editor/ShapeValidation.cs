@@ -36,6 +36,8 @@ namespace Wildform.EditorTools
                     EditKind.Part=>next[edit.Part]-current[edit.Part],
                     EditKind.Shape=>next[edit.Modifier]-current[edit.Modifier],
                     EditKind.Style=>next[edit.Style]-current[edit.Style],
+                    EditKind.AspectBranch=>next.AspectBranchRank(edit.Part)-
+                        (current.AspectBranchOf(edit.Part)==edit.Path?current.AspectBranchRank(edit.Part):0),
                     _=>next.AspectRank(edit.Part)-(current.AspectOf(edit.Part)==edit.Aspect?current.AspectRank(edit.Part):0)
                 };
                 Require(delta==edit.Direction,"non-unit edit at "+edit.Part);
@@ -54,7 +56,7 @@ namespace Wildform.EditorTools
             foreach(var part in group)
             {
                 var profile=Modifiers.For(part);
-                Require(profile.Count>0,part+" has no settings");
+                Require(profile.Count is >0 and <=4,part+" should fit on one detail page");
                 var example=blank.Equip(part);
                 Require(example.Has(part) && example.Equip(part)==example && example.PartCount==1,"fit "+part);
                 Require(profile.Select(p=>p.Id).Distinct().Count()==profile.Count,part+" duplicate");
@@ -95,8 +97,14 @@ namespace Wildform.EditorTools
                 }
                 parts++;
             }
-            Require(used.Count==Modifiers.Count,"unreachable modifier");
-            var single=blank.Equip(Stilts);
+            Require(used.Count==Modifiers.Active.Count && used.SetEquals(Modifiers.Active.Select(m=>m.Id)),
+                "available modifier catalogue");
+            var ruff=blank.With(Mane,5);
+            Require(ruff.ModifierCount==0 && ruff[HairLength]>0 && ruff[HairVolume]>0 &&
+                ruff[HairFlow]>0 && ruff[HairCurl]>0 && ruff[HairTrail]==0,"natural stage five mane");
+            foreach(var id in new[]{HairLength,HairVolume,HairFlow,HairCurl,HairTrail})
+                Require(!used.Contains(id) && !ruff.CanAdjust(id) && ruff.Adjust(id,1)==ruff,"retired "+id);
+            var single=blank.Equip(Crawler).With(LegPairs,1);
             Require(!single.CanAdjust(LegSpacing) && single.Adjust(LegSpacing,1)==single &&
                 single.With(LegPairs,2).Adjust(LegSpacing,1).With(LegPairs,1).Matches(single),"nothing to space at one pair");
             var linked=blank.Equip(Segmented).With(Segments,17).With(BodyThickness,8).With(BodyLength,-4);
@@ -145,20 +153,42 @@ namespace Wildform.EditorTools
             foreach(var group in Catalogue.Groups.SelectMany(g=>g).GroupBy(t=>Catalogue.Get(t).Slot))
                 if(group.Key!=Slot.Free)full=full.Equip(group.OrderByDescending(t=>Modifiers.For(t).Count).First());
             full=full.Equip(BroadHead).With(Branch.BaleenHead,4).WithAspect(BroadHead,Aspect.Storm,5);
-            int available=0;
-            for(int i=0;i<Modifiers.Count;i++)
+            Genome Fill(Genome basis)
             {
-                var id=(Modifier)i;
-                if(!full.Owner(id).HasValue)continue;
-                available++;
-                var info=Modifiers.Get(id);
-                full=full.With(id,full[id]==info.Max?info.Min:info.Max);
-                Require(full.HasChanges(id),"maximal code "+id);
+                int available=0;
+                for(int i=0;i<Modifiers.Count;i++)
+                {
+                    var id=(Modifier)i;
+                    if(!basis.Owner(id).HasValue)continue;
+                    available++;
+                    var info=Modifiers.Get(id);
+                    basis=basis.With(id,basis[id]==info.Max?info.Min:info.Max);
+                    Require(basis.HasChanges(id),"maximal code "+id);
+                }
+                Require(available==basis.ModifierCount,"mixed controls");
+                return basis;
             }
-            string largest=CreatureCode.Encode(full);
-            Require(available==full.ModifierCount && largest.Length+2<=512 &&
-                CreatureCode.TryDecode(largest+"\r\n",out var all) && full.Matches(all),"full transfer envelope");
-            RoundTrip(full,"maximal profile");
+            int Envelope(Genome design)
+            {
+                string code=CreatureCode.Encode(design);
+                Require(code.Length+2<=512 && CreatureCode.TryDecode(code+"\r\n",out var all) &&
+                    design.Matches(all) && CreatureCode.Encode(all)==code,"full transfer envelope");
+                return code.Length;
+            }
+            // A shorter editor profile can occupy more bytes when it has
+            // reserved positions from older designs. Stress both layouts.
+            var dense=full;
+            foreach(var part in new[]{Streamlined,ManyEyes,Snout,Antlers,Haunches,TuftTail,MothWings,Mane,Rosettes,Fur})
+                dense=dense.Equip(part);
+            dense=Fill(dense);
+            int plainSize=Envelope(dense);
+            foreach(var part in Catalogue.Groups.SelectMany(g=>g))
+                if(dense.Has(part) && Aspects.Supports(part))
+                    dense=dense.WithAspect(part,Aspect.Moon,5).WithAspectBranch(part,AspectBranch.Eclipse,5);
+            int packedSize=Envelope(dense);
+            Require(packedSize<plainSize && dense.AspectCount>1,"packed aspect paths");
+            full=Fill(full);
+            int standardSize=Envelope(full);
             Rebuild(blank,full);
             Rebuild(full,blank);
             var dyes=blank.Equip(Verdant).Equip(Amber).Equip(Melanism)
@@ -181,6 +211,8 @@ namespace Wildform.EditorTools
                     var styles=Branches.For(part);
                     if(styles.Length>0 && rng.Next(2)==0)g=g.With(styles[rng.Next(styles.Length)].Id,rng.Next(1,6));
                     if(Aspects.Supports(part) && rng.Next(3)==0)g=g.WithAspect(part,Aspects.All[rng.Next(Aspects.All.Length)],rng.Next(1,6));
+                    if(g.AspectRank(part)==AspectBranches.UnlockRank && rng.Next(2)==0)
+                        g=g.WithAspectBranch(part,AspectBranches.For(g.AspectOf(part))[rng.Next(2)].Id,rng.Next(1,6));
                     foreach(var info in Modifiers.For(part))
                         if(rng.Next(2)==0)g=g.With(info.Id,rng.Next(info.Min,info.Max+1));
                 }
@@ -190,7 +222,7 @@ namespace Wildform.EditorTools
             }
             int commands=Transfers(linked);
             Controls();
-            Debug.Log($"Wildform shape rules passed. {commands} commands, {parts} parts, {used.Count} modifiers, {settings} settings, {steps} mixed edits, {largest.Length} characters for {available} simultaneous settings.");
+            Debug.Log($"Wildform shape rules passed. {commands} commands, {parts} parts, {used.Count} modifiers, {settings} settings, {steps} mixed edits, {standardSize} characters for {full.ModifierCount} simultaneous settings. Dense layouts {plainSize} plain, {packedSize} branched.");
         }
 
         static int Transfers(Genome start)
@@ -209,12 +241,15 @@ namespace Wildform.EditorTools
                 Check(new DesignStep(part,by));
                 foreach(var style in Branches.For(part))Check(new DesignStep(style.Id,by));
                 if(Aspects.Supports(part))
+                {
                     foreach(var aspect in Aspects.All)Check(new DesignStep(part,aspect,by));
+                    foreach(var path in AspectBranches.All)Check(new DesignStep(part,path.Id,by));
+                }
                 foreach(var info in Modifiers.For(part))
                     Check(new DesignStep(part,info.Id,by));
             }
             foreach(string bad in new[]{null,"","0P0","+P","-P00","-P109","-P999","+A1.0","+A1.7",
-                "+S999","+M12.2","+M0.","+M0.000","+M8.999","+Z2","-P0 ","+M1.2.3","-M1.9999999"})
+                "+B0.0","-B1.13","+B12.1","+B1.01","+B2.","+B1","+S999","+M12.2","+M0.","+M0.000","+M8.999","+Z2","-P0 ","+M1.2.3","-M1.9999999"})
                 Require(!DesignStep.TryDecode(bad,out _),"invalid token "+bad);
             var history=new Lineage();
             var mirror=history.Current;
@@ -296,6 +331,50 @@ namespace Wildform.EditorTools
 
         // Exercise actual geometry and the GPU spine sample field. A valid
         // code alone cannot catch a detached hinge or a silent motion edit.
+        // Compare corresponding vertices after removing translation and
+        // independent X/Y/Z scaling. New geometry can also introduce an
+        // entirely different topology, such as the next pair of limbs.
+        [UnityEditor.MenuItem("Wildform/Check base stage shapes")]
+        public static void Stages()
+        {
+            int count=0,corresponding=0;
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row))
+            {
+                if(!Aspects.Supports(part) && part is not (Length or Bulk))continue;
+                var basis=new Genome();
+                if(Catalogue.Get(part).Slot==Slot.Feet)basis=basis.Equip(Striders);
+                if(part==FlowMane)basis=basis.Equip(ArchNeck);
+                Vector3[] previous=null;
+                for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                {
+                    string label=part+" stage "+rank;
+                    var points=Creature.StageGeometry(basis.With(part,rank),part);
+                    Require(points.Length>0,"empty "+label);
+                    var box=new Bounds(points[0],Vector3.zero);
+                    foreach(var p in points)box.Encapsulate(p);
+                    var size=box.size;
+                    Require(float.IsFinite(size.sqrMagnitude) && size.sqrMagnitude>0,"invalid "+label);
+                    var scale=new Vector3(1/Mathf.Max(.001f,size.x),1/Mathf.Max(.001f,size.y),1/Mathf.Max(.001f,size.z));
+                    var center=box.center;
+                    for(int i=0;i<points.Length;i++)points[i]=Vector3.Scale(points[i]-center,scale);
+                    if(previous!=null)
+                    {
+                        count++;
+                        if(previous.Length==points.Length)
+                        {
+                            float change=0;
+                            for(int i=0;i<points.Length;i++)change+=(points[i]-previous[i]).sqrMagnitude;
+                            Require(change>points.Length*1e-6f,label+" only changes size or placement");
+                            corresponding++;
+                        }
+                    }
+                    previous=points;
+                }
+            }
+            Debug.Log($"Wildform base stage shapes passed. {count} transitions, {corresponding} normalized comparisons, "+
+                $"{count-corresponding} changes in vertex count.");
+        }
+
         [UnityEditor.MenuItem("Wildform/Validate modular anatomy")]
         public static void Models()
         {
@@ -356,15 +435,23 @@ namespace Wildform.EditorTools
                 }
                 foreach(var part in Catalogue.Groups[Catalogue.PageOf(HighNeck)])
                     Edge(blank.Equip(part),NeckRise,false);
-                foreach(var part in Catalogue.Groups[Catalogue.PageOf(Striders)])
+                foreach(var part in new[]{Crawler,Filaments})
+                {
                     Edge(blank.Equip(part).With(LegPairs,2),LegSpacing,true);
-                foreach(var part in new[]{Crawler,Tentacles,Filaments})
                     Step(blank.Equip(part).With(LegPairs,Modifiers.MaxPairs),LegSpacing,-1);
-                Edge(blank.Equip(Filaments).With(LegPairs,Modifiers.MaxPairs),LegPosition,false);
+                }
+                Edge(blank.Equip(Tentacles).With(LegPairs,Modifiers.MaxPairs),Curl,false);
                 Edge(blank.Equip(Pillars),Stance,false);
                 Edge(blank.Equip(Stilts),Stance,false);
-                Edge(blank.Equip(Antlers),Branching,false);
-                Edge(blank.With(Antlers,1),Branching,false);
+                Edge(blank.Equip(Antlers),CrownSpread,false);
+                Edge(blank.With(Antlers,1),CrownLength,false);
+                Edge(blank.Equip(Antlers),BeamReach,true);
+                Edge(blank.Equip(Antlers).With(Palmation,18),BeamReach,true);
+                Edge(blank.Equip(TuftTail),BrushLength,true);
+                Edge(blank.Equip(TuftTail).With(BrushLength,8),TipCurl,true);
+                Edge(blank.Equip(KeenEyes),EyeOpening,false);
+                Edge(blank.Equip(Fur).Equip(Striders).Equip(Paws),FurLength,true);
+                Edge(blank.Equip(FlowMane),HairCoverage,true);
                 Edge(blank.Equip(MantleFins),FinWidth,true);
                 var segments=blank.Equip(Segmented).With(Segments,9);
                 float pitch=Span(segments.Adjust(Segments,1))-Span(segments);
@@ -404,35 +491,79 @@ namespace Wildform.EditorTools
                     }
                     models++;
                 }
+                // Resting symmetry is independent of the camera. The two
+                // poses must lead with opposite paws, converge in motion
+                // and recover their original sides after stopping.
+                void CheckStance()
+                {
+                    var baseForm=blank.Equip(BroadHead).Equip(Haunches).Equip(Paws);
+                    Genome Pose(int sign)=>baseForm.With(HeadTurn,10*sign).With(LeadStep,16*sign);
+                    using var left=new Creature(root.transform,Pose(-1),shader);
+                    using var right=new Creature(root.transform,Pose(1),shader);
+                    Transform Joint(Creature c,string name)=>c.Root.GetComponentsInChildren<Transform>().Single(t=>t.name==name);
+                    float Lift(Creature c)=>Joint(c,"Sole 0").position.y-Joint(c,"Sole 1").position.y;
+                    foreach(var speed in new[]{MotionSpeed.Idle,MotionSpeed.Fast,MotionSpeed.Idle})
+                    {
+                        for(int i=0;i<72;i++)
+                        {
+                            left.Animate(1f/30,speed,null,1,1);
+                            right.Animate(1f/30,speed,null,1,1);
+                        }
+                        float turn=Quaternion.Angle(Joint(left,"Head").rotation,Joint(right,"Head").rotation);
+                        if(speed==MotionSpeed.Idle)
+                            Require(Lift(left)*Lift(right)<-.01f && turn>90,"resting pose direction");
+                        else
+                            Require(Mathf.Abs(Lift(left)-Lift(right))<.001f && turn<.1f,"release pose in motion");
+                    }
+                    models+=2;
+                }
+                CheckStance();
+                var aurelith=Variations.All.First(f=>f.Name=="Aurelith").Genome;
+                CheckHair(aurelith,"Aurelith");
+                var winged=aurelith.With(Antlers,0).With(Wings,4);
+                var plain=winged.WithAspect(Mane,Aspect.None,0);
+                using(var c=new Creature(root.transform,winged,shader))
+                {
+                    Require(winged.AspectBranchOf(Mane)==AspectBranch.Aurora && c.Model.subMeshCount==2,
+                        "Aurora on a winged mane");
+                    CheckModel(c,"winged Aurora");
+                }
+                using(var c=new Creature(root.transform,plain,shader))
+                {
+                    var details=new List<Vector4>();
+                    c.Model.GetUVs(5,details);
+                    Require(plain.AspectCount==0 && !details.Any(d=>d.x==16),"no light trail without Aurora");
+                    CheckModel(c,"winged mane");
+                }
                 var drake=Variations.All.First(f=>f.Name=="River Drake").Genome;
                 foreach(var setting in Modifiers.For(FlowMane))drake=drake.With(setting.Id,drake[setting.Id]+4);
                 CheckHair(drake,"River Drake locks");
                 var unicorn=Form.All.First(f=>f.Name=="Unicorn").Genome;
-                CheckHair(unicorn.With(FlowMane,5).With(HairLength,30).With(HairVolume,20)
-                    .With(HairFlow,-8).With(HairCurl,-8),"long mane");
-                CheckHair(segments.Equip(Crawler).With(Mane,5).With(HairLength,34).With(HairVolume,16)
-                    .With(HairFlow,16).With(HairCurl,16).With(HairCoverage,16),"wide mane");
-                var finish=blank.Equip(Lithe).Equip(Stripes).Equip(Scales);
+                CheckHair(unicorn.With(FlowMane,5).With(HairCoverage,16),"long mane");
+                CheckHair(segments.Equip(Crawler).With(Mane,5).With(HairCoverage,16),"wide mane");
+                var finish=blank.Equip(Lithe).Equip(Stripes).Equip(Scales).Equip(KeenEyes);
                 using(var c=new Creature(root.transform,finish,shader))
                 {
                     var model=c.Model;
                     var skin=c.Root.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
-                    var tuned=finish.With(PatternScale,10).With(CoatScale,10).With(CoatGloss,8);
+                    var tuned=finish.With(PatternScale,10).With(Saturation,10).With(CoatGloss,8)
+                        .With(MarkBorder,5).With(IrisHue,15);
                     Require(c.TryUpdateSurface(tuned) && c.Genes==tuned && c.Model==model &&
-                        skin.GetVector("_PatternEdit").x==.5f && skin.GetVector("_SurfaceEdit").x==.5f &&
-                        skin.GetVector("_SurfaceEdit").y==.5f,"in-place surface edit");
+                        skin.GetVector("_PatternEdit").x==.5f && skin.GetVector("_SurfaceEdit").z==.5f &&
+                        skin.GetVector("_SurfaceEdit").y==.5f && skin.GetVector("_Trim").x==.25f &&
+                        Mathf.Approximately(skin.GetVector("_TintEdit").y,75*Mathf.Deg2Rad),"in-place surface edit");
                     Require(!c.TryUpdateSurface(tuned.With(BodyLength,1)) && c.Genes==tuned &&
                         !c.TryUpdateSurface(tuned.Equip(Spots)) && c.Model==model,"reject structural surface edit");
                     CheckModel(c,"in-place finish");
                 }
                 var last=0f;
-                for(int i=0;i<=Modifiers.Get(Flexibility).Max;i++)
+                for(int i=0;i<=Modifiers.Get(Curvature).Max;i++)
                 {
-                    using var moving=new Creature(root.transform,blank.Equip(Sinuous).With(Flexibility,i),shader);
+                    using var moving=new Creature(root.transform,blank.Equip(Sinuous).With(Curvature,i),shader);
                     CheckModel(moving,"spine");
                     float sample=0;
                     for(int j=1;j<=24;j++)sample+=Mathf.Abs(moving.UndulationX(.125f*j));
-                    Require(i==0 || Mathf.Abs(sample-last)>.00001f,"spine flexibility "+i);
+                    Require(i==0 || Mathf.Abs(sample-last)>.00001f,"spine curve "+i);
                     last=sample;
                 }
                 var swimmer=blank.With(Streamlined,5).Equip(CrescentTail);
@@ -506,13 +637,8 @@ namespace Wildform.EditorTools
                     Do(Command.Back);
                     Do(Command.Fit,row);
                     Require(game.InShape && game.History.Cursor==cursor,part+" reopen");
-                    if(game.Settings.Count>game.SettingsPerPage)
-                    {
-                        Do(Command.More);
-                        Require(game.FirstSetting==game.SettingsPerPage && game.Setting==game.FirstSetting,part+" details");
-                        Do(Command.More);
-                        Require(game.FirstSetting==0,part+" main");
-                    }
+                    Require(game.Setting==game.Settings.Count && game.FirstSetting==0 &&
+                        game.Settings.Count<=game.SettingsPerPage && game.SettingsPerPage<=4,part+" base stage focus");
                     for(int i=0;i<game.Settings.Count;i++)
                     {
                         var info=game.Settings[i];
@@ -553,6 +679,22 @@ namespace Wildform.EditorTools
                         Do(Command.OpenAspects,(int)part);
                         Do(Command.Add);
                         Require(game.OnAspects && game.Displayed.AspectRank(part)==1,part+" apply aspect");
+                        for(int j=1;j<5;j++)Do(Command.Add);
+                        Require(game.PathsOpen && game.AspectRows==8,part+" reveal paths");
+                        Do(Command.Select,6);
+                        Do(Command.Add,6);
+                        Do(Command.Add,6);
+                        Require(game.OnAspectPath && game.Displayed.AspectBranchRank(part)==2,part+" advance path");
+                        Do(Command.Add,7);
+                        Require(game.Displayed.AspectBranchOf(part)==AspectBranch.Caldera &&
+                            game.Displayed.AspectBranchRank(part)==1,part+" switch path");
+                        Do(Command.Undo);
+                        Require(game.Row==6 && game.Displayed.AspectBranchRank(part)==2,part+" undo path");
+                        Do(Command.Redo);
+                        Do(Command.Subtract,7);
+                        Require(game.PathsOpen && game.Displayed.AspectBranchRank(part)==0,part+" remove path");
+                        Do(Command.Subtract,0);
+                        Require(!game.PathsOpen && game.AspectRows==6,part+" close paths");
                         Do(Command.Back);
                         Require(game.InShape && game.Selected==part,part+" aspect back");
                     }

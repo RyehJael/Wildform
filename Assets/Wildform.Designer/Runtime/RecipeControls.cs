@@ -54,7 +54,10 @@ namespace Wildform
                     var style=target.Path(part)??g.Path(part);
                     if(style!=null)Checklist.Add(new RecipeItem(part,EditKind.Style,g[style.Id]==target[style.Id]));
                     if(target.AspectRank(part)>0 || g.AspectRank(part)>0)
-                        Checklist.Add(new RecipeItem(part,EditKind.Aspect,g.SameAspect(target,part)));
+                        Checklist.Add(new RecipeItem(part,EditKind.Aspect,g.AspectOf(part)==target.AspectOf(part) &&
+                            g.AspectRank(part)==target.AspectRank(part)));
+                    if(target.AspectBranchRank(part)>0 || g.AspectBranchRank(part)>0)
+                        Checklist.Add(new RecipeItem(part,EditKind.AspectBranch,g.SameAspect(target,part)));
                     foreach(var option in Modifiers.For(part))
                     {
                         var id=option.Id;

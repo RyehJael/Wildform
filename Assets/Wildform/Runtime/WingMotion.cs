@@ -7,7 +7,8 @@ namespace Wildform
     public sealed partial class Creature
     {
         Vector3[] flightEnvelope;
-        readonly float wingMaturity,wingDisplay,previousDisplay;
+        readonly float wingMaturity,wingDisplay;
+        float previousDisplay;
         const float ExtraReach=.46f;
         float foldLimit=1;
         float fanTuck;
@@ -17,7 +18,8 @@ namespace Wildform
         // Keep the wave anchors separate from the pigment coordinates.
         // X is the socket station, Y the flight blend and W the rigid frame.
         // Z holds the folded feather station or the negative IK weight.
-        void BindWaveAnchors()
+        Vector4[] waveVertices;
+        void FitWaveAnchors()
         {
             // Allow the resting S to uncoil in flight. Measure its spare
             // length once, so framing stays steady as successive crests pass.
@@ -33,11 +35,11 @@ namespace Wildform
                     last=next;
                 }
             }
-            var mounts=new Vector4[mesh.Count];
-            for(int i=0;i<mounts.Length;i++)
+            waveVertices=new Vector4[mesh.Count];
+            for(int i=0;i<waveVertices.Length;i++)
             {
                 var anchor=WaveAnchor(i);
-                if(anchor.joint>=0)mounts[i]=new Vector4(pivots[anchor.joint].z,0,0,anchor.weight);
+                if(anchor.joint>=0)waveVertices[i]=new Vector4(pivots[anchor.joint].z,0,0,anchor.weight);
             }
             foreach(var bud in buds)
             {
@@ -49,7 +51,7 @@ namespace Wildform
                     // The folded vane rests on the moving ribs. Use its
                     // own station until it spreads away from the torso.
                     float rib=bud.part==Trait.Wings?Max(0,mesh.Position(i).z+featherDelta[i].z):0;
-                    mounts[i]=new Vector4(bud.socket.z,1-support,rib,0);
+                    waveVertices[i]=new Vector4(bud.socket.z,1-support,rib,0);
                 }
             }
             // A tucked leg travels with its hip. On the ground the limb
@@ -64,15 +66,16 @@ namespace Wildform
                     float support=(w.boneIndex0==mount.A||w.boneIndex0==mount.B?w.weight0:0)
                         +(w.boneIndex1==mount.A||w.boneIndex1==mount.B?w.weight1:0);
                     float solved=1-support;
-                    mounts[i]=new Vector4(limb.root.z,genes.CanFly?solved:0,-solved,0);
+                    waveVertices[i]=new Vector4(limb.root.z,genes.CanFly?solved:0,-solved,0);
                 }
             }
             // The web spans two solved arm chains, outside either limb range.
             if(Has(Branch.WebbedArms))
                 foreach(var bud in buds)
                     if(bud.part==Trait.Tentacles && bud.first>=limbs[2*pairCount-1].last)
-                        for(int i=bud.first;i<bud.last;i++)mounts[i].z=-1;
-            model.SetUVs(2,mounts);
+                        for(int i=bud.first;i<bud.last;i++)waveVertices[i].z=-1;
+            foreach(var mount in effectRanges)
+                for(int i=mount.first;i<mount.end;i++)waveVertices[i]=waveVertices[mount.source];
         }
 
         // Sample the actual skinned sweep once per design. Framing the whole
@@ -371,7 +374,7 @@ namespace Wildform
             if(featherFold>=0)
             {
                 SetFeatherFold(1-extend);
-                if(Axial || Has(Trait.Sinuous))
+                if(Axial || Has(Trait.Sinuous) || genes.AspectRank(Trait.Wings)>0)
                 {
                     material.SetFloat(FoldId,1-extend);
                     if(veil!=null)veil.SetFloat(FoldId,1-extend);

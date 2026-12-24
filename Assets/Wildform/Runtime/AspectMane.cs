@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
@@ -7,131 +6,198 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        void FlowAspect(Aspect aspect,Func<float,Vector3> path,Func<float,Skin> skin,
-            int row,int index,int s,float size,float wave)
+        // Work in lock space. On a collar the transverse axis follows the
+        // cheek and the lift follows its radius. On a cascade they follow
+        // the shoulder and the vertical. Both keep the same planted root.
+        readonly struct ManeStyle
         {
-            float k=Power(Trait.FlowMane);
-            float seed=index*2.417f+row;
-            float w=size*(.84f+.47f*k);
-            Vector3 Stream(float t)
+            public readonly Aspect Family;
+            public readonly AspectBranch Path;
+            public readonly int Stage,Step;
+            public readonly float Power,Branch;
+
+            public ManeStyle(Genome g,Trait part)
             {
-                var p=path(t);
-                float curl=Sin(6.81f*t+seed);
-                float wind=k*t*t*(HasSlot(Slot.Sides)?.22f:.74f);
-                return aspect switch {
-                    Aspect.Fire=>p+new Vector3(.09f*s,.71f+.16f*wave,.28f)*k*t,
-                    Aspect.Frost=>Vector3.Lerp(p,Vector3.Lerp(path(0),path(1),t),.48f*k),
-                    Aspect.Bloom=>p+new Vector3(.179f*curl*s,.227f*wave,.34f)*k*t,
-                    Aspect.Moon=>p+new Vector3(.05f*curl*s,.47f*Sin(5.21f*t+seed),1.12f)*wind,
-                    _=>p+new Vector3(.08f*s,.29f+.28f*wave,.96f)*wind
+                Family=g.AspectOf(part);
+                Path=g.AspectBranchOf(part);
+                Stage=g.AspectRank(part);
+                Step=g.AspectBranchRank(part);
+                Power=Stage/(float)Catalogue.MaxRank;
+                Branch=Step/(float)AspectBranches.MaxRank;
+            }
+
+            public Vector3 Bend(float t,float phase)
+            {
+                if(Stage==0)return Vector3.zero;
+                float bow=Sin(PI*t);
+                float wave=Sin(phase+8*t);
+                float ripple=Cos(phase*.7f+13*t);
+                float tip=t*t*(.79f+.21f*Sin(phase));
+                var bend=Family switch {
+                    Aspect.Fire=>new Vector3(.13f*ripple,.53f*tip+.17f*wave,-.14f*tip),
+                    Aspect.Frost=>new Vector3(.057f*wave,-.18f*tip,.27f*tip),
+                    Aspect.Bloom=>new Vector3(.27f*wave,.276f*Cos(phase+8*t)-.162f*tip,.17f*bow),
+                    Aspect.Storm=>new Vector3(.164f*wave,.24f*Sin(10*t+phase*.24f)+.285f*tip,.71f*tip),
+                    Aspect.Moon=>new Vector3(.154f*wave,.29f*Sin(5.7f*t+phase*.17f)+.46f*tip,.37f*tip),
+                    _=>new Vector3(.118f*Sin(phase),.31f*tip+.21f*bow,.16f*tip)
                 };
-            }
-            if(aspect==Aspect.Fire)
-            {
-                Blaze(Stream,skin,Vector3.forward,.92f*w,k,seed,1,false);
-                return;
-            }
-            if(aspect==Aspect.Bloom)
-            {
-                // Wind a runner around the main stem. Leaves alternate at the
-                // nodes and are skinned to the same lock as their petiole.
-                Thread(Stream,skin,.34f*w,Deep(aspect),Mid(aspect),Detail.Leaf,26,.77f);
-                if(index%2==0)
-                    Thread(t=>Stream(t)+w*.28f*(1-.71f*t)*new Vector3(s*Cos(13*t),0,Sin(13*t)),
-                        skin,w*.121f,Mid(aspect),Light(aspect),Detail.Inlay,31);
-                int count=1+genes.AspectRank(Trait.FlowMane)/2;
-                for(int j=0;j<count;j++)
+                if(Step>0)
                 {
-                    float u=.271f+.563f*j/Max(1,count-1);
-                    var p=Stream(u);
-                    var end=Stream(Min(1,u+.16f))+w*new Vector3(s*.78f,-1.23f,.91f*(j%2==0?1:-1));
-                    Vector3 Leaf(float t)=>Curve(p,p+new Vector3(s*.123f,.061f,0),end,t);
-                    Vane(aspect,Leaf,_=>skin(u),Vector3.forward,.521f*w,.102f*w,k,seed,.021f*k,false,null,12,10);
+                    float twist=phase+16*t;
+                    var next=Path switch {
+                        AspectBranch.Phoenix=>new Vector3(.24f*bow,.53f*bow+.72f*tip+.133f*wave,.89f*tip),
+                        AspectBranch.Caldera=>new Vector3(.12f*ripple,.14f*bow-.16f*tip,-.179f*tip),
+                        AspectBranch.Glacier=>new Vector3(.18f*Sin(phase),.27f*Sin(2*phase)*t-.14f*tip,.63f*tip),
+                        AspectBranch.Snowfall=>new Vector3(.22f*wave,.25f*bow+.123f*ripple-.29f*tip,.11f*tip),
+                        AspectBranch.Orchard=>new Vector3(.26f*wave+.13f*bow,.28f*Cos(phase+9*t)+.17f*bow,-.08f*tip),
+                        AspectBranch.Briar=>new Vector3(.25f*Sin(twist)+.084f*Abs(ripple),.21f*Cos(twist)-.18f*tip,.31f*tip),
+                        AspectBranch.Tempest=>new Vector3(.24f*wave,.51f*Sin(9*t+phase*.17f)+.68f*tip,1.03f*tip),
+                        AspectBranch.Lightning=>new Vector3(.17f*ripple,.34f*Abs(wave)+.28f*tip,.97f*tip),
+                        AspectBranch.Aurora=>new Vector3(.165f*wave,.27f*wave+.35f*tip,.537f*tip),
+                        AspectBranch.Eclipse=>new Vector3(.21f*Cos(phase+7*t),.18f*wave-.69f*tip,-.16f*tip),
+                        AspectBranch.Daybreak=>new Vector3(.19f*Sin(phase+5*t),.58f*tip+.38f*bow+.16f*wave,.61f*tip),
+                        _=>new Vector3(.165f*wave,.42f*bow-.32f*tip,.78f*tip)
+                    };
+                    bend=Vector3.Lerp(bend,next,Branch);
                 }
-                if((index+row)%4==0)
-                    Daisy(Stream(.83f)+Vector3.right*s*w*.57f,new Vector3(s,.43f,-.71f),w*.76f,skin(.83f),seed);
-                return;
+                return bend*(Power*Ease(.015f,.67f,t)*(.64f+.36f*Power));
             }
-            Vane(aspect,Stream,skin,Vector3.forward,w,w*.37f,k,seed,aspect==Aspect.Moon?.083f*k:0,
-                aspect==Aspect.Moon && row!=2,null,25,14);
-            if(aspect==Aspect.Sun || aspect==Aspect.Moon)
-                Thread(t=>Stream(t)+Vector3.right*s*w*.29f*Sin(PI*t),skin,w*.104f,
-                    Light(aspect),Mid(aspect),Detail.Inlay,21);
+
+            // Distribute volume differently along each strand. The last
+            // joint still tapers even on broad petals and bevelled plates.
+            public Vector2 Section(float t,float phase)
+            {
+                if(Stage==0)return Vector2.one;
+                float bow=Sin(PI*t);
+                float tooth=Abs(Sin(t*19+phase));
+                float ridge=Ease(.11f,.64f,t)-Ease(.69f,.97f,t);
+                var shape=Family switch {
+                    Aspect.Fire=>new Vector2(.94f+.27f*Sin(phase+12*t),.82f),
+                    Aspect.Frost=>new Vector2(.88f+.44f*ridge,.69f),
+                    Aspect.Bloom=>new Vector2(.82f+.23f*bow,1.13f),
+                    Aspect.Storm=>new Vector2(1-.36f*t,.77f),
+                    Aspect.Moon=>new Vector2(1+.28f*bow,.58f),
+                    _=>new Vector2(1+.14f*ridge,.87f)
+                };
+                var next=Path switch {
+                    AspectBranch.Phoenix=>new Vector2(.71f+ridge*(1-.33f*tooth),.49f),
+                    AspectBranch.Caldera=>new Vector2(1.29f-.23f*tooth,1.16f),
+                    AspectBranch.Glacier=>new Vector2(.81f+.81f*ridge,.88f),
+                    AspectBranch.Snowfall=>new Vector2(1.18f+.39f*t,1.04f),
+                    AspectBranch.Orchard=>new Vector2(.73f+ridge*.44f,1.01f),
+                    AspectBranch.Briar=>new Vector2(.76f,1.09f+.28f*tooth),
+                    AspectBranch.Tempest=>new Vector2(.86f+.21f*bow,.54f),
+                    AspectBranch.Lightning=>new Vector2(.63f+.34f*tooth,.7f),
+                    AspectBranch.Aurora=>new Vector2(1+.24f*bow,.84f),
+                    AspectBranch.Eclipse=>new Vector2(.84f-.25f*t,1.09f),
+                    AspectBranch.Daybreak=>new Vector2(.93f-.25f*t,.77f),
+                    AspectBranch.Starfall=>new Vector2(.96f-.41f*ridge+.91f*Ease(.79f,.96f,t),.78f),
+                    _=>shape
+                };
+                return Vector2.Lerp(Vector2.one,Vector2.Lerp(shape,next,Branch),Power);
+            }
         }
 
-        void Thunderhead(float rank)
+        // A fine second layer follows a ridge of the actual skinned lock.
+        // Sample the rings after shaping so even extreme curl, coverage and
+        // volume settings can't leave the strand floating off its parent.
+        void Comb(ManeStyle style,int first,int rings,int facets,int edge,int index,
+            Vector3 outward,float size,float phase,float sway)
         {
-            // A contiguous high bank follows the poll, then rolls over the
-            // shoulders. The outer wisps can peel away from the moving neck.
-            const Trait part=Trait.FlowMane;
-            float k=Power(part);
-            int first=mesh.Count;
-            bool wingsHere=HasSlot(Slot.Sides);
-            float from=HasSlot(Slot.Crown)?-.119f:Occiput;
-            float to=wingsHere?.075f:.35f;
-            int stage=genes.AspectRank(part);
-            float radius=(.223f+.16f*rank)*(.41f+.74f*k)*Ease(-.09f,.54f,k);
-            float run=(.31f+.53f*rank)*(.33f+.9f*k)*(wingsHere?.43f:1);
-            int sections=3+genes[part]+stage/2;
-            var source=Reshape(Surface(from,PI*.5f));
-            // A narrow leading bank follows the actual spine under the
-            // billows, even at the first rank on a very long neck.
-            to+=genes[Modifier.HairCoverage]*.009f;
-            radius*=Sqrt(genes.Scale(Modifier.HairVolume));
-            run*=genes.Scale(Modifier.HairLength)*(1+.035f*genes[Modifier.HairFlow]);
-            float Along(float t)=>Lerp(from,to,t);
-            Vector3 Bank(float t)=>Reshape(Surface(Along(t),PI*.5f))+Vector3.up*(radius*.28f);
-            mesh.Tube(Bank,t=>new Vector2(1,.71f)*radius*Pow(Max(0,Sin(PI*t)),.319f),
-                _=>Deep(Aspect.Storm),t=>Backbone(Along(t)),Finish.Petal,36,16,Vector3.right);
-            DetailRange(first,Detail.Nimbus,1.4f,radius*.061f*k);
-            for(int i=0;i<sections;i++)
+            if(style.Stage==0)return;
+            DetailRange(first,Detail.Mane,phase,sway);
+            if(style.Family==Aspect.Bloom)
             {
-                float u=i/(float)(sections-1);
-                float z=Lerp(from,to,u);
-                var start=Reshape(Surface(z,PI*.5f));
-                var anchor=Backbone(z);
-                int parent=anchor.T<.5f?anchor.A:anchor.B;
-                int joint=Joint("Rolling cloud "+i,start,parent);
-                maneLocks.Add((joint,u,0,-1,-1));
-                Skin Drift(float t)=>new Skin(parent,joint,Ease(0,.86f,t));
-                float h=radius*(.63f+.133f*Cos(u*8.19f)+.64f*Sin(PI*u));
-                var center=start+new Vector3(0,h*(.61f+.4f*Sin(PI*u)),run*u*.94f);
-                Cloud(start,new Vector3(h*.92f,h*.72f,h+.43f*run*u),anchor,2*u,k);
-                Cloud(center,new Vector3(h*1.08f,.991f*h,h+.239f*k),Drift(.58f),u*4,k);
-                for(int s=-1;s<=1;s+=2)
-                {
-                    var side=Vector3.right*s;
-                    var c=center+side*h*.84f+Vector3.up*(h*(.37f*Sin(i*3.9f)-.42f));
-                    var lobe=new Vector3(h*.754f,h*.753f,h*1.21f);
-                    Cloud(c,lobe,Drift(.72f),u*4+s*.39f,k);
-                    if(i%3==1 && stage>=2)
-                    {
-                        Vector3 Spiral(float t)
-                        {
-                            float theta=t*(2.76f+.093f*genes[Modifier.HairCurl])*PI;
-                            float r=h*(.059f+.923f*t);
-                            return c+side*h*(.769f-.48f*t*t)+
-                                new Vector3(0,Sin(theta)*r,Cos(theta)*r+.37f*t*t);
-                        }
-                        Thread(Spiral,_=>Drift(.72f),h*.162f,Hex(0x6045ad),Hex(0xc9d6ff),Detail.Blossom,42,.68f);
-                    }
-                    if(i%2==1 && !wingsHere && stage>=3)
-                    {
-                        Vector3 Wisp(float t)=>c+new Vector3(s*h*.31f*t,h*(.46f*Sin(5*t)-.29f*t),run*1.13f*t);
-                        Vane(Aspect.Storm,Wisp,Drift,Vector3.up,.52f*h,.39f*h,k,i,.057f*k,false,t=>1-t);
-                    }
-                    if(i%3==0 && i>0 && (stage>=4 || stage==3 && i==3))
-                    {
-                        Vector3 Bolt(float t)
-                        {
-                            float zig=t<.4f?1.13f*t:t<.52f?Lerp(.452f,-.21f,(t-.4f)/.12f):1.47f*t-.974f;
-                            return c+side*h*(.87f+.259f*t)+h*new Vector3(0,.48f-1.84f*t,zig-.34f);
-                        }
-                        Thread(Bolt,_=>Drift(.72f),h*.084f,Light(Aspect.Storm),Hex(0xefeaff),Detail.Bolt,25,1,i);
-                    }
-                }
+                VineGrowth(style,first,rings,facets,edge,index,outward,size,phase,sway);
+                return;
             }
-            Bud(part,first,source);
+            if(style.Path==AspectBranch.Eclipse)return;
+            if(style.Stage<2 || (index*3)%7>=style.Stage-1)return;
+            float depth=style.Power;
+            int facet=(edge+facets)%facets;
+            float start=.79f-.124f*style.Stage+.044f*Sin(phase);
+            int Ring(int i)=>first+i*facets+facet;
+            float Station(float t)=>rings*Lerp(start,1,t);
+            Vector3 SurfaceLine(float t)
+            {
+                float u=Station(t);
+                int i=Min(rings-1,(int)u);
+                return Vector3.Lerp(mesh.Position(Ring(i)),mesh.Position(Ring(i+1)),u-i);
+            }
+            Skin Follow(float t)
+            {
+                var w=mesh.WeightAt(Ring(RoundToInt(Station(t))));
+                return new Skin(w.boneIndex0,w.boneIndex1,w.weight1);
+            }
+            if(style.Family==Aspect.Frost && style.Path==AspectBranch.None)
+            {
+                float at=.54f+.31f*Cos(phase*3.74f);
+                FrostFall(style,SurfaceLine(at),Follow(at),outward,phase,Clamp(size/.244f,.37f,1.28f));
+                return;
+            }
+            var tip=SurfaceLine(1);
+            var tangent=(tip-SurfaceLine(.82f)).normalized;
+            var across=Vector3.Cross(tangent,outward).normalized;
+            float branch=style.Branch;
+            float scale=size*depth*(.81f+.19f*Sin(phase));
+            if(style.Path==AspectBranch.Daybreak)
+            {
+                // Split warm threads away from the high points of each
+                // individual curl. Spread along its tangent and taper out.
+                int count=1+style.Step/2;
+                for(int i=0;i<count;i++)
+                {
+                    float drift=Sin(phase+2.4f*i);
+                    float width=scale*(i==0?.083f:.048f);
+                    Vector3 Silk(float t)
+                    {
+                        float free=Ease(.46f,1,t);
+                        float lift=branch*free*(1.15f+.56f*Cos(3*phase));
+                        return SurfaceLine(t)+scale*(outward*(.17f*Sin(t*PI)+lift)+
+                            across*(.24f*Sin(phase+8*t+i)*t)+Vector3.up*lift+
+                            tangent*(free*(.91f+branch*(1.23f+.85f*drift))));
+                    }
+                    int begin=mesh.Count;
+                    mesh.Tube(Silk,t=>Vector2.one*(width*Sin(PI*t)),t=>Color.white,Follow,Finish.Petal,19,5,across);
+                    DetailRange(begin,i==0?Detail.ManeLight:Detail.ManeVeil,phase,sway,start);
+                }
+                return;
+            }
+            var peak=style.Family switch {
+                Aspect.Fire=>Vector3.up*.91f+tangent*.42f,
+                Aspect.Frost=>tangent*1.06f,
+                Aspect.Storm=>Vector3.forward*1.32f+outward*.42f,
+                Aspect.Moon=>Vector3.up*.42f+tangent*.66f,
+                _=>outward*.61f+tangent*.81f
+            };
+            Vector3 ThreadLine(float t)
+            {
+                float free=Ease(.51f,1,t);
+                float toss=Sin(phase+7*t);
+                Vector3 crest=peak;
+                if(style.Family==Aspect.Moon)
+                    crest+=across*(.69f*toss);
+                if(style.Path==AspectBranch.Starfall)crest+=Vector3.down*(branch*1.47f*free);
+                if(style.Path==AspectBranch.Lightning)crest+=across*(branch*(Abs(toss)-.5f));
+                return SurfaceLine(t)+scale*(outward*(.096f*Sin(PI*t))+crest*(.83f*free*depth));
+            }
+            float weight=style.Path switch {
+                AspectBranch.Snowfall=>.41f,AspectBranch.Caldera=>.16f,_=>.26f
+            };
+            if(style.Stage>=3)
+            {
+                int begin=mesh.Count;
+                mesh.Tube(ThreadLine,t=>new Vector2(1,.47f)*(scale*weight*Pow(Clamp01(Sin(PI*t)),.78f)),
+                    t=>Color.white,Follow,Finish.Petal,16,6,across);
+                DetailRange(begin,Detail.ManeVeil,phase,sway,start);
+            }
+            if(style.Stage==2 || style.Stage>=4)
+            {
+                int begin=mesh.Count;
+                mesh.Tube(ThreadLine,t=>Vector2.one*(scale*.055f*Sin(PI*t)),
+                    t=>Color.white,Follow,Finish.Petal,16,4,across);
+                DetailRange(begin,Detail.ManeLight,phase,sway,start);
+            }
         }
     }
 }

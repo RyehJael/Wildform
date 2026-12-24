@@ -90,7 +90,7 @@ Measure the final position after collision and interpolation. Pass the displacem
 
 ## Build with parts and modifiers
 
-The runtime provides appearance, animation and a reproducible sequence of edits. The importing game owns unlock conditions, costs, character stats, ability strength and gameplay effects. `Ability(part)` describes a preview animation. `Growth` remains the legacy sum of visual stages. A shape edit leaves that sum and the part count unchanged. `ModifierCount` counts saved overrides, with each shared control counted once.
+The runtime provides appearance, animation and a reproducible sequence of edits. The importing game owns unlock conditions, costs, character stats, ability strength and gameplay effects. `Ability(part)` describes a preview animation. `Growth` sums part, style, local Aspect and Aspect branch stages. A part with Moon 5 and Aurora 3 contributes eight Aspect stages and one entry to `AspectCount`. A shape edit leaves that sum and the part count unchanged. `ModifierCount` counts saved overrides, with each shared control counted once.
 
 ### Start from a complete part
 
@@ -110,7 +110,7 @@ All snapshots are immutable. Keep the returned value. Replacing a part clears se
 
 ### Use the same controls as the designer
 
-All 122 catalogue entries have adjustments. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
+Each of the 122 catalogue entries has two to four details. Base stage drives the silhouette. For instance, both manes develop longer, fuller, more mobile curls as they grow. Their details control coverage and silvering. `Modifiers.Active` lists all controls currently available across the catalogue. `Modifiers.Count` also includes reserved IDs for older saves. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
 
 ```csharp
 foreach (var setting in Modifiers.For(Trait.Segmented))
@@ -129,12 +129,33 @@ Debug.Assert(original.Matches(design));
 - `Default(id)` follows the natural proportions or count of the fitted anatomy. `HasChanges(id)` distinguishes a custom value. Reaching the natural value returns that control to automatic tracking. `Reset(id)` restores one setting. `ResetShape(part)` restores all settings on that part and keeps its stage, style and Aspect.
 - A scale tick above zero adds a tenth. Below zero it divides by the corresponding positive multiplier. Thus +10 gives 2× and −10 gives 0.5×. `Scale(id)` returns the multiplier for a scale control. A count stores the actual number of items or pairs. An angle tick is five degrees. An offset is specific to its part. Swim stroke is 0 for lateral or 1 for vertical.
 - `BodyLength` on Segmented changes the length of each segment. Adding a segment preserves that length. Changing thickness leaves both settings alone. A crescent tail turns from an upright fin at 0 to horizontal flukes at 18. A streamlined body can override the swimming direction independently.
+- `HeadTurn` turns the head in five-degree steps at rest. The sign of `LeadStep` chooses which forefoot to lift. Both settings fade out in motion.
 - Limits describe the design input. The runtime fits each step to the current anatomy. When a mantle fin reaches the throat, its outer lobes continue widening. On a short body, extra spacing between legs spreads the feet while keeping the hips attached. A lowered neck reaches forward as the chin approaches the floor.
 - The six existing `Proportion` values are aliases for the first six `Modifier` values. Older calls to `With(Proportion.NeckLength, 30)` still give a 4× neck. A fitted neck of any visual stage can use this control.
 
 Pigments have their own hue, saturation and lightness. For example, `design.With(Modifier.AmberHue, 26)` turns Amber pigment by 130° while preserving the other pigments. Affinities and the six traits with their own markings each have separate scale, position and hue controls.
 
 For ongoing edits, call `actor.TryUpdateSurface(next)` to reuse the current creature when only shader settings changed. If it returns false, create a replacement with `new Creature(transform, next, shader, actor, morphFromPrevious: false)` to keep the motion phase. Dispose the old actor after construction.
+
+### Branch a local Aspect
+
+Use `Aspects.Supports(part)` to check whether the part can take an Aspect. At `AspectBranches.UnlockRank` (5), `AspectBranches.For(aspect)` gives two alternatives. Each has five stages. The part's own stage and style can change independently. To show the next stage in a menu, use `Aspects.Stage(aspect, rank)` or the branch's `Stage(rank)`.
+
+```csharp
+var moon = new Genome().With(Trait.Mane, 5)
+    .WithAspect(Trait.Mane, Aspect.Moon, 5);
+
+var wake = new DesignStep(Trait.Mane, AspectBranch.Aurora, +1);
+var ribbon = wake.Apply(moon);
+Debug.Assert(ribbon.AspectBranchOf(Trait.Mane) == AspectBranch.Aurora);
+Debug.Assert(ribbon.AspectBranchRank(Trait.Mane) == 1);
+
+var shadow = ribbon.WithAspectBranch(Trait.Mane, AspectBranch.Eclipse, 3);
+var unbranched = shadow.WithAspectBranch(Trait.Mane, AspectBranch.Eclipse, 0);
+Debug.Assert(unbranched.Matches(moon));
+```
+
+Choosing the other branch replaces the active one on that part. Reducing it to zero leaves its parent at five. Lowering, changing or removing the parent removes the branch. A request for an unavailable branch leaves the genome untouched. The same Aspect on another part can follow its own path.
 
 ### Record one incremental upgrade
 
@@ -147,7 +168,7 @@ if (DesignStep.TryDecode(token, out var received) && received.CanApply(design))
     design = received.Apply(design);
 ```
 
-`TryDecode` checks the command and its owner. `CanApply` checks the current anatomy and bounds without creating a new genome. `Apply` performs the same checks and returns the same instance for an unavailable change. A delayed wingspan command for Feather wings has no effect on newly fitted fins. A host can inspect `Kind`, `Part`, `Style`, `Aspect`, `Modifier` and `Direction` before applying the edit. Commands are deltas. Store or transmit them in sequence and apply each once.
+`TryDecode` checks the command and its owner. `CanApply` checks the current anatomy and bounds without creating a new genome. `Apply` performs the same checks and returns the same instance for an unavailable change. A delayed wingspan command for Feather wings has no effect on newly fitted fins. A host can inspect `Kind`, `Part`, `Style`, `Aspect`, `Path`, `Modifier` and `Direction` before applying the edit. An `EditKind.AspectBranch` token begins with `+B` or `-B` and carries the part ID and branch ID. Commands are deltas. Store or transmit them in sequence and apply each once.
 
 | Goal | Runtime call |
 | --- | --- |
@@ -185,10 +206,10 @@ Use `design.Swims` and `design.MotionName(speed)` to derive motion labels from a
 
 ### Use the example library
 
-`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies 12 additional recipes. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
+`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies 13 additional recipes. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
 
 ```csharp
-var example = System.Array.Find(Variations.All, item => item.Name == "Dolphin");
+var example = System.Array.Find(Variations.All, item => item.Name == "Aurelith");
 var start = example.Basis?.Genome ?? new Genome();
 foreach (var step in start.StepsTo(example.Genome))
     start = step.Apply(start);
@@ -196,6 +217,8 @@ Debug.Assert(start.Matches(example.Genome));
 ```
 
 Each variation has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
+
+Aurelith uses the Lion as its basis and keeps the default idle stance. `BeamReach` extends the base of the antlers. On palmate antlers it also opens the cups. At zero reach the same Aspect and path still shape the rim, shaft and tines. The antlers use their own surface shader and grow forks within the two skull attachments. `HairSilver` works on both mane types. The light trail comes from Moon's `Aurora` branch and the hanging gold from Sun's `Starfall`. The tufted tail has independent `BrushLength` and `TipCurl` settings. `EyeOpening` adjusts the lids on keen and slit eyes. `MarkBorder` supports in-place surface updates.
 
 You can wrap your own design in a recipe with `new Form(name, design, angle, elevation, basis)`. Angles are in degrees. Omitting elevation follows the body's suggested view. The optional basis documents the starting form. A custom recipe can be used directly with `NextPart` and `Step` without changing either built-in library.
 
@@ -233,13 +256,13 @@ On desktop, a scene with `WildformGame` alone opens the standalone title screen.
 
 The runtime includes [CreatureCode](../Assets/Wildform/Runtime/CreatureCode.cs), so a game can import portable files without installing the designer. Use `CreatureCode.Encode(design)` to export a code and `CreatureCode.TryDecode(text, out var design)` to validate one without changing the editor. A UTF-8 `.wildform` file contains the same `WF1:` prefix and complete current genome. The decoder limits inputs to 512 characters, trims surrounding whitespace, checks the version, validates the genome, and requires an exact round trip. Continue using `Genome.TryDecode` for stored journal records, including older versions.
 
-The genome payload uses `traits~paths~aspects` at standard size. The 125 trait slots and the first 89 path slots keep their original positions. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. Equipping any one of them extends the field to 97 slots. Removing the last whale path restores the 89- or 94-slot format required by the remaining paths. Existing `WF1:` codes retain their exact text, including aspects and proportions.
+The genome payload uses `traits~paths~aspects` at standard size. The 125 trait slots and the first 89 path slots keep their original positions. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. Equipping any one of them extends the field to 97 slots. Removing the last whale path restores the 89- or 94-slot format required by the remaining paths. Designs without Aspect branches keep the original Aspect field. With a branch fitted, the field starts with `~V`, followed by two base-31 digits per installed Aspect-compatible part in increasing `Trait` ID order. A branch encodes its parent at five.
 
 When legacy dimensions are the only edits and their original parents are at stage five, the encoder retains the six two-digit decimal step counts. For example, Sauropod still ends in `~140717102000`.
 
-Independent styles below stage five and new shape controls use a fourth field beginning with `~M`. It holds an unpadded URL-safe Base64 payload with a length byte and signed settings in stable [modifier order](../Assets/Wildform/Runtime/Modifiers.cs). Only controls with a fitted owner contribute a position, even if one is temporarily disabled. Shared settings occupy one position. A stored zero follows the fitted form. Counts, palm width, tail angle and stroke use the value plus one when overridden. Trailing zeros are omitted. A style without any custom settings can use `~MAA`. Use the public encoder and decoder to preserve the exact canonical representation.
+Independent styles below stage five and new shape controls use a fourth field beginning with `~M`. It holds an unpadded URL-safe Base64 payload with a length byte and signed settings in stable [modifier order](../Assets/Wildform/Runtime/Modifiers.cs). Only controls with a fitted owner in the original format contribute a position. This includes retired controls, so later settings keep their positions. Shared settings occupy one position. A stored zero follows the fitted form. Counts, palm width, tail angle and stroke use the value plus one when overridden. Trailing zeros are omitted. A style without any custom settings can use `~MAA`. Use the public encoder and decoder to preserve the exact canonical representation.
 
-Older designers can load their original codes. Update both ends before exchanging new settings. The largest supported combination of settings fits in 498 characters including the prefix. The decoder accepts up to 512 characters. Invalid values, missing anatomy, truncated payloads and noncanonical share codes are rejected.
+Older designs are checked against the original format before migration. Retired details follow the current base stage on import. An old light trail becomes Aurora when the mane has no Aspect or an unbranched Moon. Other Aspects keep their original choice. A migrated code can therefore change on export. Update both ends before exchanging new designs or replaying edits. The validation suite exercises a design with 84 simultaneous settings in 501 characters including the prefix. The decoder accepts up to 512 characters. Invalid values, missing anatomy, truncated payloads and noncanonical share codes are rejected.
 
 Call `WildformGame.ImportGenome(code)` on a running designer to apply a design in one undoable step. Importing never writes a journal slot or invokes the host callback. The host still receives the current design when the player returns.
 

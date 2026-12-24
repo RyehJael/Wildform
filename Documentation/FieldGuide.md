@@ -1,6 +1,6 @@
 # Wildform field guide
 
-Press **F** to choose a form. Press it again for the [twelve variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
+Press **F** to choose a form. Press it again for the [thirteen variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
 Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 
@@ -536,12 +536,25 @@ For a hooded snake, load **Snake**, raise **Slender neck** from four to five and
 
 Select an equipped part and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
 
+At **Aspect stage 5**, two paths appear below the six elements. Press **+** on one to begin at stage 1. Both paths have five steps. Picking the other path replaces the first. Lowering the path to zero keeps its parent at 5. Lowering the parent to 4 clears the path. You can undo either change.
+
+These examples show the paths on a horn. On the [Lion’s mane](Examples/Mane.jpg) and the [Unicorn’s flowing mane](Examples/Flowing-mane.jpg), each step reshapes the hair itself. [Compare the six mane families](Examples/README.md#mane-aspects). The [wing comparisons](Examples/README.md#wing-aspects) show the same paths across folded and spread feathers, membranes and veined lobes.
+
+| Aspect | First path | Second path |
+| --- | --- | --- |
+| Fire | **Phoenix** grows layered red and gold feathers that shed sparks. | **Caldera** cracks open dark rock and throws arcs of lava into the air. |
+| Frost | **Glacier** grows faceted spires, fractures and floating shards. | **Snowfall** sends a spiral of small flakes around a six-pointed crystal. |
+| Bloom | **Orchard** opens blossoms in layers and scatters petals. | **Briar** winds hooked thorns around the part and drips luminous sap. |
+| Storm | **Tempest** spins two currents under a bank of rain clouds. | **Lightning** links suspended stones with forks of electricity. |
+| Moon | **Aurora** leaves a wake of light and falling stars. | **Eclipse** sets small moons in orbit around a dark disc. |
+| Sun | **Daybreak** crowns the part with rays of gilded glass. | **Starfall** strings glowing beads into a garland that rains stars. |
+
 | Element | Effect | Try it on |
 | --- | --- | --- |
 | Fire | Branching torch or a fan of candle flames | Spade tail and Spirit tails |
 | Frost | Ice grows from each plate and sheds mist below the blade | Thick tail with Paddle tail |
 | Bloom | Broad leaves or tall grass blades | Fan ears and Long ears |
-| Storm | Rolling thunderclouds and forked lightning | Flowing mane |
+| Storm | Indigo hair swept back into rolling waves, with fine arcs of light | Flowing mane |
 | Moon | Translucent silver-edged film | Veined wings |
 | Sun | A wheel of fluted golden rays | Round ears |
 

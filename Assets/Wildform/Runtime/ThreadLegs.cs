@@ -39,6 +39,24 @@ namespace Wildform
             }
             mesh.Oval(l.knee,Vector3.one*r*1.18f,dark,l.lower,Finish.Enamel);
             mesh.Oval(l.hock,Vector3.one*r*.84f,dark,l.heel,Finish.Enamel);
+            TibialSpurs(l,outwards,Trait.Filaments);
+        }
+
+        void TibialSpurs(Limb l,Vector3 normal,Trait part)
+        {
+            bool fine=part==Trait.Filaments;
+            int count=genes[part]-1;
+            var ink=Mix(Colors.Ink,Colors.Accent,fine?.089f:.362f);
+            for(int j=0;j<count;j++)
+            {
+                float t=(j+.657f)/(count+.399f);
+                var start=Vector3.Lerp(l.knee,l.hock,t);
+                float size=l.radius*(fine?2.974f:1.973f)*(1-.278f*t);
+                var end=start+(normal+Vector3.up*(fine?.426f:-.671f))*size;
+                mesh.Tube(u=>Curve(start,start+normal*size*.803f,end,u),
+                    u=>new Vector2(.512f,.721f)*l.radius*(fine?.672f:1)*Pow(1-u,.827f),
+                    u=>Mix(ink,Colors.Glow,u*u),_=>LinkSkin(l,(1+t)/3),Finish.Enamel,9,7,Vector3.up);
+            }
         }
 
         void ThreadToe(Limb l)

@@ -129,12 +129,23 @@ namespace Wildform.EditorTools
                     if (!conflict) Check(both.Encode() == new Genome().With(b,2).With(a,5).Encode(),"Order");
                 }
             }
+            var pathArt=Resources.Load<Texture2D>("Wildform/AspectPaths");
+            int pathRows=(AspectBranches.All.Length+WildformGame.AspectColumns-1)/WildformGame.AspectColumns;
+            Check(pathArt && pathArt.width*pathRows==pathArt.height*WildformGame.AspectColumns,
+                "Aspect branch thumbnails need to be rendered.");
+            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths"})
+            {
+                var art=Resources.Load<Texture2D>("Wildform/"+sheet);
+                Check(art && art.width==pathArt.width && art.height==pathArt.height,
+                    sheet+" branch thumbnails need to be rendered.");
+            }
             var variations=Resources.Load<Texture2D>("Wildform/Variations");
             Check(variations && variations.width*WildformGame.VariationRows*4==variations.height*WildformGame.VariationColumns*5,
                 "Variation portraits need to be rendered.");
             CheckExamples();
             BranchValidation.CheckRules();
             AspectValidation.Rules();
+            AspectBranchValidation.Rules();
             TransferValidation.CheckCodes();
             ProportionControlsValidation.Check();
             ShapeValidation.Rules();
@@ -173,9 +184,11 @@ namespace Wildform.EditorTools
                 throw new InvalidOperationException("Open the standalone Wildform project to build its Windows player.");
             Validate();
             ShapeValidation.Replay();
+            ShapeValidation.Stages();
             ShapeValidation.Models();
             BranchValidation.CheckModels();
             AspectValidation.Models();
+            AspectBranchValidation.CheckModels(true);
             ContactValidation.Run();
             MotionValidation.Run();
             ProportionValidation.Run();
@@ -210,7 +223,15 @@ namespace Wildform.EditorTools
                     File.Copy(Path.Combine(examples,code),Path.Combine(target,code),true);
                     File.Copy(Path.Combine(examples,steps),Path.Combine(target,steps),true);
                 }
-                foreach(string file in new[]{"Designs.txt","Gallery.jpg","Colors.jpg","Segments.jpg","README.md"})
+                foreach(var aspect in Aspects.All)
+                {
+                    string stages=aspect+"-stages.jpg";
+                    if(File.Exists(Path.Combine(examples,stages)))
+                        File.Copy(Path.Combine(examples,stages),Path.Combine(target,stages),true);
+                }
+                foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Colors.jpg","Segments.jpg",
+                    "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",
+                    "Mane.jpg","Flowing-mane.jpg","Beam-reach.jpg","Stag-antlers.jpg","Palmate-antlers.jpg","Spiked-antlers.jpg","README.md"})
                     if(File.Exists(Path.Combine(examples,file)))File.Copy(Path.Combine(examples,file),Path.Combine(target,file),true);
             }
             Debug.Log("Wildform Windows build successful: "+Path.GetFullPath(output));

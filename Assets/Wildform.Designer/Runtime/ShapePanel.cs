@@ -77,7 +77,7 @@ namespace Wildform
             Illustration(part,left+89,243,64);
             var style=g.Path(part);
             TextAt(Box(left+134,210,width-141,39),Catalogue.Get(part).Name,25,Ivory,TextAnchor.MiddleLeft,true,fit:true);
-            string caption=style==null?"Base form":style.Upgrade.Name+"  ·  "+g[style.Id];
+            string caption=style==null?StageHint(part):style.Upgrade.Name+"  ·  "+g[style.Id];
             TextAt(Box(left+135,244,width-142,27),caption,15,Mint,fit:true);
 
             bool aspects=Aspects.Supports(part);
@@ -96,37 +96,35 @@ namespace Wildform
                 Frame(r,hover?Hex(0x285548):Hex(0x153d36),hover?Ivory:tint);
                 float icon=r.center.x-(game.Pad?60:50);
                 if(a==Aspect.None)Glyph(Mark.Star,icon,306,21,tint);
+                else if(AspectBranches.Get(g.AspectBranchOf(part)) is AspectBranchInfo path)
+                    PathIcon(part,path,icon,306,38);
                 else AspectIcon(a,icon,306,30);
                 Centered(Center(r.center.x+17,306,half-39,40),a==Aspect.None?game.Pad?"Aspects   RT+A":"Aspects   V":
-                    a+"  "+g.AspectRank(part),16,tint);
+                    AspectLabel(g,part),16,tint);
             }
             if(!aspects && !game.CanSpecialize)
                 TextAt(Box(left,284,width,44),g.Ability(part).Description,16,Pale,TextAnchor.MiddleCenter,fit:true);
 
+            SettingRow(Box(left,343,width,71),settings.Count);
             bool modified=false;
             for(int i=0;i<settings.Count;i++)
                 if(g.HasChanges(settings[i].Id))modified=true;
             if(settings.Count>0)
             {
-                bool more=settings.Count>game.SettingsPerPage;
-                string title=game.FirstSetting>0?"Details":game.Page>=Catalogue.PageOf(Trait.Fur)?"Appearance":"Shape";
-                TextAt(Box(left+4,341,176,37),title,21,Gold,TextAnchor.MiddleLeft,true);
-                if(more)Button(Box(left+width-111,341,111,36),Command.More,game.FirstSetting==0?"More":"Basic",15);
-                int n=Min(game.SettingsPerPage,settings.Count-game.FirstSetting);
-                float spacing=Min(82,258f/n);
-                float start=387+(258-n*spacing)*.5f;
+                TextAt(Box(left+4,420,131,38),"Details",19,Gold,TextAnchor.MiddleLeft,true);
+                Line(left+92,441,width-96,Hex(0x587059));
+                int n=settings.Count;
+                float spacing=Min(84,265f/n);
                 for(int i=0;i<n;i++)
-                    SettingRow(Box(left,start+i*spacing,width,Min(62,spacing-6)),game.FirstSetting+i);
+                    SettingRow(Box(left,461+i*spacing,width,Min(66,spacing-6)),i);
             }
             else
             {
-                Paint(Center(cx,477,302,247),Pen.Aura,Alpha(Gold,.18f));
-                Illustration(part,cx,465,179);
-                TextAt(Center(cx,600,width,45),g.Ability(part).Skill,23,Ivory,TextAnchor.MiddleCenter,true,fit:true);
+                Paint(Center(cx,554,302,221),Pen.Aura,Alpha(Gold,.18f));
+                Illustration(part,cx,547,168);
+                TextAt(Center(cx,666,width,45),g.Ability(part).Skill,23,Ivory,TextAnchor.MiddleCenter,true,fit:true);
             }
 
-            Line(left+4,654,width-8,Hex(0x587059));
-            SettingRow(Box(left,666,width,55),settings.Count);
             string guide=game.Pad?"D-pad   Choose / adjust     ·     RS click   Reset":
                 "W / S   Choose     ·     A / D   Adjust     ·     Hold to repeat";
             if(game.RecipePart==part)
@@ -144,6 +142,92 @@ namespace Wildform
                 "Esc   All parts     ·     Backspace   Reset one",14,Smoke);
         }
 
+        // Keep the effect of the main stage visible while a player is
+        // comparing details. This also works without pointer hover.
+        static string StageHint(Trait part)=>part switch {
+            Trait.Length=>"Define the ribcage, waist and hips",
+            Trait.Bulk=>"Build up the chest and shoulders",
+            Trait.Lithe=>"Tuck the waist and fill out the hips",
+            Trait.Upright=>"Lift and broaden the shoulders",
+            Trait.Segmented=>"Shape each joint and body segment",
+            Trait.Sinuous=>"Deepen the curves along the spine",
+            Trait.Streamlined or Trait.Mantled=>"Taper the body behind the shoulders",
+            Trait.DiscBody or Trait.PuffBody=>"Round out the flanks and belly",
+            Trait.WedgeHead=>"Flare the cheeks and narrow the nose",
+            Trait.DomedHead=>"Raise the dome above the eyes",
+            Trait.RidgedHead=>"Define the ridges above the brow",
+            Trait.FineHead=>"Sculpt a finer bridge and jaw",
+            Trait.BroadHead=>"Widen the cheeks and deepen the jaw",
+            Trait.DiamondHead=>"Widen the temples and flatten the brow",
+            Trait.ArchNeck=>"Raise the crest along the neck",
+            Trait.HeavyNeck=>"Build up the throat and nape",
+            Trait.ManyEyes=>"Grow more pairs around the face",
+            Trait.FacetEyes=>"Develop the facets of each eye",
+            Trait.RoundEars or Trait.FanEars=>"Sculpt lobes and shade the rims",
+            Trait.Snout or Trait.ButtonSnout=>"Shape the nose and grow whiskers",
+            Trait.ForkedTongue=>"Extend the fork and curl the tips",
+            Trait.Maw=>"Open a deeper, wider mouth",
+            Trait.Tentacles or Trait.ArmCrown=>"Unfurl more arms and shape the tips",
+            Trait.Antlers=>"Thicken the beams and branch the tines",
+            Trait.SweptHorns=>"Bow the horns and add growth rings",
+            Trait.PlumeCrest=>"Fan out more pairs of plumes",
+            Trait.Haunches=>"Build thigh muscle and bend the hocks",
+            Trait.Crawler or Trait.Filaments=>"Spread more legs along the body",
+            Trait.SpiritTails=>"Open a wider fan of tails",
+            Trait.TuftTail=>"Sweep the tail and fill out its brush",
+            Trait.SilkenTail=>"Grow longer, windblown locks",
+            Trait.Mane or Trait.FlowMane=>"Add length, fullness, curl and flow",
+            Trait.Wings=>"Layer coverts and flight feathers",
+            Trait.BatWings=>"Shape the fingers and membranes",
+            Trait.MothWings=>"Fan out the lobes and wing veins",
+            Trait.Shell=>"Lift the keel and define the rim plates",
+            Trait.Sail=>"Raise the crest and sweep its ribs back",
+            Trait.Spines or Trait.Quills=>"Thicken the rows and sharpen the tips",
+            Trait.Fur=>"Thicken the coat and chest ruff",
+            Trait.Scales=>"Define rows of overlapping scales",
+            Trait.Feathers=>"Build up layers of body feathers",
+            Trait.Pebbled=>"Raise the pebbles and deepen the gaps",
+            Trait.Sleek=>"Deepen the color and sheen",
+            Trait.Hide=>"Deepen the folds in the hide",
+            Trait.Chromatophores=>"Bring out patches of shifting color",
+            Trait.CrystalSkin=>"Trace bright seams between facets",
+            Trait.Stripes=>"Split and taper the stripes",
+            Trait.Spots=>"Add rings and smaller spots",
+            Trait.Rosettes=>"Break the rings into clusters of spots",
+            Trait.Bands=>"Add narrow bands and bright centers",
+            Trait.Mask=>"Sweep color back from the eyes",
+            Trait.Countershade=>"Trace the edge of the pale underside",
+            Trait.Runic=>"Join the glyphs into bands of light",
+            Trait.Dusting=>"Turn fine specks into tiny rings",
+            Trait.Fire=>"Trace glowing edges around the flames",
+            Trait.Frost=>"Grow a web of icy fractures",
+            Trait.Bloom=>"Spread leaf veins across the coat",
+            Trait.Storm=>"Fork bright streaks along the flanks",
+            Trait.Moon=>"Dapple the back with stars",
+            Trait.Sun=>"Fan out rays across the coat",
+            Trait.Insulation=>"Layer pale swirls along the back",
+            Trait.Poison=>"Bring out bright warning rings",
+            Trait.Nocturnal=>"Fill a dark coat with stars",
+            Trait.Heatproof=>"Open fine seams of molten color",
+            Trait.Regrowth=>"Trace new veins across the body",
+            Trait.Amphibious=>"Layer ripples of reflected light",
+            Trait.Verdant=>"Deepen the leaf-green mottling",
+            Trait.Melanism=>"Darken the coat in patches",
+            Trait.Amber=>"Warm the coat to a rich gold",
+            _=>Catalogue.Get(part).Slot switch {
+                Slot.Ears=>"Sculpt the folds, rims and tips",
+                Slot.Eyes=>"Shape the eyes and define the rims",
+                Slot.Head=>"Shape the brow, cheeks and jaw",
+                Slot.Neck=>"Sculpt the crest and throat",
+                Slot.Legs=>"Shape the joints and lower legs",
+                Slot.Feet=>"Define the toes and their tips",
+                Slot.Mouth or Slot.Crown=>"Shape the curves and tips",
+                Slot.Tail=>"Extend the sweep and shape the tip",
+                Slot.Sides or Slot.Back=>"Shape the silhouette and edges",
+                _=>"Develop the shape of this part"
+            }
+        };
+
         void SettingRow(Rect r,int index)
         {
             var g=game.Displayed;
@@ -158,7 +242,7 @@ namespace Wildform
             bool focus=game.Setting==index;
             string label=stage?"Base stage":info.LabelFor(part);
             string text=stage?value+" / "+Catalogue.MaxRank:info.Format(value);
-            string range=stage?"Base appearance   ·   1 to 5":info.Format(min)+" to "+info.Format(max);
+            string range=stage?StageHint(part):info.Format(min)+" to "+info.Format(max);
             if(!stage && info.Hint(part) is string hint)range=hint+"   ·   "+range;
             if(!available) { text="2+ pairs";range="Add another pair to adjust spacing"; }
             bool over=Target(r,Command.PickSetting,index,range);
@@ -166,7 +250,17 @@ namespace Wildform
                 focus?Gold:over?Edge:Hex(0x315448),10,focus?1.55f:1);
             float y=r.center.y,edge=r.xMax;
             if(focus)Glyph(Mark.Diamond,r.x,y,11,Gold);
-            TextAt(Box(r.x+15,y-19,r.width-251,38),label,17,focus?Ivory:Pale,fit:true);
+            if(stage)
+            {
+                TextAt(Box(r.x+15,y-29,r.width-251,34),label,20,Gold,TextAnchor.MiddleLeft,true,fit:true);
+                for(int j=0;j<max;j++)
+                {
+                    float at=r.x+23+j*20;
+                    Glyph(Mark.Diamond,at,y+16,14,j<value?Gold:Smoke);
+                    if(j>=value)Glyph(Mark.Diamond,at,y+16,9,Ink);
+                }
+            }
+            else TextAt(Box(r.x+15,y-19,r.width-251,38),label,17,focus?Ivory:Pale,fit:true);
             Tool(Center(edge-208,y,40,40),Command.Decrease,Mark.Minus,null,available && value>min,false,index);
             TextAt(Center(edge-145,y,79,37),text,18,!available?Smoke:changed?Mint:Ivory,TextAnchor.MiddleCenter,fit:true);
             Tool(Center(edge-82,y,40,40),Command.Increase,Mark.Plus,null,available && value<max,false,index);

@@ -50,7 +50,7 @@ namespace Wildform
                     float outer=snow?1.219f+.237f*fullness:Max(.841f,Min(.987f,ankle))+.336f*fullness;
                     float sweep=(snow?.149f:.267f)*fullness;
                     float fall=snow?.571f+.194f*fullness:.624f+.432f*fullness;
-                    float crown=snow?1.043f:1.173f+.164f*rank;
+                    float crown=snow?1.043f+.45f*Nap:1.173f+.164f*rank;
                     float parting=snow?.115f*layer:.201f*layer+.153f*brightness*rear;
                     var root=ray*(ankle*(snow?.58f:.663f))+Vector3.up*(crown-.119f+parting);
                     var tip=ray*(outer+.066f*noise-.096f*layer);
@@ -60,18 +60,26 @@ namespace Wildform
                     tip.x+=ray.x*.058f*fullness;
                     tip.y=crown-fall+.091f*noise+layer*.285f;
                     // The front of a paw has room for a high crest behind the toes.
-                    if(snow) tip.y+=.653f*Max(0,-ray.z);
+                    if(snow)
+                    {
+                        tip.y+=(.653f-.28f*Nap)*Max(0,-ray.z)-.413f*Nap;
+                        root.y-=Nap*(.033f+.071f*layer);
+                        tip.z-=Nap*.416f*Max(0,-ray.z);
+                    }
                     var a=Vector3.Lerp(root,tip,.41f)+Vector3.up*(.163f+layer*.072f)+ray*.151f;
                     var b=Vector3.Lerp(root,tip,.766f)+tangent*(noise*.176f)+Vector3.up*.08f;
                     if(!snow)b.z+=.122f*Sin(angle*2+.73f)*rank;
                     tip+=tangent*(noise*.064f);
-                    float width=(snow?.329f:.26f)*(.86f+.14f*fullness);
+                    float width=(snow?.329f+.043f*Nap:.26f)*(.86f+.14f*fullness);
                     var pearl=Mix(Colors.Belly,Colors.Base,.167f);
                     int first=mesh.Count;
+                    float undercoat=snow?Nap:0;
                     mesh.Tube(t=>At(Curve(root,a,b,tip,t)),
-                        t=>new Vector2(1,snow?.643f:.477f)*(width*size*Pow(1-t,.54f)*(1+.35f*Sin(t*PI))),
-                        t=>Mix(HairTone(t,brightness),pearl,snow?.46f+.51f*t:.22f*brightness),
-                        _=>joint,Finish.Hair,9,9,frame*tangent,.053f);
+                        t=>new Vector2(1,snow?.643f-.26f*undercoat:.477f)*(width*size*Pow(1-t,.54f)*
+                            (1+.35f*Sin(t*PI))*(1-undercoat*(1-Ease(0,.59f,t)))),
+                        t=>Mix(Mix(HairTone(t,brightness),pearl,snow?.46f+.51f*t:.22f*brightness),
+                            Colors.Base,undercoat*(.98f-.737f*t)),
+                        _=>joint,snow && Nap>0?Finish.Down:Finish.Hair,9,9,frame*tangent,.053f);
                     LimbDetail(snow?Branch.SnowPaws:Branch.Fetlocks,first,At(root));
                 }
             }

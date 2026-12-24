@@ -7,7 +7,7 @@ using static UnityEngine.Mathf;
 namespace Wildform
 {
     // Corresponds to material regions in Wildform/Porcelain.
-    public enum Finish { Satin, Coat, Iris, Enamel, Gold, Feather, Shell, Velvet, Stone, Leaf, Foot, InnerEar, Leg, Hair, Membrane, Iridescent, Flame, Luminous, Petal }
+    public enum Finish { Satin, Coat, Iris, Enamel, Gold, Feather, Shell, Velvet, Stone, Leaf, Foot, InnerEar, Leg, Hair, Membrane, Iridescent, Flame, Luminous, Petal, Combed, Down, GuardHair }
 
     public readonly struct Skin
     {
@@ -35,18 +35,20 @@ namespace Wildform
     {
         // A rebuilt creature owns its Unity mesh. The construction lists
         // can be reused as soon as Unity has copied the last vertex channel.
-        // Retain one ordinary-sized work buffer per thread, never an outlier.
-        [ThreadStatic] static Sculpt available;
+        // A sculpt can be fitted on a worker and uploaded on the main thread.
+        // Bound retained storage independently of the thread pool's size.
+        static readonly Stack<Sculpt> available=new(3);
         internal static Sculpt BeginCreature()
         {
-            var builder=available;
-            available=null;
-            return builder??new Sculpt();
+            lock(available)
+                if(available.Count!=0)return available.Pop();
+            return new Sculpt();
         }
 
         internal void EndCreature()
         {
             if(positions.Capacity>288000 || triangles.Capacity>1536000)return;
+            packedWeights=null;
             positions.Clear();
             parameters.Clear();
             colors.Clear();
@@ -56,7 +58,8 @@ namespace Wildform
             tips.Clear();
             locks.Clear();
             joins.Clear();
-            available=this;
+            lock(available)
+                if(available.Count<3)available.Push(this);
         }
 
         readonly List<Vector3> positions = new(18000);
@@ -209,8 +212,13 @@ namespace Wildform
         public Mesh MakeMesh(string label, Matrix4x4[] bindposes = null, Func<int,Vector3,Vector3> warp=null,
             int torsoCount=0, Func<Vector3,Vector3> limbCoordinates=null, bool fitPigment=false)
         {
-            var mesh = new Mesh { name = label };
-            if (Count > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
+            Fit(warp,torsoCount,limbCoordinates,fitPigment);
+            return Upload(label,bindposes);
+        }
+
+        internal Bounds Fit(Func<int,Vector3,Vector3> warp,int torsoCount,
+            Func<Vector3,Vector3> limbCoordinates,bool fitPigment,float furLength=0)
+        {
             var bindCoords=positions;
             if(warp!=null)
             {
@@ -221,18 +229,120 @@ namespace Wildform
                 if (limbCoordinates!=null)
                     for(int i=torsoCount;i<positions.Count;i++) bindCoords[i]=limbCoordinates(positions[i]);
             }
-            mesh.SetVertices(positions);
-            mesh.SetColors(colors);
-            mesh.SetUVs(0,parameters);
             // Keep face landmarks in anatomical space, but measure repeated
             // markings in the fitted length of the skull and neck.
             coordinates.Clear();
             if(coordinates.Capacity<Count)coordinates.Capacity=positions.Capacity;
+            Vector3 lo=Vector3.positiveInfinity, hi=Vector3.negativeInfinity;
             for(int i=0;i<Count;i++)
             {
                 Vector3 p=bindCoords[i];
+                // Long guard hairs need the same pigment spacing as the surface
+                // beneath them. Leave the roots in the body's field, then use
+                // real distances down the leg, independent of neck taper.
+                if(furLength>0 && i>=torsoCount)
+                {
+                    var uv=parameters[i];
+                    float local=(Finish)uv.z switch
+                    {
+                        Finish.Leg=>Tints.Ease(.137f,.423f,uv.w),
+                        Finish.Foot=>1,
+                        _=>0
+                    };
+                    p=Vector3.Lerp(p,positions[i],local*Tints.Ease(0,.45f,furLength));
+                }
                 coordinates.Add(new Vector4(p.x,p.y,p.z,fitPigment?positions[i].z:p.z));
+                lo=Vector3.Min(lo,positions[i]);
+                hi=Vector3.Max(hi,positions[i]);
             }
+            Bounds bounds=default;
+            if(Count>0)bounds.SetMinMax(lo,hi);
+            return bounds;
+        }
+
+        // Effects are anchored to the already fitted surface. Their local
+        // texture coordinates must not pass through the skeleton warp twice.
+        internal Bounds IncludeEffects(Bounds bounds,List<(Trait part,int source,int first,int end)> effects)
+        {
+            // A free moon or streamer samples the same spinal station as
+            // its socket instead of bending with a different section of tail.
+            foreach(var mount in effects)
+            for(int i=mount.first;i<mount.end;i++)
+            {
+                var p=positions[i];
+                coordinates.Add(new Vector4(p.x,p.y,p.z,coordinates[mount.source].w));
+                bounds.Encapsulate(p);
+            }
+            return bounds;
+        }
+
+        // Assemble one contiguous stream on the fitting thread. Repeated
+        // SetUVs/SetNormals calls on large bodies would each reformat and
+        // copy an existing vertex buffer on the render thread.
+        struct Vertex
+        {
+            public Vector3 position,normal;
+            public Color32 color;
+            public Vector4 parameters,coordinates;
+        }
+        static readonly VertexAttributeDescriptor[] layout = {
+            new(VertexAttribute.Position),new(VertexAttribute.Normal),
+            new(VertexAttribute.Color,VertexAttributeFormat.UNorm8,4),
+            new(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,4),
+            new(VertexAttribute.TexCoord1,VertexAttributeFormat.Float32,4)
+        };
+        Vertex[] packed;
+        BoneWeight[] packedWeights;
+
+        internal void Pack()
+        {
+            if(packed==null || packed.Length<Count)packed=new Vertex[Count];
+            for(int i=0;i<Count;i++)
+                packed[i]=new Vertex { position=positions[i],color=colors[i],
+                    parameters=parameters[i],coordinates=coordinates[i] };
+            for(int i=0;i<triangles.Count;i+=3)
+            {
+                ref var a=ref packed[triangles[i]];
+                ref var b=ref packed[triangles[i+1]];
+                ref var c=ref packed[triangles[i+2]];
+                Vector3 n=Vector3.Cross(b.position-a.position,c.position-a.position);
+                a.normal+=n;
+                b.normal+=n;
+                c.normal+=n;
+            }
+            for(int i=0;i<Count;i++)
+            {
+                // Tiny scales and eyelids can have much less than 1e-5
+                // square units of area. Normalize even those small faces.
+                ref var n=ref packed[i].normal;
+                float length=n.magnitude;
+                if(length>0)n/=length;
+            }
+            foreach(var (first,count,n) in tips)
+                for(int j=first;j<first+count;j++)packed[j].normal=n;
+            foreach(var (first,last,n) in locks)
+                for(int j=first;j<last;j++)packed[j].normal=Vector3.Lerp(packed[j].normal,n,.83f).normalized;
+            foreach(var (vertex,n,weight) in joins)
+                packed[vertex].normal=Vector3.Lerp(packed[vertex].normal,n,weight).normalized;
+            packedWeights=weights.ToArray();
+        }
+
+        internal Mesh Upload(string label,Matrix4x4[] bindposes)
+        {
+            var mesh = new Mesh { name = label };
+            if (Count > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
+            if(packedWeights!=null)
+            {
+                mesh.SetVertexBufferParams(Count,layout);
+                mesh.SetVertexBufferData(packed,0,0,Count);
+                mesh.SetTriangles(triangles,0,true);
+                mesh.bindposes=bindposes;
+                mesh.boneWeights=packedWeights;
+                return mesh;
+            }
+            mesh.SetVertices(positions);
+            mesh.SetColors(colors);
+            mesh.SetUVs(0,parameters);
             mesh.SetUVs(1,coordinates);
             mesh.SetTriangles(triangles,0,true);
             mesh.RecalculateNormals();

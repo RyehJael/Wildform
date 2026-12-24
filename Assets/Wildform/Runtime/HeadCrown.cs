@@ -39,18 +39,32 @@ namespace Wildform
             float span=width*(.147f+.289f*strength)*(pinnae?.64f:1);
             float thickness=width*(.117f+.115f*strength)*(pinnae?.686f:1);
             float growthRings=(3+2*genes[Trait.SweptHorns])*PI;
+            float age=Ease(.2f,1,strength);
+            // The hook starts high above the ear socket. The horns bow
+            // apart at the shoulder, then turn inward at their ivory tips.
             Vector3 Tip(float t)=>Curve(root,
-                root+new Vector3(s*span*.42f,h*.312f,.18f),
-                root+new Vector3(s*span*.563f,h*.483f,bend*h*.556f),
-                root+new Vector3(s*span,h*.933f,bend*h),t);
+                root+new Vector3(s*span*.42f,h*(.312f+.34f*age),.18f-.243f*age),
+                root+new Vector3(s*span*(.563f+1.363f*age),h*.483f,bend*h*(.556f+.254f*age)),
+                root+new Vector3(s*span*(1-.246f*age),h*.933f,bend*h*(1+.18f*age)),t);
             Color baseTint=Mix(Colors.Ink,Mouth,.463f);
             Color ridges=Mix(Bone,Gold,.245f);
             if(genes.AspectRank(Trait.SweptHorns)>0)
                 AspectQuill(Trait.SweptHorns,Tip,_=>head,Vector3.right,thickness,thickness,s);
-            else mesh.Tube(Tip,t=>Vector2.one*(thickness*Pow(1-t,.695f)*(1+.044f*Sin(t*growthRings))),
+            else mesh.Tube(Tip,t=>Vector2.one*(thickness*Pow(1-t,.695f)*(1+(.044f+.132f*age)*Sin(t*growthRings)*Ease(.89f,.49f,t))),
                 t=>Mix(baseTint,ridges,Ease(.07f,.934f,t)),_=>head,Finish.Enamel,49,28,Vector3.right,.043f,
                 (t,a)=>Mix(Mix(baseTint,ridges,Ease(.04f,.912f,t)),Colors.Glow,
-                    Ease(.853f,1,Sin(t*growthRings-.36f*Cos(a)))*.235f));
+                    Ease(.783f,1,Sin(t*growthRings-.36f*Cos(a)))*(.235f+.287f*age)));
+            if(genes.AspectRank(Trait.SweptHorns)==0)
+            for(int rib=0;rib<genes[Trait.SweptHorns]-2;rib++)
+            {
+                float at=.21f+rib*.113f;
+                float reach=(.131f+.069f*age)*(1-rib*.213f);
+                var pivot=Tip(at)+Vector3.right*(s*thickness*Pow(1-at,.72f)*.615f);
+                mesh.Tube(t=>Curve(pivot,pivot+new Vector3(s*.723f,.122f,.259f)*reach,
+                        pivot+new Vector3(s*.946f,.18f,1.079f)*reach,t),
+                    t=>new Vector2(.473f,.313f)*thickness*Pow(1-t,.784f),
+                    t=>Mix(baseTint,ridges,t),_=>head,Finish.Enamel,13,10);
+            }
             mesh.Oval(socket,new Vector3(thickness*1.19f,.079f,thickness*1.144f),
                 Mix(Colors.Base,Colors.Ink,.24f),head,Finish.Satin,
                 Quaternion.Euler(-24,0,-s*19),23,13);
@@ -86,15 +100,29 @@ namespace Wildform
                 float trail=(dorsal?.219f:Has(Trait.Upright)?.656f:.512f)+.165f*Max(0,row-1);
                 var tip=seat+new Vector3(d*.462f,length*(1.21f-.218f*f),trail*length);
                 Vector3 Feather(float t) => Curve(start,bend,curve,tip,t);
+                float age=Ease(.2f,1,strength);
                 float w=width*(.082f+.058f*strength)*(1-.28f*f)*(second?.699f:1)*(HasSlot(Slot.Ears)?.721f:1);
                 Color fire=Mix(Hex(0xff612b),Colors.Accent,second?.759f:.361f);
                 if(genes.AspectRank(Trait.PlumeCrest)>0)
                     AspectQuill(Trait.PlumeCrest,Feather,t=>new Skin(head,joint,Ease(.064f,.271f,t)),
                         Vector3.right,w*1.28f,w*.63f,d);
-                else mesh.Tube(Feather,t=>new Vector2(w,w*.496f)*Pow(1-t,.644f)*(.622f+.646f*Sin(t*PI)),
-                    _=>fire,t=>new Skin(head,joint,Ease(.064f,.271f,t)),Finish.Feather,32,16,Vector3.right,0,
-                    (t,a)=>Mix(Mix(fire,Gold,Ease(.163f,.823f,t)),Colors.Glow,
-                        Max(Ease(.588f,.936f,t),.727f*Ease(.871f,1,Sin(a)))));
+                else
+                {
+                    // Arching pennants with a cut vane and a contrasting eye.
+                    float Width(float t)=>w*Pow(1-t,.644f-.236f*age)*(.622f+.646f*Sin(t*PI))*
+                        (1+age*(1.164f*Rounded((t-.759f)/.217f)-.395f*Rounded((t-.389f)/.18f)
+                            -.223f*Ease(.49f,1,Sin(57*t))*Ease(.17f,.67f,t)));
+                    Color Pennant(float t,float a)
+                    {
+                        float d=Pow((t-.731f)/.136f,2)+Pow(Cos(a)/.763f,2);
+                        var vane=Mix(Mix(fire,Gold,Ease(.163f,.823f,t)),Colors.Glow,
+                            Max(Ease(.588f,.936f,t),.727f*Ease(.871f,1,Sin(a))));
+                        vane=Mix(vane,Colors.Ink,age*Ease(1.64f,.974f,d));
+                        return Mix(vane,Colors.Accent,age*Ease(.847f,.391f,d));
+                    }
+                    mesh.Tube(Feather,t=>new Vector2(Width(t),w*.497f*Pow(1-t,.63f)),
+                        _=>fire,t=>new Skin(head,joint,Ease(.064f,.271f,t)),Finish.Feather,49,22,Vector3.right,0,Pennant);
+                }
                 Sprout(Trait.PlumeCrest,pair+1,plume,seat);
             }
             Bud(Trait.PlumeCrest,first,Surface(-.429f*nose,PI*.5f));
@@ -114,12 +142,27 @@ namespace Wildform
             else if(Has(Branch.BeaconFeelers)) BeaconFeeler(s,i,joint,start,h,L(Branch.BeaconFeelers));
             else
             {
-                Vector3 end=seat+new Vector3(.294f*s*h,h*.865f,-h*.331f);
-                Vector3 bend=seat+new Vector3(.023f*s*h,h*.73f,.021f);
-                mesh.Tube(t=>Curve(start,bend,end,t),t=>Vector2.one*(.043f-.019f*t),
+                int stage=genes[Trait.Feelers];
+                float age=Ease(.2f,1,strength);
+                Vector3 end=seat+new Vector3(s*h*(.294f+.513f*age),h*(.865f-.317f*age),-h*(.331f+.184f*age));
+                Vector3 bend=seat+new Vector3(.023f*s*h,h*(.73f+.513f*age),.021f);
+                Vector3 Arc(float t)=>Curve(start,bend,end,t);
+                mesh.Tube(Arc,t=>Vector2.one*(.043f-.019f*t+.005f*age*Sin(t*PI*19)),
                     t=>Mix(Colors.Base,Colors.Ink,t),t=>new Skin(head,joint,Ease(0,.266f,t)),Finish.Satin,21,12);
                 float r=.069f+.048f*strength;
-                mesh.Oval(end,new Vector3(r,r*1.23f,r),Colors.Glow,joint,Finish.Gold,default,19,15,Colors.Accent);
+                var tangent=(end-bend).normalized;
+                mesh.Oval(end,new Vector3(r,r,r*(1.092f+.704f*age)),Colors.Glow,joint,Finish.Gold,
+                    Quaternion.LookRotation(tangent),19,15,Colors.Accent);
+                for(int j=0;j<stage-1;j++)
+                {
+                    float f=.791f-.151f*j;
+                    var p=Arc(f);
+                    var normal=Vector3.Cross((Arc(f+.01f)-p).normalized,Vector3.forward)*(-s);
+                    var bud=p+normal*(.081f+.14f*age-.018f*j)+tangent*.066f;
+                    mesh.Tube(t=>Curve(p,p+normal*.104f,bud,t),t=>Vector2.one*(.024f-.014f*t),
+                        t=>Mix(Colors.Ink,Colors.Accent,t),_=>joint,Finish.Satin,13,7);
+                    mesh.Oval(bud,Vector3.one*r*(.434f-.06f*j),Colors.Glow,joint,Finish.Gold,default,11,8,Colors.Accent);
+                }
             }
             Bud(Trait.Feelers,first,seat);
         }
@@ -146,6 +189,10 @@ namespace Wildform
             Vector3 d=seat+new Vector3(s*.124f*len,-.096f*len,-len);
             Vector3 p=seat+new Vector3(s*.112f*len,.214f*len,-len*1.051f);
             float curl=L(Branch.CurledTusks), blade=L(Branch.BladeTusks);
+            float mature=blade+curl>0?0:Ease(.2f,1,strength);
+            c+=new Vector3(.194f*s,guarded?0:-.076f,.022f)*(mature*len);
+            d+=new Vector3(.378f*s,.061f,-.225f)*(mature*len);
+            p+=new Vector3(.232f*s,.154f,-.056f)*(mature*len);
             if(curl>0)
             {
                 // Curl forward, up, then back toward the cheeks. The last
@@ -163,13 +210,22 @@ namespace Wildform
             }
             var ivory=Mix(Hex(0xfffaea),Bone,.159f);
             var rootTint=Mix(Hex(0xc7b99c),Colors.Ink,.129f);
-            Color Tooth(float t)=>Mix(rootTint,ivory,Ease(.01f,.431f,t));
+            Color Tooth(float t)=>Mix(rootTint,ivory,Ease(.01f,.431f,t)*
+                (1-.496f*mature*Ease(.419f,.22f,t)*Ease(.272f,.88f,Cos(t*44))));
             if(genes.AspectRank(Trait.Tusks)>0)
                 AspectQuill(Trait.Tusks,t=>Curve(a,c,d,p,t),_=>head,Vector3.right,thick*1.27f,thick*(1+blade),s);
             else mesh.Tube(t=>Curve(a,c,d,p,t),
-                t=>new Vector2(1-.47f*blade,1+.657f*blade*Ease(0,.38f,t))*thick*Pow(1-t,.628f),
+                t=>new Vector2(1-.47f*blade,1+.657f*blade*Ease(0,.38f,t))*thick*Pow(1-t,.628f)*
+                    (1+.149f*mature*Sin(43*t)*Ease(.489f,.217f,t)),
                 Tooth,_=>head,Finish.Enamel,43,24,Vector3.right,0,
                 (t,angle)=>Mix(Tooth(t),Gold,blade*Ease(.789f,.997f,Abs(Sin(angle)))*.61f));
+            if(mature>.5f)
+            {
+                var baseTooth=Curve(a,c,d,p,.126f);
+                var reach=new Vector3(s*.267f,.083f,-.313f)*(mature*len);
+                mesh.Tube(t=>Curve(baseTooth,baseTooth+reach*.87f-Vector3.up*.156f,baseTooth+reach,t),
+                    t=>Vector2.one*thick*.637f*Pow(1-t,.649f),Tooth,_=>head,Finish.Enamel,22,12);
+            }
             if(!Has(Trait.Trunk))mesh.Oval(seat,new Vector3(thick*1.19f,thick*1.17f,guarded?.043f:.096f),
                 Mix(Colors.Base,Colors.Ink,.119f),head,Finish.Satin,
                 Quaternion.Euler(-14,-s*16,0),18,12);

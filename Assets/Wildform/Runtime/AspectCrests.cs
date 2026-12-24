@@ -16,7 +16,6 @@ namespace Wildform
             var a=genes.AspectOf(part);
             float k=Power(part);
             bool keel=part is Trait.DorsalFin or Trait.CranialBlade;
-            bool tine=part==Trait.Antlers;
             bool crown=part is Trait.Horn or Trait.SweptHorns;
             bool ivory=part is Trait.Tusks or Trait.Fangs;
             bool plume=part==Trait.PlumeCrest;
@@ -34,7 +33,6 @@ namespace Wildform
                 Color Shade(float t)
                 {
                     if(ivory)return Mix(Hex(0xc7b99c),Bone,Ease(.01f,.39f,t));
-                    if(tine)return Mix(Hex(0x915433),Gold,.43f+.35f*t);
                     if(tongue)return Mix(Mouth,Hex(0xff837c),.77f);
                     if(plume)return Mix(Mix(Hex(0xff612b),Colors.Accent,.36f),Gold,t);
                     if(crown)return Mix(Mix(Colors.Ink,Mouth,.46f),Bone,t);
@@ -76,14 +74,14 @@ namespace Wildform
             if(a==Aspect.Fire)
             {
                 Blaze(Axis,skin,across,Min(w,depth*1.75f)*(keel?1.12f:.977f),k,phase,
-                    ivory||tine?1:keel?4:2,crown||keel);
+                    ivory?1:keel?4:2,crown||keel);
                 return;
             }
-            if(a==Aspect.Bloom && (tine || crown || ivory))
+            if(a==Aspect.Bloom && (crown || ivory))
             {
                 // Woody thorns split into a pair of leaves around a bud.
                 Thread(Axis,skin,w*.76f,Hex(0x613329),Mid(a),Detail.Blossom,29,1);
-                int nodes=tine || ivory || k<.59f?1:3;
+                int nodes=ivory || k<.59f?1:3;
                 for(int n=0;n<nodes;n++)
                 {
                     float u=.287f+.387f*(n+1)/nodes;

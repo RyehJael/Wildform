@@ -329,6 +329,9 @@ namespace Wildform
             // low runner's muzzle level on a lunge and drive from the trunk.
             float lunge=prowling?.75f:low?2.24f:11;
             float gape=Has(Branch.SpearBeak)?-7.5f:Has(Trait.Coil)?-1.4f:Has(Branch.LongJaws)?-12.4f:prowling?-6:low?1.13f:10;
+            // A resting glance follows the animal, independent of the viewer.
+            // Recover a forward focus before a stride, strike or takeoff.
+            gaze+=RestingTurn*(1-Clamp01(strike+bite));
             bones[head].localRotation=Quaternion.Euler(nod-lunge*strike-gape*bite+7*look+6*shine,
                 gaze+13*sweep+look*19,rest*(1.39f*idle*weight+2.31f*alert)-.472f*roll+look*13);
             AnimateNeck();
@@ -339,6 +342,7 @@ namespace Wildform
             if(arms.Count>0) AnimateArms(walk,sweep);
             if(Has(Trait.Mane)) AnimateMane(age,walk,guard);
             if(Has(Trait.FlowMane)) AnimateLocks();
+            if(shadows.Count>0) AnimateShadows();
             if(Has(Trait.VeilFins)) DriftVeils(floatUp);
             if(!HasLegs)SettleBelly();
             Undulate(kick,phase);

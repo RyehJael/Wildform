@@ -22,6 +22,7 @@ namespace Wildform
         public Form Recipe => Form.RecipeAt(RecipeIndex);
         public bool OnVariations => OnForms && Row>=Form.All.Length;
         public const int VariationColumns=4;
+        public const int AspectColumns=4;
         public static int VariationRows => (Variations.All.Length+VariationColumns-1)/VariationColumns;
         public Trait? RecipePart { get; private set; }
         public int Page { get; private set; }
@@ -236,12 +237,12 @@ namespace Wildform
                 if(Displayed.SamePart(before,part))continue;
                 if(Displayed[part]<before[part] && Displayed.Count>=before.Count)continue;
                 if(Displayed.Has(part) && Displayed[part]==before[part] && Displayed.Path(part)==before.Path(part) &&
-                   (Displayed.AspectOf(part)!=before.AspectOf(part) || Displayed.AspectRank(part)!=before.AspectRank(part)))
+                   !Displayed.SameAspect(before,part))
                 {
                     Page=AspectPage;
                     AspectTarget=part;
                     InPaths=false;
-                    Row=AspectRow(Displayed.AspectRank(part)>0 ? Displayed.AspectOf(part) : before.AspectOf(part));
+                    Row=Displayed.AspectRank(part)>0?EffectRow(Displayed,part):AspectRow(before.AspectOf(part));
                 }
                 else
                 {
@@ -352,9 +353,9 @@ namespace Wildform
                 if(command is Command.Replay or Command.Back or Command.Preview or Command.Add or Command.Subtract
                     or Command.Select or Command.Paths or Command.PickPath or Command.StageUp or Command.StageDown
                     or Command.Fit or Command.ChooseStyle or Command.PickSetting or Command.Increase or Command.Decrease
-                    or Command.More or Command.DefaultSetting or Command.Remove or Command.ResetShape or Command.MatchStep
+                    or Command.DefaultSetting or Command.Remove or Command.ResetShape or Command.MatchStep
                     or Command.SetProportion or Command.Shrink or Command.Extend or Command.ResetProportion
-                    or Command.ClearAspect or Command.FocusTarget or Command.CycleTarget or Command.AspectTargets) return;
+                    or Command.ClearAspect or Command.ClearAspectBranch or Command.FocusTarget or Command.CycleTarget or Command.AspectTargets) return;
             }
             if(OnAspects && Window==Dialog.None && command==Command.Back && !Photo)
             {
@@ -486,7 +487,7 @@ namespace Wildform
                         bool adjusting=(InShape || InPaths || OnAspects) && SameFittings(before,History.Current);
                         Show(History.Current,!adjusting,adjusting);
                         if(OnAspects && AspectTarget.HasValue && History.Current.AspectRank(Selected)>0)
-                            Row=AspectRow(History.Current.AspectOf(Selected));
+                            Row=EffectRow(History.Current,Selected);
                     }
                     else Tell(undo?"No edits to undo":"No edits to redo");
                     break;
@@ -542,12 +543,15 @@ namespace Wildform
                 case Command.FocusTarget:
                     if(InTargets && id>=0 && id<Targets.Count)TargetIndex=id;
                     break;
+                case Command.ClearAspectBranch:
+                    if(OnAspectPath && !InTargets)ClearAspectBranch();
+                    break;
                 case Command.ClearAspect:
                     if(OnAspects && AspectTarget.HasValue)ClearAspect();
                     break;
                 case Command.EditPart: EditAspectPart();break;
                 case Command.Select:
-                    int count=OnAspects?Aspects.All.Length:OnForms?Form.RecipeCount:Catalogue.Groups[Page].Length;
+                    int count=OnAspects?AspectRows:OnForms?Form.RecipeCount:Catalogue.Groups[Page].Length;
                     if(id<0 || id>=count)return;
                     Row=id;break;
                 case Command.Fit: Fit(id);break;
@@ -557,10 +561,6 @@ namespace Wildform
                     Tune(id,command);
                     break;
                 case Command.PickSetting: if(InShape)FocusSetting(id);break;
-                case Command.More:
-                    if(InShape && Settings.Count>SettingsPerPage)
-                        FocusSetting(FirstSetting+SettingsPerPage<Settings.Count?FirstSetting+SettingsPerPage:0);
-                    break;
                 case Command.ResetShape:
                     if(InShape)Change(History.Current.ResetShape(Selected),true);
                     break;
@@ -606,11 +606,12 @@ namespace Wildform
                     if(OnAspects && !AspectTarget.HasValue)break;
                     if(History.Current.Has(Selected))
                     {
-                        if(OnAspects && History.Current.AspectOf(Selected)!=Aspects.All[Row])break;
+                        if(OnAspects && History.Current.AspectOf(Selected)!=FocusedAspect)break;
                         preview=Selected;
                         elapsed=0;
                         glade?.Burst(creature,true,Selected);
-                        Tell(OnAspects?Aspects.Get(Aspects.All[Row]).Skill:History.Current.Ability(Selected).Skill);
+                        Tell(OnAspects?AspectBranches.Get(History.Current.AspectBranchOf(Selected))?.Name??
+                            Aspects.Get(FocusedAspect).Skill:History.Current.Ability(Selected).Skill);
                     }
                     break;
                 case Command.Pose: Speed=(MotionSpeed)Clamp(id,0,(int)MotionSpeed.Fast);break;

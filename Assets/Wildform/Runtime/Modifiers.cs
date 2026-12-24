@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using static Wildform.Modifier;
 
 namespace Wildform
 {
@@ -38,7 +39,8 @@ namespace Wildform
         RippleScale, RippleShift, RippleHue,
         VerdantHue, VerdantSaturation, VerdantLightness,
         MelaninHue, MelaninSaturation, MelaninLightness,
-        AmberHue, AmberSaturation, AmberLightness
+        AmberHue, AmberSaturation, AmberLightness,
+        HeadTurn, BeamReach, BrushLength, HairSilver, HairTrail, FurLength, MarkBorder, IrisGlow, LeadStep, EyeOpening
     }
 
     public enum ModifierUnit { Scale, Offset, Count, Angle, Stroke }
@@ -80,6 +82,7 @@ namespace Wildform
             Modifier.Branching=>"Change the number of antler points",
             Modifier.LegSpacing=>"Space pairs along the body",
             Modifier.Stance=>"Change the distance between left and right",
+            Modifier.LeadStep=>"Raise one forefoot at rest. Change sign to switch sides",
             Modifier.LegPosition or Modifier.WingPosition or Modifier.FinPosition or Modifier.BackPosition=>
                 "Move the roots toward the tail",
             Modifier.TailPairs or Modifier.CrestPairs=>"Add pairs beside the center",
@@ -93,6 +96,15 @@ namespace Wildform
             Modifier.FinSweep or Modifier.WingSweep or Modifier.BackSweep=>"Sweep the tips toward the tail",
             Modifier.HairCoverage=>"Extend the roots along the neck",
             Modifier.HairFlow=>"Change how far the locks stream behind",
+            Modifier.HeadTurn=>"Turn the head at rest and look ahead in motion",
+            Modifier.BeamReach=>"Extend the bare beam and lower the palms",
+            Modifier.BrushLength=>"Spread the tuft back along the tail",
+            Modifier.HairSilver=>"Lighten the locks from the tips to the roots",
+            Modifier.HairTrail=>"Draw out a flowing trail of light",
+            Modifier.FurLength=>"Grow longer guard hairs and soft fringes",
+            Modifier.MarkBorder=>"Edge the markings with a second color",
+            Modifier.EyeOpening=>"Narrow or widen the opening between the eyelids",
+            Modifier.IrisGlow=>"Light the iris around the pupil",
             Modifier.IrisHue=>"Tint the iris and keep the pupil dark",
             Modifier.CoatHue=>"Rotate the base coat colors",
             Modifier.PatternHue=>"Tint the markings separately",
@@ -119,7 +131,11 @@ namespace Wildform
         // reciprocal so a part can shrink without ever inverting its surface.
         public static float Scale(int steps) => steps>=0 ? 1+steps*.1f : 1/(1-steps*.1f);
         public const int MaxPairs=12;
+        public const int MaxDetails=4;
         static readonly ModifierInfo[] definitions=Definitions();
+        // Position in an old shape record depends on every option the part
+        // used to have. Keep that layout separate from the live catalogue.
+        static readonly IReadOnlyList<ModifierInfo>[] wire=WireProfiles();
         static readonly IReadOnlyList<ModifierInfo>[] profiles=Profiles();
         static readonly Slot[] owners=new Slot[definitions.Length];
         static readonly Trait?[] independent=new Trait?[definitions.Length];
@@ -128,8 +144,8 @@ namespace Wildform
         {
             // A trait in a free slot can coexist with any other such trait.
             // Store its own ID so their markings can be edited separately.
-            for(int i=0;i<profiles.Length;i++)
-            foreach(var info in profiles[i])
+            for(int i=0;i<wire.Length;i++)
+            foreach(var info in wire[i])
             {
                 int index=(int)info.Id;
                 var slot=Catalogue.Items[i].Slot;
@@ -144,15 +160,22 @@ namespace Wildform
             Modifier.PatternScale or Modifier.PatternShift or Modifier.PatternContrast or
             Modifier.CoatScale or Modifier.CoatGloss or Modifier.IrisHue or Modifier.PatternHue or
             Modifier.CoatHue or Modifier.Saturation or Modifier.Lightness or
+            Modifier.MarkBorder or Modifier.IrisGlow or
             >=Modifier.AffinityScale and <=Modifier.RippleHue;
 
+        // IDs stay indexable for save compatibility. Active is the ordered
+        // catalogue for games that enumerate available visual adjustments.
         public static int Count => definitions.Length;
+        public static IReadOnlyList<ModifierInfo> Active { get; } = Array.AsReadOnly(
+            Array.FindAll(definitions,m=>Array.Exists(profiles,profile=>Contains(profile,m.Id))));
         public static ModifierInfo Get(Modifier id) => definitions[(int)id];
         public static IReadOnlyList<ModifierInfo> For(Trait part) => profiles[(int)part];
 
-        public static bool Supports(Trait part,Modifier id)
+        public static bool Supports(Trait part,Modifier id)=>Contains(For(part),id);
+        internal static bool WireSupports(Trait part,Modifier id)=>Contains(wire[(int)part],id);
+
+        static bool Contains(IReadOnlyList<ModifierInfo> options,Modifier id)
         {
-            var options=For(part);
             for(int i=0;i<options.Count;i++)if(options[i].Id==id)return true;
             return false;
         }
@@ -263,7 +286,7 @@ namespace Wildform
             Add(Modifier.CoatHue,"Coat hue",-35,36,ModifierUnit.Angle);
             Add(Modifier.Saturation,"Saturation",-20,30);
             Add(Modifier.Lightness,"Lightness",-20,20);
-            Add(Modifier.TipCurl,"Tip curl");
+            Add(Modifier.TipCurl,"Tip curl",-36,36);
             Add(Modifier.TuftSize,"Tuft size",-10,20);
             Size(Modifier.HindwingLength,"Hindwing length",-20,20);
             Add(Modifier.WingSeparation,"Separation",-12,16);
@@ -290,10 +313,89 @@ namespace Wildform
             Pigment(Modifier.VerdantHue,Modifier.VerdantSaturation,Modifier.VerdantLightness);
             Pigment(Modifier.MelaninHue,Modifier.MelaninSaturation,Modifier.MelaninLightness);
             Pigment(Modifier.AmberHue,Modifier.AmberSaturation,Modifier.AmberLightness);
+            Add(Modifier.HeadTurn,"Resting turn",-14,14,ModifierUnit.Angle);
+            Add(Modifier.BeamReach,"Beam reach",0,24);
+            Add(Modifier.BrushLength,"Brush length",0,20);
+            Add(Modifier.HairSilver,"Silvering",0,20);
+            Add(Modifier.HairTrail,"Light trail",0,30);
+            Add(Modifier.FurLength,"Fur length",0,20);
+            Add(Modifier.MarkBorder,"Edging",0,20);
+            Add(Modifier.IrisGlow,"Eye shine",0,20);
+            Add(Modifier.LeadStep,"Lead step");
+            Size(Modifier.EyeOpening,"Openness",-22,14);
             return result;
         }
 
         static IReadOnlyList<ModifierInfo>[] Profiles()
+        {
+            var result=new IReadOnlyList<ModifierInfo>[wire.Length];
+            for(int i=0;i<result.Length;i++)
+            {
+                var part=(Trait)i;
+                // Independent controls for fitting, placement, colour and
+                // counts. The stage supplies the characteristic silhouette.
+                result[i]=Catalogue.Get(part).Slot switch {
+                    Slot.Build=>part switch {
+                        Trait.Segmented=>Offer(BodyLength,Segments,BodyThickness,Posture),
+                        Trait.Sinuous=>Offer(BodyLength,BodyThickness,Curvature,Posture),
+                        Trait.Streamlined=>Offer(BodyLength,BodyThickness,Flattening,SwimStroke),
+                        Trait.DiscBody or Trait.Mantled or Trait.PuffBody=>Offer(BodyLength,BodyThickness,Flattening,Posture),
+                        _=>Offer(BodyLength,BodyThickness,Taper,Posture)
+                    },
+                    Slot.Head=>Offer(HeadLength,HeadWidth,HeadTurn),
+                    Slot.Eyes=>part switch {
+                        Trait.ManyEyes=>Offer(EyeSize,EyePairs,EyeSpacing,IrisHue),
+                        Trait.KeenEyes or Trait.SlitEyes=>Offer(EyeSize,EyeTilt,EyeOpening,IrisHue),
+                        _=>Offer(EyeSize,EyeSpacing,EyeHeight,IrisHue)
+                    },
+                    Slot.Mouth=>part switch {
+                        Trait.ArmCrown=>Offer(MuzzleLength,MuzzleWidth,ArmPairs,ArmSpread),
+                        Trait.Snout=>Offer(MuzzleLength,MuzzleWidth,MuzzleDepth,SnoutStop),
+                        _=>wire[i]
+                    },
+                    Slot.Crown=>part switch {
+                        Trait.Antlers=>Offer(CrownLength,CrownSpread,Palmation,BeamReach),
+                        Trait.PlumeCrest=>Offer(CrownLength,CrownSpread,CrestPairs),
+                        Trait.Horn=>Offer(CrownLength,CrownCurve),
+                        _=>Offer(CrownLength,CrownSpread,CrownCurve)
+                    },
+                    Slot.Legs=>Offer(LegHeight,LegThickness,LegPairs,part switch {
+                        Trait.Haunches=>LeadStep, Trait.Tentacles=>Curl,
+                        Trait.Crawler or Trait.Filaments=>LegSpacing, _=>Stance
+                    }),
+                    Slot.Tail=>part switch {
+                        Trait.CrescentTail=>Offer(TailLength,TailThickness,TailSpread,TailPlane),
+                        Trait.SpiritTails=>Offer(TailLength,TailPairs,TailSpread,TailCurve),
+                        Trait.FanTail or Trait.PlumeTail=>Offer(TailLength,TailSpread,TailCurve),
+                        Trait.TuftTail=>Offer(TailLength,TailThickness,TipCurl,BrushLength),
+                        Trait.SilkenTail=>Offer(TailLength,TailThickness,TailCurve),
+                        _=>Offer(TailLength,TailThickness,TailCurve,TipCurl)
+                    },
+                    Slot.Sides=>part switch {
+                        Trait.Wings or Trait.BatWings=>Offer(Wingspan,WingWidth,WingSweep,WingPosition),
+                        Trait.MothWings=>Offer(Wingspan,WingPosition,WingSeparation,WingTaper),
+                        Trait.BladeFins=>Offer(FinLength,FinWidth,FinPairs,FinPosition),
+                        Trait.Fins=>Offer(FinLength,FinWidth,FinSweep,FinPosition),
+                        _=>Offer(FinLength,FinWidth,FinPosition)
+                    },
+                    Slot.Back=>part switch {
+                        Trait.Mane or Trait.FlowMane=>Offer(HairCoverage,HairSilver),
+                        Trait.DorsalFin=>Offer(BackHeight,Dorsals,BackPosition,BackSweep),
+                        _=>Offer(BackHeight,BackWidth,BackPosition)
+                    },
+                    Slot.Marking=>part is Trait.Spots or Trait.Stripes or Trait.Rosettes?
+                        Offer(PatternScale,PatternShift,PatternHue,MarkBorder):Offer(PatternScale,PatternShift,PatternHue),
+                    Slot.Skin=>Offer(CoatHue,Saturation,Lightness,part==Trait.Fur?FurLength:CoatGloss),
+                    _=>wire[i]
+                };
+                if(result[i].Count>MaxDetails)throw new InvalidOperationException(part+" has too many detail controls.");
+            }
+            return result;
+
+            static IReadOnlyList<ModifierInfo> Offer(params Modifier[] ids)=>Array.AsReadOnly(Array.ConvertAll(ids,Get));
+        }
+
+        static IReadOnlyList<ModifierInfo>[] WireProfiles()
         {
             var result=new IReadOnlyList<ModifierInfo>[Catalogue.Items.Length];
             for(int i=0;i<result.Length;i++)
@@ -321,7 +423,7 @@ namespace Wildform
                         if(part!=Trait.Upright)Offer(Modifier.Posture);
                         break;
                     case Slot.Head:
-                        Offer(Modifier.HeadLength,Modifier.HeadWidth,Modifier.HeadHeight,Modifier.Brow,Modifier.Jaw);
+                        Offer(Modifier.HeadLength,Modifier.HeadWidth,Modifier.HeadHeight,Modifier.Brow,Modifier.Jaw,Modifier.HeadTurn);
                         break;
                     case Slot.Neck:
                         Offer(Modifier.NeckLength,Modifier.NeckWidth,Modifier.NeckArch,Modifier.NeckRise);
@@ -329,7 +431,8 @@ namespace Wildform
                     case Slot.Eyes:
                         Offer(Modifier.EyeSize);
                         if(part==Trait.ManyEyes)Offer(Modifier.EyePairs);
-                        Offer(Modifier.EyeSpacing,Modifier.EyeHeight,Modifier.EyeTilt,Modifier.IrisHue);
+                        Offer(Modifier.EyeSpacing,Modifier.EyeHeight,Modifier.EyeTilt,Modifier.IrisHue,Modifier.IrisGlow,
+                            Modifier.EyeOpening);
                         break;
                     case Slot.Ears:
                         Offer(Modifier.EarLength,Modifier.EarWidth,Modifier.EarSpread,Modifier.EarTilt);
@@ -344,7 +447,7 @@ namespace Wildform
                         Offer(Modifier.CrownLength,Modifier.CrownThickness);
                         if(part!=Trait.Horn)Offer(Modifier.CrownSpread);
                         Offer(Modifier.CrownCurve);
-                        if(part==Trait.Antlers)Offer(Modifier.Branching,Modifier.Palmation);
+                        if(part==Trait.Antlers)Offer(Modifier.Branching,Modifier.Palmation,Modifier.BeamReach);
                         if(part==Trait.PlumeCrest)Offer(Modifier.CrestPairs);
                         break;
                     case Slot.Legs:
@@ -352,6 +455,7 @@ namespace Wildform
                         if(part==Trait.Tentacles)Offer(Modifier.Curl,Modifier.LimbFlex);
                         else Offer(Modifier.KneeBend);
                         Offer(Modifier.LegSpacing,Modifier.LegPosition);
+                        if(part is Trait.Haunches or Trait.Striders or Trait.Pillars)Offer(Modifier.LeadStep);
                         break;
                     case Slot.Feet:
                         Offer(Modifier.FootLength,Modifier.FootWidth,Modifier.FootHeight);
@@ -365,7 +469,7 @@ namespace Wildform
                         Offer(Modifier.TailCurve,Modifier.TailFlex);
                         if(part is Trait.TaperTail or Trait.TuftTail or Trait.Tail or Trait.SpadeTail)
                             Offer(Modifier.TipCurl);
-                        if(part==Trait.TuftTail)Offer(Modifier.TuftSize);
+                        if(part==Trait.TuftTail)Offer(Modifier.TuftSize,Modifier.BrushLength);
                         break;
                     case Slot.Sides:
                         if(part is Trait.Wings or Trait.BatWings or Trait.MothWings)
@@ -379,15 +483,18 @@ namespace Wildform
                         break;
                     case Slot.Back:
                         if(part is Trait.Mane or Trait.FlowMane)
-                            Offer(Modifier.HairLength,Modifier.HairVolume,Modifier.HairCoverage,Modifier.HairCurl,Modifier.HairFlow);
+                            Offer(Modifier.HairLength,Modifier.HairVolume,Modifier.HairCoverage,Modifier.HairCurl,Modifier.HairFlow,
+                                Modifier.HairSilver,Modifier.HairTrail);
                         else Offer(Modifier.BackHeight,Modifier.BackWidth,Modifier.BackPosition,Modifier.BackSweep);
                         if(part==Trait.DorsalFin)Offer(Modifier.Dorsals);
                         break;
                     case Slot.Marking:
                         Offer(Modifier.PatternScale,Modifier.PatternShift,Modifier.PatternContrast,Modifier.PatternHue);
+                        if(part is Trait.Spots or Trait.Rosettes or Trait.Stripes)Offer(Modifier.MarkBorder);
                         break;
                     case Slot.Skin:
                         Offer(Modifier.CoatScale,Modifier.CoatGloss,Modifier.CoatHue,Modifier.Saturation,Modifier.Lightness);
+                        if(part==Trait.Fur)Offer(Modifier.FurLength);
                         break;
                     case Slot.Affinity:
                         Offer(Modifier.AffinityScale, Modifier.AffinityShift, Modifier.AffinityHue);

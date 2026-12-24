@@ -82,22 +82,34 @@ namespace Wildform
         void BindAspects(Creature previous)
         {
             var channel=new Vector4[mesh.Count];
+            Vector2[] paths=null;
             for(int i=0;i<aspectOwners.Length;i++)
             {
                 if(aspectOwners[i] is not Trait part)continue;
                 int rank=genes.AspectRank(part);
+                var path=genes.AspectBranchOf(part);
+                if(path!=AspectBranch.None)
+                {
+                    paths??=new Vector2[mesh.Count];
+                    paths[i]=new Vector2((int)path,genes.AspectBranchRank(part)/(float)AspectBranches.MaxRank)*aspectCoverage[i];
+                }
                 // Premultiply to allow the mask to fade at a continuous seam.
                 channel[i]=new Vector4((int)genes.AspectOf(part),rank/(float)Catalogue.MaxRank,
                     1+(int)part,1)*aspectCoverage[i];
             }
+            foreach(var mount in effectRanges)
+                for(int i=mount.first;i<mount.end;i++)channel[i]=channel[mount.source];
             model.SetUVs(4,channel);
+            // The new structures keep their authored materials. Only the
+            // underlying tissue receives the branch's growing inlay.
+            if(orbits!=null)BindOrbits(paths??new Vector2[mesh.Count]);
+            else if(paths!=null)model.SetUVs(6,paths);
             if(previous==null)return;
             for(int i=0;i<Catalogue.Items.Length;i++)
             {
                 var part=(Trait)i;
                 if(genes.AspectRank(part)==0)continue;
-                if(genes.AspectRank(part)==previous.genes.AspectRank(part) &&
-                   genes.AspectOf(part)==previous.genes.AspectOf(part))continue;
+                if(genes.SameAspect(previous.genes,part))continue;
                 aspectChange=new Vector4(i+1,(int)previous.genes.AspectOf(part),
                     previous.genes.AspectRank(part)/(float)Catalogue.MaxRank,0);
                 break;

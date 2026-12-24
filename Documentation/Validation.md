@@ -7,8 +7,12 @@ The checks below run in Unity 6000.3.10f1. Open the project and use the **Wildfo
 | Menu action | What it checks |
 | --- | --- |
 | Validate growth system | 122 upgrades, five ranks, 14,762 ordered pairs of different traits, slot replacements, the example sequence, history branching, invalid saves, the 30-, 84-, 96-, 105- and 119-entry legacy saves, earlier saves with 50, 65, 78 or 80 path slots, 89- and 94-slot share codes with custom proportions, 1,024 seeded designs, 1,024 randomized modular designs and the menu tile mapping. All 95 specializations are checked for eligibility, upgrades, conflicts, save round trips, undo, redo and independence from other paths. |
-| Validate modular anatomy | Bake original and edited models, count leg sockets, compare segment pitch and girth, verify the final increments of stance, leg spacing, neck rise, antler branching and mantle width, exercise all styles at the first stage, check motion samples, follow long manes through gait changes and verify a material edit reuses the current mesh. The growth rules also check all modifier bounds, typed command tokens, exact replays, recipe navigation and the host callback. |
-| Validate recipe replay | Test the 25 forms, 12 variations and blank creature as both starts and targets. Rebuild every intermediate save from an encoded edit. Compare the recipe guide with the saved state and replay the active history. |
+| Check base stage shapes | Compare all 364 transitions on the 91 physical parts, without an Aspect or style. The current catalogue has 211 changes in vertex count and 153 comparisons with matching counts. The latter remove position and scale on each axis before comparing the fitted vertices. |
+| Check surface stages | Render the 31 skin, marking, affinity and trait entries. Compare 124 consecutive stages at the same angle. The check saves one sheet per category and flags transitions with fewer than 64 pixels changing by more than five levels in any color channel. It requires graphics support. |
+| Check all aspect paths | Build each of the 12 paths at every stage on 89 parts. Check ownership, distinct geometry and motion data. Bake an idle and moving pose for each of the 5,340 choices. |
+| Check mane aspects | Compare the solid hair at all five stages of every Aspect and path on both mane types. Bake 540 poses across 180 designs at the start, midpoint and end of growth. Check the moving locks, coverage, attached effects and the original Aurora trail. |
+| Validate modular anatomy | Bake original and edited models, count leg sockets, compare segment pitch and girth, verify the final increments of stance, leg spacing, neck rise, palm width, beam reach, brush length, tip curl, eye opening, fur length and mantle width, exercise all styles at the first stage, check motion samples, follow long manes through gait changes and verify a material edit reuses the current mesh. The growth rules also check all modifier bounds, typed command tokens, exact replays, recipe navigation and the host callback. |
+| Validate recipe replay | Test the 25 forms, 13 variations and blank creature as both starts and targets. Rebuild every intermediate save from an encoded edit. Compare the recipe guide with the saved state and replay the active history. |
 | Check all aspect designs | Compare vertex positions on 15,960 models across all five Aspect ranks at every base rank, all eligible specializations at rank five and the six whale targets on the complete animal. Verify local ownership and a moving pose for each combination. The check ignores color and material when testing whether shapes differ. |
 | Check part aspects | Verify the ownership and rank of every painted surface, then bake idle, slow and fast poses on 89 individual parts and 25 fully equipped forms. The rules test covers 13,350 combinations of part, base rank, element and aspect rank. It checks incompatible targets, replacements, history, migration and recipe cleanup. |
 | Check specialization models | Compare each of 475 successive ranks with its previous shape, vertex colors and pattern settings. Bake an animated pose for each and reject empty meshes or invalid positions. |
@@ -16,7 +20,7 @@ The checks below run in Unity 6000.3.10f1. Open the project and use the **Wildfo
 | Check ground contact | 82 designs including the 25 starting forms, the starter blob, seven winged builds and 49 leg and foot pairings. The test bakes 1,968 idle, slow and stopping poses. It checks that a support point stays within 0.002 Unity units of the stage or the swimmer's current height. Each legged design must lift a foot. |
 | Check movement | 87 designs, 56,624 animation frames and 6,530 skinned mesh samples. Each rig goes from idle to slow to fast and back to idle. The test checks breathing, the speed of loaded soles, the number of suspensions per gallop, continuous support on pillar, thread and sprawling legs, body waves, vertical fluke travel and shoulder stability, mantle contraction, lift, wing stroke and settling after landing. It includes the 25 forms, every leg type with and without wings, legless fliers, fins and the starter. Two crowded builds check clearance between rear toes and front heels. Each wing family flies from the Snake's low stance, and a separate comparison measures open and folded span across all five ranks on the starter body. |
 | Check serpentine flight | Seven designs with all three wing families, short and long bodies, and both legged and legless forms. The test measures two axes of travel and the delay along the spine over 840 flight frames, then verifies that pitch and vertical displacement clear on landing. It reads the deformation buffers used for rendering. |
-| Check attachment clearance | The 25 forms, 12 variations, six maximum eye and ear settings, 14 Octopus and Gorilla combinations with additional equipment and 72 deterministic mixed designs at eleven poses each, including four at fast speed. The Windows release checks all 37 recipes for intersections. |
+| Check attachment clearance | The 25 forms, 13 variations, six maximum eye and ear settings, 14 Octopus and Gorilla combinations with additional equipment and 72 deterministic mixed designs at eleven poses each, including four at fast speed. The Windows release checks all 38 recipes for intersections. |
 | Check extended proportions | 30 designs and 477 skinned poses covering every eligible neck, leg, tail and wing type. The test exercises the six maximum sizes together, floor clearance, flight and landing, buoyancy, traveling waves, and malformed or orphaned size data. |
 
 The contact check also inspects the entire mesh of each starting form during the gait test and every equipped ability. It checks 5,496 whole-mesh poses for non-finite vertices and points more than 0.002 units below the stage. The undulation shader changes horizontal position on the ground. When a sinuous body is airborne it also moves the surface vertically. A baked mesh alone excludes that final deformation.
@@ -55,11 +59,16 @@ The intersection test compares distinct tracked attachments after skinning. Both
 
 ## Modular anatomy and design codes
 
-The [shape checks](../Assets/Wildform.Designer/Editor/ShapeValidation.cs) exercise 546 settings across all 122 catalogue entries. These use 132 shared and part-specific controls. The token check covers 2,594 commands in both directions. A design using all 106 simultaneously available settings, the longest path field and local Aspects fits in 498 characters with its WF1 prefix. The test reads it back with a trailing Windows line break.
+The [shape checks](../Assets/Wildform.Designer/Editor/ShapeValidation.cs) exercise 424 settings across all 122 catalogue entries. These use 114 active controls, with two to four details per part. The token check covers 4,486 commands including both directions. A sample design using 84 simultaneous settings, the longest style field and local Aspects fits in 501 characters with its WF1 prefix. A second layout includes reserved positions for older controls. It uses 509 characters with the original Aspect field and 409 with paths on every eligible part. The checks read all three codes back with a trailing Windows line break.
 
-A separate runtime check rebuilt all 1,444 start and target pairs. It verified 130,894 individual steps including loads at intermediate states. The longest route took 217 steps. All 12 [variation files](Examples/README.md) matched their in-game designs after replaying the 1,297 edits in their step lists. The host owns the meaning of those changes in gameplay.
+A separate runtime check rebuilt all 1,521 start and target pairs. It verified 144,175 individual steps including loads at intermediate states. The longest route took 449 steps. All 13 [variation files](Examples/README.md) matched their in-game designs after replaying the 1,469 edits in their step lists. The host owns the meaning of those changes in gameplay.
 
-Additional tests during development included these comparisons.
+The Aurelith check follows its skinned mesh through rest, walking, running and a return to rest. A second version replaces the glowing antlers with wings and compares the mane with and without Moon’s Aurora path. The polar ribbons belong to Aurora. Other paths have their own differently shaped wakes. The branch checks also import the earlier Aurelith and confirm that its old trail becomes an editable Aurora. The stance test checks that opposite values of **Lead step** lift opposite forefeet and that the resting poses converge at running speed.
+
+The following comparisons were recorded on earlier builds, before the current stage and Aspect changes.
+
+- Before and after adding Aurelith, all 255 earlier samples kept their codes, vertex colors and posed vertex positions at three speeds. The comparison includes the blank creature, 25 starting forms, 12 earlier variations, the 122 individual parts at stage three and all 95 styles at stage five. Positions were rounded to 0.00005 model units.
+- The Aurelith stayed clear of the interface and inside the frame in 2,368 sampled views at 16∶9 and 4∶3, plus 240 frames while changing gait. These checks included the moving tips of the mane and the light trail, with the interface shown and hidden.
 
 - Both Windows runtimes expanded 1,024 pairs of generated designs into the same 330,213 edits. The generator combined random designs with settings at both limits. It checked each command, focused recipe step, intermediate save and final design.
 
@@ -106,6 +115,27 @@ An isolated Windows player passed 76 checks at each of 1600 × 900 and 1024 × 7
 
 For a visual comparison, run **Wildform → Render aspect comparisons**. The upper row of `Reef.png` shows the starting forms. The lower row adds Moon to the Angelfish fins and tail and Frost to the Pufferfish spines and tail. In `Profiles.png` the columns show parent ranks one, three and five, then path ranks two and five. The rows show Runner’s frame, Humped back, Ray body, Battering dome, Viper head, Jackal head, Cobra hood, Swan neck and Bull neck.
 
+## Wing Aspects
+
+**Wildform → Check wing aspects** exercises six parent Aspects and twelve paths at every rank on feathered, membrane and veined wings. Each path grows from the mature parent, one rank at a time. The test checks 90 main surfaces per wing type and measures the spread in flight.
+
+For each path, both the inner and middle sections of each wing must change shape at every rank in the folded and open poses. The comparison uses skinned vertex positions and ignores pigment, trailing filaments and the outermost quarter of the surface. This catches paths that change only at the tips. A landing check follows Eclipse on a short, legless form and Phoenix, Aurora and Daybreak on the Pterodactyl’s long sails.
+
+The [rest and flight sheets](Examples/README.md#wing-aspects) compare the mature parents with both final paths on the Griffin, Dragon and Butterfly. The clearance study used six configurations for each wing type, including starter wings, extended spans and alternate silhouettes. It sampled idle, takeoff, flight, landing and settling.
+
+| Path ranks | Configurations | Poses sampled | Lowest wing vertex above floor |
+| --- | ---: | ---: | ---: |
+| 1–4 | 864 | 7,776 | 0.1959 units |
+| 5 | 216 | 5,868 | 0.0427 units |
+
+All 13,644 sampled poses cleared the floor. These measurements use skinned vertices before shader motion and cover only the combinations sampled.
+
+## Mane Aspects
+
+**Wildform → Check mane aspects** compares all six Aspects and twelve paths through five stages on both mane types. It hashes the solid strands separately from translucent effects. It also checks that the hair carries the correct Aspect and path, that growth moves real locks, and that only Aurora has the polar ribbons. The checks distinguish vines, connected ice, falling mist and tendrils from loose strands. At the final Eclipse stage the test watches 12 seconds of idle motion. Every tendril must curl and extend, with some reaching while others grasp.
+
+The [Lion](Examples/Mane.jpg) and [Unicorn](Examples/Flowing-mane.jpg) sheets show the final stage of each look. A separate pass checked all 300 combinations of the five base stages, six Aspects and five Aspect stages. Another pass checked all 120 path ranks across both manes at base stage four. A motion study sampled 1,440 skinned poses on 120 designs, including short manes and long hair with wings. The lowest sampled point cleared the ground by 0.024 units before shader motion. These measurements cover the sampled combinations only.
+
 ## Earlier Lion and mane checks
 
 To compare the two mane styles, load **Lion** and raise **Back → Mane** from four to five. Check the lower edge from the front and the shoulder from the side. Then load **Unicorn**, compare **Flowing mane** at three and five and press **3** to gallop. The tips lift behind the crest and settle when you return to idle with **1**.
@@ -121,6 +151,16 @@ The following checks were run during the mane update.
 In addition to the editor check, the flight test evaluated skinned vertices with the shader’s vertical offset and cross-section rotation during launch, flight, landing and a second launch. It sampled 1,474 poses across 20 combinations, including maximum length with small wings and folded legs. No sample crossed the platform by more than 0.002 units. These checks cover the tested combinations and phases.
 
 The 60 fps Windows preview in `Wildform-Skyflight.mp4` shows five combinations. The first starts with the Snake recipe, raises Long body and Tapered tail to five, and adds Feather wings at five. The other examples use Membrane wings, Veined wings, a legged body and a blank elongated body with small wings.
+
+## Base stages and Aspect paths
+
+On each of the 89 eligible parts, compare **Fire 5 → Phoenix 5** with **Fire 5 → Caldera 5**. The branch check exercises the same change for all six elements and all five stages of each path. The [illustrated comparison](Examples/Aspects.jpg) uses a single horn so the different silhouettes are easy to see.
+
+**Wildform → Check all aspect paths** also compares antlers at beam reach 0 and 20. It checks all five ranks of each Aspect and path on the three antler styles, plus Aurelith at reach 0, 1 and 20. Both antlers must retain their surface detail, mirror each other and stay attached to the head. The check compares solid geometry separately from the liquid gold. In the designer, step from reach 1 down to 0 and watch the [rims and the light under each cup](Examples/Beam-reach.jpg).
+
+A separate pass covered 972 combinations of paths and styles, 1,068 first-stage paths on first-stage parts, 360 path stages on the complete Blue Whale and 38 recipes with paths on every eligible part. It checked the assignments on the mesh and baked two poses for each of the 2,438 designs. These checks establish that each path has a surface and moves with the rig. They cannot detect every visual overlap.
+
+An isolated Windows test player exercised the designer commands at 1600 × 900, 1280 × 720 and 1024 × 768. It selected both paths on each Aspect, stepped through all five ranks on Aurelith’s mane, and verified that Starfall stayed on the antlers. It tested path removal, undo, redo, preview and all three gaits. At 1280 × 720 it also rebuilt the earlier Aurelith from Lion. Additional runs at 1600 × 900 and 1024 × 768 exercised the buttons through virtual mouse, keyboard and gamepad input. These included selecting a path, switching to its sibling, removing it, opening the target list and returning directly from the part editor.
 
 ## Aspect design checks
 

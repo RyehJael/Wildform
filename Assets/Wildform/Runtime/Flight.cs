@@ -36,13 +36,8 @@ namespace Wildform
                 float wing=(skin.boneIndex0>=hinge?skin.weight0:0)+(skin.boneIndex1>=hinge?skin.weight1:0);
                 mesh.SetPosition(i,Extend(mesh.Position(i),wing));
             }
-            // Child links are added in parent order, so each local offset
-            // can be measured against its already extended parent.
-            for(int i=hinge+1;i<bones.Count;i++)
-            {
+            for(int i=hinge+1;i<pivots.Count;i++)
                 pivots[i]=Extend(pivots[i],1);
-                bones[i].localPosition=pivots[i]-pivots[bones.IndexOf(bones[i].parent)];
-            }
         }
 
         float WingSize()
@@ -135,9 +130,16 @@ namespace Wildform
                     float tissue=(web?.172f:.123f)*Pow(1-t,1.609f)+.045f*elbowPad+.044f*forearm;
                     return size*(sail?.791f:1)*new Vector2(bone+tissue+.079f*deltoid,.87f*(bone+tissue)+.054f*deltoid);
                 }
-                mesh.Tube(Leading,Muscle,
-                    t=>Mix(baseColor,web?Colors.Ink:Colors.Accent,.694f*t),
+                var art=new WingArt(genes,part);
+                Color Arm(float t)
+                {
+                    var hide=Mix(baseColor,web?Colors.Ink:Colors.Accent,.694f*t);
+                    if(art.Family==Aspect.None)return hide;
+                    return Mix(hide,art.Paint(.15f+.26f*t),Power(part)*Ease(.02f,.51f,t));
+                }
+                mesh.Tube(Leading,Muscle,Arm,
                     t=>WingWeight(i,t),web?Finish.Leg:Finish.Satin,37,WingArmSides,Vector3.forward);
+                if(art.Family!=Aspect.None)DetailRange(first,Detail.FlightLine);
                 BlendLimb(first,first+7*WingArmSides,.19f);
                 if(sail) SailWing(i,s,z,angle,seat,size,Leading);
                 else if(web) MembraneWing(i,s,z,angle,seat,size,Leading);
@@ -157,6 +159,8 @@ namespace Wildform
         void FlightFeathers(int i,int s,Vector3 seat,float scale,System.Func<float,Vector3> leading,int first)
         {
             var folded=new FoldedWing(this,s,seat,scale,first);
+            var art=new WingArt(genes,Trait.Wings);
+            bool enchanted=art.Family!=Aspect.None;
             bool fire=Has(Trait.Fire);
             bool pale=Has(Trait.RaptorFeet);
             bool hover=Has(Branch.HoverWings);
@@ -212,9 +216,14 @@ namespace Wildform
                 var d=a+scale*(normal*(.201f-.021f*u)+travel);
                 var baseTint=Mix(coverts,middle,.087f+.293f*u);
                 Color edgeTint=pale?Mix(Colors.Belly,Colors.Base,u):Mix(Colors.Base,Gold,.253f);
-                mesh.Tube(t=>Curve(a,b,c,d,t),t=>new Vector2(size,.063f)*scale*Pow(Clamp01(Sin(PI*t)),.462f),
-                    t=>Mix(baseTint,edgeTint,Ease(.48f,1,t)*.61f),t=>WingWeight(i,f+.027f*t),
-                    Finish.Feather,10,8,axis);
+                Vector3 Scapular(float t)=>Curve(a,b,c,d,t);
+                Color Tint(float t)=>Mix(baseTint,edgeTint,Ease(.48f,1,t)*.61f);
+                Skin Bind(float t)=>WingWeight(i,f+.027f*t);
+                if(enchanted)
+                    Pinion(art,folded,j,-1-row,u,size*scale,scale,axis,Scapular,Bind,Tint);
+                else
+                    mesh.Tube(Scapular,t=>new Vector2(size,.063f)*scale*Pow(Clamp01(Sin(PI*t)),.462f),
+                        Tint,Bind,Finish.Feather,10,8,axis);
                 folded.Coverts(row,u,face);
             }
             // Marginal coverts fold over the leading edge of the humerus.
@@ -232,9 +241,13 @@ namespace Wildform
                     return p+scale*offset*Sin(2.409f*t)+new Vector3(.117f*s,.096f,.106f)*scale*t*t;
                 }
                 var under=Mix(coverts,middle,.238f+.203f*u);
-                mesh.Tube(Feather,t=>new Vector2(.148f,.063f)*scale*Pow(Clamp01(Sin(t*PI)),.583f),
-                    t=>Mix(under,coverts,.634f*t),t=>WingWeight(i,start+.233f*t),
-                    Finish.Feather,12,9,new Vector3(-s,1,0));
+                Color Tint(float t)=>Mix(under,coverts,.634f*t);
+                Skin Bind(float t)=>WingWeight(i,start+.233f*t);
+                if(enchanted)
+                    Pinion(art,folded,j,-4-row,u,.148f*scale,scale,new Vector3(-s,1,0),Feather,Bind,Tint);
+                else
+                    mesh.Tube(Feather,t=>new Vector2(.148f,.063f)*scale*Pow(Clamp01(Sin(t*PI)),.583f),
+                        Tint,Bind,Finish.Feather,12,9,new Vector3(-s,1,0));
                 folded.Marginals(row,u);
             }
             for(int row=0;row<4+genes[Modifier.FeatherLayers];row++)
@@ -328,21 +341,12 @@ namespace Wildform
                     // The innermost secondaries lie over the flank. Keep their
                     // trailing edges with the scapula as the humerus descends.
                     float free=Ease(.087f,.341f,t0);
-                    // The outer flight feathers turn first. Keep a mantle
-                    // of short coverts over the hinge even at full rank.
-                    float growth=Power(Trait.Wings);
-                    if(row<3 && u+1.64f*growth>=1.09f+.37f*row)
-                    {
-                        Primary(i,j,row,u,width,scale,across.normalized,up,Shaft,
-                            t=>WingWeight(i,t0+.19f*t*length*free));
-                        folded.Flight(row,u,Shaft,across,width);
-                    }
+                    Skin Bind(float t)=>WingWeight(i,t0+.19f*t*length*free);
+                    if(enchanted)
+                        Pinion(art,folded,j,row,u,width,scale,across,Shaft,Bind,Pigment);
                     else
-                    {
-                        mesh.Tube(Shaft,Size,Pigment,t=>WingWeight(i,t0+.19f*t*length*free),
-                            Finish.Feather,21,12,across.normalized);
-                        folded.Flight(row,u);
-                    }
+                        mesh.Tube(Shaft,Size,Pigment,Bind,Finish.Feather,21,12,across.normalized);
+                    folded.Flight(row,u);
                 }
             }
         }
@@ -351,14 +355,19 @@ namespace Wildform
         {
             Vector3 At(float x,float y,float z)=>seat+new Vector3(s*x,y,z)*scale;
             float display=wingDisplay;
+            var art=new WingArt(genes,Trait.BatWings);
             Color bone=Mix(Colors.Ink,Hex(0x30171f),.479f);
+            bone=Mix(bone,art.Ink,Power(Trait.BatWings));
             Color skin=Mix(Colors.Base,Colors.Accent,.498f);
             Color amber=Mix(Gold,Colors.Glow,.46f);
             var wrist=leading(1);
             var claw=wrist+new Vector3(.025f*s,.279f+.19f*display,.031f-.18f*display)*scale;
+            int thumb=mesh.Count;
             mesh.Oval(wrist,Vector3.one*(.139f*scale),bone,wingTips[i],Finish.Satin);
-            mesh.Stem(wrist,claw,At(2.109f+.159f*display,2.455f+.15f*display,.189f),(.101f+.026f*display)*scale,0,Gold,Bone,
+            mesh.Stem(wrist,claw,At(2.109f+.159f*display,2.455f+.15f*display,.189f),(.101f+.026f*display)*scale,0,
+                Mix(Gold,art.Body,Power(Trait.BatWings)),Mix(Bone,art.Light,Power(Trait.BatWings)),
                 wingTips[i],Finish.Enamel,20,12);
+            if(art.Step>0)DetailRange(thumb,Detail.FlightLine,.84f);
             // The plagiopatagium follows the rib cage while the outer panels
             // follow long fingers radiating from a common carpal joint.
             float ribEnd=HasLegs?Max(z+.214f,rump-.427f):rump+.146f;
@@ -388,7 +397,7 @@ namespace Wildform
                 float bow=display*(1-.25f*n);
                 var joint=Vector3.Lerp(root,ends[n],.514f)+
                     new Vector3(s*(.147f+.125f*bow),.246f+.168f*bow,-.023f-.364f*bow)*scale;
-                return Curve(root,joint,ends[n],t);
+                return WebFinger(Curve(root,joint,ends[n],t),art,s,t,1-.2f*n,scale);
             }
             Skin PanelSkin(int n,float u,float t)
             {
@@ -434,8 +443,8 @@ namespace Wildform
                         c=Mix(c,amber,display*flare*(.72f-.37f*field));
                         return Mix(c,bone,display*.75f*Ease(.904f,.992f,t));
                     }
-                    if(genes.AspectRank(Trait.BatWings)>0)
-                        AspectSail(Trait.BatWings,Panel,(u,t)=>PanelSkin(n,u,t),n==5?1:3,scale);
+                    if(art.Step>0)
+                        Patagium(art,Panel,(u,t)=>PanelSkin(n,u,t),Pigment,n,s,scale);
                     else Sheet(Panel,Pigment,(u,t)=>PanelSkin(n,u,t),24,23,Finish.Membrane);
                 }
                 float radius=n==0?.09f:n==5?.025f:.058f;
@@ -444,10 +453,13 @@ namespace Wildform
                 {
                     float joint=Exp(-Pow((t-1+spur)/.046f,2));
                     float hook=spur*joint*Ease(1,.975f,t);
-                    return scale*radius*new Vector2(1+hook*2,1)*(.069f+.931f*Pow(1-t,.682f)+hook*3);
+                    float width=n==5?1:WebBoneWidth(art,t);
+                    return scale*radius*width*new Vector2(1+hook*2,1)*(.069f+.931f*Pow(1-t,.682f)+hook*3);
                 }
-                mesh.Tube(t=>Ray(n,t),Finger,t=>Mix(bone,Bone,Ease(.931f-spur,1-spur*.6f,t)),
+                int digit=mesh.Count;
+                mesh.Tube(t=>Ray(n,t),Finger,t=>Mix(bone,Mix(Bone,art.Light,Power(Trait.BatWings)),Ease(.931f-spur,1-spur*.6f,t)),
                     t=>PanelSkin(n,1,t),Finish.Leg,30,12,Vector3.up);
+                if(art.Step>0)DetailRange(digit,Detail.FlightLine,1-.2f*n);
             }
         }
     }

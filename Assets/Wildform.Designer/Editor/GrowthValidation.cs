@@ -291,9 +291,10 @@ namespace Wildform.EditorTools
             var bones=c.Root.GetComponent<SkinnedMeshRenderer>().bones;
             float jaw=Array.Find(bones,b=>b.name=="Jaw").position.y;
             var points=c.Model.vertices;
-            var hair=c.AttachmentRanges().Single(b=>b.part==Trait.Mane);
             float low=float.PositiveInfinity, high=float.NegativeInfinity;
             bool underChin=false;
+            // The collar and the trailing locks have separate growth sockets.
+            foreach(var hair in c.AttachmentRanges().Where(b=>b.part==Trait.Mane))
             for(int i=hair.first;i<hair.end;i++)
             {
                 var p=points[i];
@@ -312,14 +313,15 @@ namespace Wildform.EditorTools
             var unicorn=Form.All.Single(f=>f.Name=="Unicorn").Genome;
             float Length(Creature animal)
             {
-                var hair=animal.AttachmentRanges().Single(b=>b.part==Trait.FlowMane);
                 var points=animal.Model.vertices;
                 float front=float.PositiveInfinity,back=float.NegativeInfinity;
+                foreach(var hair in animal.AttachmentRanges().Where(b=>b.part==Trait.FlowMane))
                 for(int i=hair.first;i<hair.end;i++)
                 {
                     front=Mathf.Min(front,points[i].z);
                     back=Mathf.Max(back,points[i].z);
                 }
+                if(!(front<back))throw new InvalidOperationException("Flowing mane has no length.");
                 return back-front;
             }
             using var mid=new Creature(parent,unicorn.With(Trait.FlowMane,3),shader);

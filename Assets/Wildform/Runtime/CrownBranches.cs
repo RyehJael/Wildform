@@ -17,8 +17,10 @@ namespace Wildform
             var rot=Quaternion.Euler(-21,0,0);
             mesh.Oval(seat-Vector3.up*.025f,new Vector3(w*1.33f,.104f,w*1.36f),
                 Mix(Colors.Base,Colors.Accent,.31f),head,Finish.Satin,rot,30,14);
+            float mature=spiral+fork>0?0:Ease(.2f,1,level);
             Vector3 Shaft(float t)=>seat+new Vector3(0,h*t-.066f,
-                -.33f*h*t-.114f*spiral*t*t-.056f*fork*t*t);
+                -.33f*h*t-.114f*spiral*t*t-.056f*fork*t*t+
+                mature*h*(.185f*Sin(PI*t)-.143f*t*t*t));
             Color baseTint=Mix(Bone,Colors.Ink,.417f);
             Color tip=Mix(Bone,Colors.Glow,.32f);
             if(fork>0)
@@ -53,12 +55,33 @@ namespace Wildform
                 float twist=spiral>0?.071f+.048f*spiral:0;
                 Color Pigment(float t,float a)
                 {
-                    if(spiral==0) return Mix(baseTint,Bone,Ease(0,.69f,t));
+                    if(spiral==0)
+                    {
+                        float ring=Ease(.191f,.884f,Cos((3+genes[Trait.Horn])*2*PI*t-.73f*Sin(a)));
+                        float grain=Pow(Abs(Cos(4*a+t*2.4f)),9);
+                        var dentine=Mix(baseTint,Bone,Ease(0,.694f,t));
+                        var horn=Mix(dentine,Colors.Ink,mature*ring*Ease(.727f,.361f,t)*.394f);
+                        return Mix(horn,Gold,mature*(.327f*grain+.721f*Ease(.691f,.937f,t)));
+                    }
                     float ridge=Ease(.33f,1,-Sin(3*a-t*PI*7));
                     return Mix(Bone,Gold,(.198f+.201f*spiral)*ridge+.39f*Ease(.6f,1,t));
                 }
-                mesh.Tube(Shaft,t=>Vector2.one*w*Pow(1-t,.772f),
+                // The single horn develops a compressed cutting edge and a
+                // stack of basal growth rings. Keep the spiral path smooth.
+                float Profile(float t)=>w*Pow(1-t,.772f-.166f*mature)*
+                    (1-mature*.149f*Cos((3+genes[Trait.Horn])*2*PI*t)*Ease(.659f,.369f,t));
+                mesh.Tube(Shaft,t=>new Vector2(1-.349f*mature*t,1+.377f*mature)*Profile(t),
                     t=>Mix(Bone,tip,t),_=>head,Finish.Enamel,56,32,Vector3.right,twist,Pigment);
+                if(mature>.5f)
+                {
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        int s=side;
+                        mesh.Tube(t=>Shaft(.086f+.437f*t)+new Vector3(s*w*(.665f+.462f*t),0,w*(.567f*t-.039f)),
+                            t=>new Vector2(.323f,.712f)*w*Pow(1-t,.649f),
+                            t=>Mix(baseTint,Gold,t),_=>head,Finish.Enamel,18,10);
+                    }
+                }
                 if(spiral>0)
                     mesh.Tube(t=>Shaft(.04f+t*(.038f+.028f*spiral)/h),
                         t=>Vector2.one*(w*1.079f+.008f*Sin(PI*t)),

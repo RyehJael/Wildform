@@ -11,15 +11,17 @@ on the right. The creature changes immediately. Open another category
 to add a head, legs, a tail, wings or markings. A check marks a fitted
 part. Click it again at any time to edit it.
 
-Press F for 25 starting forms. Press F again for 12 variations.
-Try modifying a form while it moves.
+Press F for 25 starting forms. Press F again for 13 variations.
+Choose Aurelith. Press 1 to idle, 2 to walk or 3 to run.
+Open Mane → Aspects → Moon. Lower Aurora to shorten its light trail.
 Use Z to undo any change, including replacing a part or loading a form.
 
 SHAPE IT
 
 Each row controls one feature. Press + or - to take one step. Hold
 either button to repeat. Each step has its own undo. Dragging on the
-creature only turns the camera. More shows additional controls.
+creature only turns the camera. Base stage comes first, followed by
+two to four details. The entire set fits on one screen.
 
 Try Body → Segmented body. Set Segments to 8, then press + three
 times on Segment length for 1.3×. Increase Thickness. Add a ninth
@@ -54,6 +56,22 @@ Moon or Sun. Each part has its own element with five visual stages.
 Press V or controller Y again to choose another part. Try Bloom on
 Fan ears, Frost on Thick tail or Storm on Flowing mane.
 
+Raise an Aspect to 5 to reveal two paths below the elements. Press +
+on a path to begin. Each one develops over five stages.
+
+Fire      Phoenix or Caldera      Storm    Tempest or Lightning
+Frost     Glacier or Snowfall     Moon     Aurora or Eclipse
+Bloom     Orchard or Briar        Sun      Daybreak or Starfall
+
+Compare all twelve on the same horn in Examples/Aspects.jpg.
+See Examples/Mane.jpg for the Lion and Examples/Flowing-mane.jpg for
+the Unicorn. Try Fire 5, then switch between Phoenix and Caldera.
+For a closer look, open the six stage sheets in Examples. Moon-stages.jpg
+shows every step from the first flicker to Aurora or Eclipse.
+Switch paths to start the new one at 1. Clear path leaves the original
+Aspect at 5. Lowering the Aspect clears its path. Use Z to undo.
+Each part keeps its own element and path.
+
 FOLLOW A RECIPE
 
 Open Recipes with I. Browse designs with A and D or the bumpers.
@@ -75,20 +93,20 @@ or controller X cycles through the three. Movement plays in place.
 Turn on Auto-rotate beside the movement buttons or press O to orbit.
 Use C to stop rotation and restore the suggested view.
 
-- On Butterfly, try Veined wings → More. Adjust Taper, Hindwing
-  length and Separation. Switch from fast to idle to see them fold.
+- On Butterfly, open Veined wings. Adjust Taper, Wingspan and
+  Separation. Switch from fast to idle to see them fold.
 - On Shark, set Crescent tail → Fin angle to 90°. Try Swim stroke
   under Streamlined. Compare the result with Blue Whale.
-- On Lion, raise Mane from stage 4 to 5. Grow out the volume, or
-  adjust Tuft size and Tip curl under Tufted tail.
-- On Unicorn, lengthen Flowing mane and turn up Flow. Press 3.
+- On Lion, raise Mane from stage 4 to 5. Watch the longer locks
+  fall across the shoulders. Try Brush length under Tufted tail.
+- On Unicorn, compare Flowing mane at stages 3 and 5. Press 3.
 - On Water Dragon, adjust Length in the body panel. Remove Blade fins
   and Amphibious to slither. Add legs to try walking.
-- On Octopus, change Pairs, Curl and Flexibility under Tentacles.
+- On Octopus, change Pairs, Curl and Length under Tentacles.
 - On Gorilla, change Posture under Raised chest and try other hands.
-- On Moose, adjust Palm width and Branching under Antlers.
+- On Moose, adjust Palm width and Beam reach under Antlers.
 - On Kitsune, grow more pairs of tails or adjust Spread.
-- On any coated creature, adjust hue and gloss in Skin. Color the
+- On any coated creature, adjust hue and lightness in Skin. Color the
   markings separately in Markings and the irises in Eyes.
 
 CONTROLS

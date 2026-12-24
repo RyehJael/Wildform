@@ -212,6 +212,8 @@ namespace Wildform
             wings[index]=finRays[index,FinRays/2];
             wingTips[index]=finRays[index,FinRays-1];
             var aspect=genes.AspectOf(Trait.MantleFins);
+            float mature=Ease(.2f,1,rank);
+            int ribs=genes[Trait.MantleFins]+1;
             float power=Power(Trait.MantleFins);
             const int sides=24;
             for(int i=0;i<=52;i++)
@@ -219,6 +221,7 @@ namespace Wildform
                 float t=i/52f;
                 float z=Lerp(end-span,end,t);
                 float sine=Max(.0001f,Sin(PI*t));
+                float ripple=Sin(t*2*PI*ribs);
                 float ray=t*(FinRays-1);
                 int id=Min(FinRays-2,FloorToInt(ray));
                 int root=finRays[index,id], tip=finRays[index,id+1];
@@ -245,10 +248,14 @@ namespace Wildform
                         Aspect.Sun=>.263f*Cos(26*PI*t),_=>0
                     };
                     float r=u*(1+fold*power*u*u);
+                    r*=1+mature*(.114f*ripple+.149f*Cos(PI*2*t))*u;
+                    bend+=mature*.187f*sine*u*u*Cos(t*2*PI*ribs);
                     bend+=power*fold*u*.42f;
                     var pt=Fit(edge+new Vector3(s*(reach*r-seam),bend+thick*Sin(a),(.303f+.068f*genes[Modifier.FinSweep])*sine*r));
                     if(fan>0)pt.z+=lobe*Ease(.08f,1,u);
                     var color=Mix(Colors.Base,Colors.Belly,.546f*Ease(.409f,.976f,u));
+                    color=Mix(color,Colors.Accent,mature*Ease(.511f,.874f,u)*(.57f+.364f*ripple));
+                    color=Mix(color,Colors.Ink,mature*Ease(.92f,.998f,u)*.781f);
                     var skin=u<.09f?new Skin(body,hip,Lerp(Backbone(z).T,1,Ease(.021f,.09f,u))):
                         u<.236f?new Skin(hip,root,Ease(.09f,.236f,u)):new Skin(root,tip,ray-id);
                     if(aspect!=Aspect.None)

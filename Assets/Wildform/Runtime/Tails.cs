@@ -11,6 +11,7 @@ namespace Wildform
         int TailRings=56;
         float tailScale,tailExtension,tailReach;
         readonly List<(int[] joints, float offset)> tailFan = new();
+        float BrushCoverage=>genes[Modifier.TuftSize]==-10?0:genes[Modifier.BrushLength]/20f;
         float BrushLength => 1.23f+1.69f*L(Trait.SpiritTails);
         float CrescentLength => .76f+1.03f*L(Trait.CrescentTail)+1.07f*L(Branch.FlukeTail);
 
@@ -86,6 +87,8 @@ namespace Wildform
             float sprawl=L(Branch.Sprawl);
             var aspect=genes.AspectOf(kind);
             float power=Power(kind);
+            float mature=Ease(.2f,1,rank);
+            float plume=aspect==Aspect.None && spikes+stretched+club+spear+paddle==0 ? mature : 0;
             bool sprig=kind==Trait.TaperTail && aspect==Aspect.Bloom;
             bool brushTip=kind==Trait.Tail && aspect!=Aspect.None && spikes+spear+club+paddle==0 &&
                 !Has(Branch.KitePlates) && !Has(Branch.RidgeArmor);
@@ -133,6 +136,7 @@ namespace Wildform
             float cat=L(Branch.CatStride);
             float tipCurl=genes[Modifier.TipCurl]*.112f;
             float tuftSize=(10+genes[Modifier.TuftSize])*.1f;
+            float brush=BrushCoverage;
             Vector3 Tufted(float t)
             {
                 var high=new Vector3(.46f*Sin(t*PI*1.86f)*t,
@@ -144,7 +148,7 @@ namespace Wildform
                     new Vector3(.36f,-.875f*drop,.763f*length),t);
                 return seat+Vector3.Lerp(high,low,cat);
             }
-            Vector3 Path(float t)
+            Vector3 Shaft(float t)
             {
                 float bow = Sin(PI*t);
                 // Let an undulating body rest its taper against the ground.
@@ -164,7 +168,7 @@ namespace Wildform
                     // Concentrate curvature in the thin end. Bending the thick
                     // base too sharply folds the inner rings into one another.
                     Trait.TaperTail => seat + new Vector3((.06f+.37f*rank)*Sin(t*PI*2.14f-.27f)*t*t,
-                        .034f*bow-L(Trait.Sinuous)*drop, length*t),
+                        .034f*bow-L(Trait.Sinuous)*drop+mature*.163f*Sin(PI*2.33f*t)*t*(1-L(Trait.Sinuous)), length*t),
                     Trait.CrescentTail or Trait.FanTail => seat + Vector3.forward*(length*t),
                     Trait.SilkenTail => seat+new Vector3(.14f*Sin(t*PI*1.64f)*t,
                         .48f*Sin(PI*t)-fall*Ease(.18f,1.12f,t),length*(t+.086f*Sin(2*PI*t))),
@@ -192,23 +196,51 @@ namespace Wildform
                     Trait.Tail when spikes+club>0 => seat+new Vector3(-.158f*t*t,
                         (.61f-.232f*Max(spikes,club))*t-.119f*bow,length*t),
                     _ => seat + new Vector3(-.18f*rank*t*t,
-                        length*t*t*(.38f+.29f*rank)-.09f*bow, length*(t+.10f*bow-.13f*t*t*t))
+                        length*t*t*(.38f+.29f*rank)-.09f*bow+.117f*plume*Sin(PI*2.5f*t)*t,
+                        length*(t+.10f*bow-.13f*t*t*t-.071f*t*t*plume))
                 };
                 // Preserve the height of the original arc and the dimensions
                 // of the terminal fan while extending the shaft beneath it.
                 p.z+=tailExtension*(kind==Trait.FanTail?Min(1,t/.76f):t);
-                if(tipCurl!=0 && t>.55f)
-                {
-                    // The terminal arc starts tangent to the shaft. Sample it
-                    // before binding so trim and joints follow the same hook.
-                    float angle=tipCurl*(t-.55f)/.45f;
-                    float radius=(length+tailExtension)*.45f/tipCurl;
-                    p.y+=radius*(1-Cos(angle));
-                    p.z+=radius*(Sin(angle)-angle);
-                }
                 return p;
             }
-            Vector2 Size(float t)=>RawSize(t)*genes.Scale(Modifier.TailThickness);
+            // At extreme curls a displacement along Z folds the cross
+            // sections back on one another. Continue the shaft's tangent
+            // along a circle instead. Preserve the original mild settings.
+            float tight=Ease(16,25,Abs(genes[Modifier.TipCurl]));
+            var turn=tight>0?Shaft(.55f):Vector3.zero;
+            var tangent=tight>0?Shaft(.551f)-turn:Vector3.forward;
+            float entry=Atan2(tangent.y,tangent.z);
+            Vector3 Path(float t)
+            {
+                var p=Shaft(t);
+                if(tipCurl==0 || t<=.55f)return p;
+                float angle=tipCurl*(t-.55f)/.45f;
+                float radius=(length+tailExtension)*.45f/tipCurl;
+                p.y+=radius*(1-Cos(angle));
+                p.z+=radius*(Sin(angle)-angle);
+                if(tight==0)return p;
+                // Use a little more of the arc for the tightest curl. The
+                // brush still needs clearance on the inside of the bend.
+                radius*=1+.13f*Ease(22,36,Abs(genes[Modifier.TipCurl]));
+                float y=turn.y+radius*(Cos(entry)-Cos(angle+entry));
+                float z=turn.z+radius*(Sin(angle+entry)-Sin(entry));
+                return Vector3.Lerp(p,new Vector3(p.x,y,z),tight);
+            }
+            Vector2 Size(float t)
+            {
+                var radii=RawSize(t);
+                if(brush>0)
+                {
+                    // Move the start of the brush toward the dock. Preserve
+                    // the soft taper even when the tuft covers the whole tail.
+                    float start=.84f-.82f*brush;
+                    float plump=Ease(start-.024f,start+.148f,t);
+                    float r=.093f*(1-.26f*t)+.103f*tuftSize*plump*(.68f+.34f*t);
+                    radii=Vector2.Lerp(radii,Vector2.one*(r*Sqrt(Max(0,1-Pow(t,16)))),Ease(0,.6f,brush));
+                }
+                return radii*genes.Scale(Modifier.TailThickness);
+            }
             Vector2 RawSize(float t)
             {
                 float taper = Sqrt(Max(.000001f,1-Pow(t,3)));
@@ -226,7 +258,8 @@ namespace Wildform
                         return new Vector2(1,.92f)*(girth*(1-.89f*t)*Sqrt(1-Pow(t,8))*
                             (1-.43f*Ease(.56f,.78f,t)));
                     case Trait.TaperTail:
-                        return new Vector2(1,.89f)*(girth*(1-.9f*t)*Sqrt(1-Pow(t,6)));
+                        return new Vector2(1,.89f)*(girth*(1-.9f*t)*Sqrt(1-Pow(t,6)))*
+                            (1+mature*(.145f*Rounded((t-.264f)/.161f)-.213f*Rounded((t-.731f)/.141f)));
                     case Trait.CrescentTail:
                         // The body narrows towards the peduncle while the fin
                         // recovers its full vertical span beyond the rump.
@@ -256,7 +289,7 @@ namespace Wildform
                         float point = Min(1,(1-t)/.218f);
                         float core = (.087f+.397f*Pow(1-t,1.59f))*point;
                         float flare = Ease(.756f,.835f,t)*Pow(Clamp01((1-t)/.166f),1.31f);
-                        return new Vector2(core,core+(.124f+.131f*rank)*flare)*(raised ? .82f+.18f*t : 1);
+                        return new Vector2(core+.052f*flare*mature,core+(.124f+.213f*rank)*flare)*(raised ? .82f+.18f*t : 1);
                     case Trait.Tail when club>0:
                         return ClubSize(t,club);
                     case Trait.Tail when spear>0:
@@ -271,7 +304,8 @@ namespace Wildform
                         float boss=Ease(.417f,.727f,t)*Sqrt(1-Pow(t,14));
                         return new Vector2(1,.904f)*((.329f-.18f*t)*taper+(.161f+.119f*spikes)*boss);
                     default:
-                        return new Vector2(1,1.07f)*((.20f+.189f*rank)*(1-.329f*t+.28f*Sin(PI*t))*taper);
+                        return new Vector2(1,1.07f)*((.20f+.189f*rank)*(1-.329f*t+.28f*Sin(PI*t))*taper)*
+                            (1+plume*(.387f*Rounded((t-.687f)/.213f)-.171f*Rounded((t-.32f)/.154f)));
                 }
             }
 
@@ -356,7 +390,8 @@ namespace Wildform
                             break;
                         case Trait.Tail:
                             coat = Mix(coat,Colors.Accent,Ease(.21f,.78f,t)*.64f);
-                            float band=t+.041f*stretched*d.y;
+                            float band=t+.041f*stretched*d.y+plume*.047f*Cos(6*PI*j/sides+9*t);
+                            coat=Mix(coat,Colors.Ink,plume*.536f*Ease(.61f,.904f,Cos(band*30))*Ease(.138f,.463f,t));
                             coat=Mix(coat,Colors.Ink,.432f*stretched*Ease(.11f,.81f,Sin(47*band))*Ease(.185f,.49f,t));
                             coat = Mix(coat,Colors.Belly,Ease(.75f,.82f,band));
                             break;
@@ -396,13 +431,15 @@ namespace Wildform
                     // This central loft shares its first band with the body.
                     // Keep a single surface ID across those triangles, so the
                     // material cannot interpolate through the eye shader.
-                    bool highlight = kind==Trait.SpiritTails || kind==Trait.SpadeTail || kind==Trait.PlumeTail || lowTuft || sting>0;
+                    bool highlight = kind==Trait.SpiritTails || kind==Trait.SpadeTail || kind==Trait.PlumeTail || (lowTuft && brush==0) || sting>0;
                     mesh.Point(p,coat,skin,Finish.Coat,d.x,d.y,highlight ? -t : t);
                 }
                 mesh.Band(ring-sides,sides);
                 if (i==TailRings) mesh.Pole(ring,sides,section.Axis);
             }
 
+            if(brush>0 && tuftSize>0)
+                TailBrush(Path,Size,brush,tuftSize,blend);
             if(kind==Trait.FanTail)
             {
                 CaudalFan(Path(.76f),rank);
@@ -417,6 +454,27 @@ namespace Wildform
                 else if(spikes>0) Thagomizer(Path,Size,spikes);
                 else if(club>0) Osteoderms(Path,Size,club);
                 else if(brushTip) ThickTailTip(aspect,Path,Size,rank,stretched);
+                else if(plume>0 && !Has(Branch.KitePlates) && !Has(Branch.RidgeArmor))
+                {
+                    // Short overlapping guard hairs broaden into a fox brush.
+                    for(int j=0;j<27*(genes[kind]-1);j++)
+                    {
+                        float theta=j*2.39996f;
+                        float t=.394f+.466f*Repeat(.3712f*j,1);
+                        var slope=(Path(t+.006f)-Path(t-.006f)).normalized;
+                        var axis=Vector3.Cross(slope,Vector3.right).normalized;
+                        var normal=axis*Sin(theta)+Vector3.Cross(axis,slope)*Cos(theta);
+                        var center=Path(t);
+                        float w=Size(t).x;
+                        var root=center+normal*(w*.836f);
+                        var mid=center+normal*(w*(1.188f+.179f*plume))+slope*(w*.426f);
+                        var tip=center+normal*w*(1.094f+.136f*plume-.336f*t)+slope*(w*(.714f+.324f*plume));
+                        var across=Vector3.Cross(slope,normal);
+                        var warm=Mix(Colors.Accent,Colors.Belly,Ease(.482f,.86f,t));
+                        mesh.Tube(u=>Curve(root,mid,tip,u),u=>new Vector2(.266f,.125f)*w*Pow(1-u,.716f),
+                            u=>Mix(Colors.Base,warm,u),_=>Chain(tail,t),Finish.Down,8,6,across);
+                    }
+                }
                 if(aspect==Aspect.Frost && power==1)
                     ColdWake(length+tailExtension,paddle>0);
                 return;
@@ -435,10 +493,27 @@ namespace Wildform
             else if (kind==Trait.SpiritTails || kind==Trait.PlumeTail)
                 TailBranches(kind,seat,length,rank);
             else if(magic) MagicTuft(Path);
-            else if(kind==Trait.SilkenTail || kind==Trait.TuftTail)
+            else if(kind==Trait.SilkenTail || kind==Trait.TuftTail && brush<.32f)
                 TailHair(kind,Path,rank);
             else if (kind==Trait.CrescentTail)
                 Crescent(Path(1),rank);
+            else if(kind==Trait.TaperTail && !hanging && genes[kind]>=2)
+            {
+                // A flexible midline keel fades into the whip and bends at
+                // the same stations as the shaft, including while slithering.
+                int scutes=2*(genes[kind]-1);
+                for(int j=0;j<scutes;j++)
+                {
+                    float u=(j+.5f)/scutes;
+                    float t=.314f+.471f*u;
+                    float h=Size(t).y;
+                    var originPoint=Path(t)+Vector3.up*(h*.729f);
+                    var point=originPoint+new Vector3(0,h*(.491f+.719f*mature),h*.792f);
+                    mesh.Tube(v=>Curve(originPoint,originPoint+Vector3.up*h*.623f,point,v),
+                        v=>new Vector2(.247f,.449f)*h*Pow(1-v,.813f),
+                        v=>Mix(Colors.Base,Colors.Ink,.457f*v),_=>Chain(tail,t),Finish.Enamel,13,9);
+                }
+            }
             else if (kind==Trait.SpadeTail)
             {
                 int count = 2+genes[kind];
@@ -606,6 +681,7 @@ namespace Wildform
             int first=mesh.Count;
             float scale=.57f+.43f*rank;
             float upper=.659f+.628f*rank;
+            float sickle=Ease(.2f,1,rank);
             // Protect the lower tip throughout the tail beat. Short, legless
             // bodies need more allowance for the vertical arc of the hip.
             float allowance=HasLegs?.045f:.124f+.041f*L(Trait.Sinuous);
@@ -616,9 +692,11 @@ namespace Wildform
                 bool down=i<0;
                 float h=down ? -lower : upper;
                 float reach=(.56f+.349f*rank)*(down ? .64f : 1);
-                float lead=reach*t*(.73f+.27f*t)-.364f*(1-t)*scale;
+                float lead=reach*t*(.73f+.27f*t)-.364f*(1-t)*scale+
+                    sickle*reach*(.427f*t*t*t-.204f*Sin(PI*t));
                 float notch=down ? 0 : .052f*(1-Ease(0,.078f,Abs(t-.777f)));
-                float chord=Max(.0001f,scale*(.158f+.54f*(1-t))*Sqrt(1-t*t)-notch);
+                float fray=.092f*sickle*Abs(Sin(PI*(genes[Trait.CrescentTail]+1)*t));
+                float chord=Max(.0001f,scale*(.158f+.54f*(1-t)-fray)*Sqrt(1-t*t)-notch);
                 float thickness=Max(.0001f,(.089f-.061f*t)*Sqrt(1-t*t));
                 int ring=mesh.Count;
                 for(int j=0;j<sides;j++)
@@ -628,6 +706,7 @@ namespace Wildform
                     Vector3 p=fork+new Vector3(Cos(angle)*thickness,t*h,lead+u*chord);
                     Color fin=Mix(Colors.Base,Colors.Ink,.33f*t+.47f*Ease(.73f,.94f,t));
                     fin=Mix(fin,Colors.Belly,.59f*Ease(.75f,1,u));
+                    fin=Mix(fin,Colors.Accent,sickle*Ease(.538f,.693f,u)*(1-Ease(.717f,.911f,u))*.891f);
                     mesh.Point(p,fin,tail[^1],Finish.Coat,Cos(angle),Sin(angle),t);
                 }
                 if(i>-38) mesh.Band(ring-sides,sides);
@@ -657,7 +736,7 @@ namespace Wildform
                 samples.Add(new Underside {p=p,skin=new Skin(w.boneIndex0,w.boneIndex1,w.weight1)});
             }
             train=samples.ToArray();
-            if(train.Length>0) trainPose=new Matrix4x4[bones.Count];
+            if(train.Length>0) trainPose=new Matrix4x4[pivots.Count];
         }
 
         void ClearTrain()

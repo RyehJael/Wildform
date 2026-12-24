@@ -1,8 +1,8 @@
 # Wildform
 
-Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body, one of 25 forms or one of [12 editable variations](Documentation/Examples/README.md). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
+Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body, one of 25 forms or one of [13 editable variations](Documentation/Examples/README.md). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
 
-[![Twelve variations made with Wildform’s editable parts](Documentation/Examples/Gallery.jpg)](Documentation/Examples/README.md)
+[![A selection of variations made with Wildform’s editable parts](Documentation/Examples/Gallery.jpg)](Documentation/Examples/README.md)
 
 ## Run the designer
 
@@ -28,20 +28,22 @@ Wildform’s code, documentation and original artwork are available under the [M
 
 ## Shape a creature
 
-Click a part to fit it. It appears immediately with a few adjustments. Press plus or minus to change one setting by one step. Hold to repeat. **More** opens additional settings. Use the round arrow to reset one value. **Reset shape** or **Reset look** restores the settings for the part. **Remove** clears the slot.
+Click a part to fit it. Start with **Base stage** to develop its shape from 1 through 5. The two to four **Details** beneath it let you fine-tune that part. Press plus or minus to change one setting by one step. Hold to repeat. Use the round arrow to reset one value. **Reset shape** or **Reset look** restores the settings for the part. **Remove** clears the slot.
 
 Try **Body → Segmented body** and follow the [illustrated steps](Documentation/Examples/README.md#shape-a-body). Set **Segments** to 8. Press plus on **Segment length** three times. All eight segments stretch to 1.3× their original length. Raise **Thickness**, then add a ninth segment. It has the same length and thickness as its neighbors. Choose **Legs → Jointed legs**, adjust **Pairs** and press **2** to watch them move.
 
-Adjustments work at every base stage. Changing the stage develops the original silhouette. **Styles** changes a part's design. **Aspects** adds a local elemental effect. You can combine all three with your own proportions.
+Base stages change the anatomy. A stage 5 mane has longer, fuller locks with more curl and flow. Feather wings develop overlapping coverts and longer primaries. Choose a **Style** at any stage to reshape the part, then use **Aspects** to enchant it.
 
 | Try this | Change these settings |
 | --- | --- |
-| A heavier runner | Lithe frame → Shoulders, Waist and Posture |
+| A heavier runner | Lithe frame → Thickness, Taper and Posture |
 | A swimmer with horizontal flukes | Crescent tail → Fin angle to 90°, then Streamlined → Swim stroke |
-| A long winged insect | Segmented body → Segments, then Veined wings → More → Taper, Hindwing length and Separation |
-| Antlers with a deep bowl | Antlers → Styles → Palmate antlers, then Palm width, Curve and Branching |
-| A different coat | Adjust hue and texture in Skin, then scale and color in Markings |
-| A longer flowing mane | Flowing mane → Length, Coverage, Curl and Flow |
+| A long winged insect | Segmented body → Segments, then Veined wings → Taper and Separation |
+| Antlers with a deep bowl | Antlers → Styles → Palmate antlers, then Palm width, Spread and Beam reach |
+| A crown of liquid gold | Choose Sun 5 → Starfall on Antlers. [Compare three beam lengths](Documentation/Examples/Beam-reach.jpg) on Aurelith. |
+| A raised paw | Adjust Lead step on Spring legs. Move through zero to switch sides. |
+| A different coat | Adjust hue and lightness in Skin, then scale and color in Markings |
+| A longer flowing mane | Flowing mane → Base stage 5, then adjust Coverage |
 
 All 122 catalogue entries have adjustments. The controls use whole steps, including counts up to 40 segments and 12 leg pairs. Body length reaches 10×, neck length 8×, tail length 6× and wingspan 5×. Dimensions can shrink below 1× too. Every repeat is an individual undo. [Games can replay each step](Documentation/Integration.md#record-one-incremental-upgrade) and assign their own costs, abilities and stats.
 
@@ -65,7 +67,22 @@ Equip any of the 89 body shapes, heads, necks, eyes, ears, mouths, crowns, legs,
 
 A rank-one horn can carry rank-five Frost while a tail carries Fire. Each part holds one element. Selecting a different element on that part starts it at one. Changing the part’s rank or specialization keeps its aspect. Removing or replacing the part clears its effect. Undo restores both. Whole-creature affinities can coexist with any combination of local effects.
 
-Each of the 534 combinations has its own geometry. Try these pairings to see how the base and Aspect ranks work together.
+At **Aspect stage 5**, two paths appear below the six elements. Press **+** on one to begin at stage 1. Both paths have five steps. Picking the other path replaces the first. Choose **Clear path** or lower its stage to zero to keep its parent at 5. Lowering the parent to 4 clears the path. You can undo either change.
+
+The stage sheets below show a horn. [Manes](Documentation/Examples/README.md#mane-aspects) and [antlers](Documentation/Examples/README.md#antler-aspects) have their own interpretations of these paths.
+
+| Compare stages | First path | Second path |
+| --- | --- | --- |
+| [Fire](Documentation/Examples/Fire-stages.jpg) | **Phoenix** grows layered red and gold feathers that shed sparks. | **Caldera** cracks open dark rock and throws arcs of lava into the air. |
+| [Frost](Documentation/Examples/Frost-stages.jpg) | **Glacier** grows faceted spires, fractures and floating shards. | **Snowfall** sends a spiral of small flakes around a six-pointed crystal. |
+| [Bloom](Documentation/Examples/Bloom-stages.jpg) | **Orchard** opens blossoms in layers and scatters petals. | **Briar** winds hooked thorns around the part and drips luminous sap. |
+| [Storm](Documentation/Examples/Storm-stages.jpg) | **Tempest** spins two currents under a bank of rain clouds. | **Lightning** links suspended stones with forks of electricity. |
+| [Moon](Documentation/Examples/Moon-stages.jpg) | **Aurora** leaves a wake of light and falling stars. | **Eclipse** sets small moons in orbit around a dark disc. |
+| [Sun](Documentation/Examples/Sun-stages.jpg) | **Daybreak** crowns the part with rays of gilded glass. | **Starfall** strings glowing beads into a garland that rains stars. |
+
+![All twelve Aspect paths on the same horn](Documentation/Examples/Aspects.jpg)
+
+Each of the 534 part and element combinations has its own geometry. Try these pairings to see how the base and Aspect ranks work together.
 
 | Upgrade | Aspect | What to look for |
 | --- | --- | --- |
@@ -75,8 +92,11 @@ Each of the 534 combinations has its own geometry. Try these pairings to see how
 | Pillar legs | Bloom | The scales above the feet open into flowering cuffs. |
 | Fan ears or Long ears | Bloom | Compare broad, veined leaves with arching grass blades. |
 | Spade tail or Spirit tails | Fire | A single burning torch gives way to a fan of individually animated flames. |
-| Flowing mane | Bloom or Storm | Switch between flowering vines and rolling clouds lit by lightning. |
-| Veined wings | Moon | Rotate the creature to see through the shifting film between the opaque veins. |
+| [Mane](Documentation/Examples/Mane.jpg) | Moon | Compare Aurora’s polar ribbons with Eclipse’s violet-edged tendrils. Watch the tips reach down, curl and release. |
+| [Flowing mane](Documentation/Examples/Flowing-mane.jpg) | Bloom or Storm | Switch between leafy vines and indigo locks sweeping back over the shoulders. |
+| [Feather wings](Documentation/Examples/FeatheredFlight.jpg) | Bloom | Watch Orchard’s rounded petals stack against the flank. Switch to Briar to see hooked tips. |
+| [Membrane wings](Documentation/Examples/MembraneFlight.jpg) | Fire | Phoenix draws flames behind the fingers. Caldera opens bright seams in dark glass. |
+| [Veined wings](Documentation/Examples/VeinedFlight.jpg) | Moon | Rotate the creature to see through the shifting film between the opaque veins. [Compare both poses](Documentation/Examples/README.md#wing-aspects). |
 | Shell | Bloom or Moon | Raise the rank to open a lotus or luminous night lily. |
 
 Try the **Butterfly** recipe. Leave the anatomy in place and remove **Melanism**, **Amber pigment** and **Pearl dust** to see the bare wings. Add **Moon** under Affinity for a violet variation. **Snake** gets its greens from **Leaf camouflage** over Scales and its bands from Crossbands.
@@ -88,6 +108,8 @@ In **Traits**, choose **Amber pigment** on the Butterfly. Set **Hue** to 130° t
 Fit **Thick tail**, **Antlers** or another part with styles. Open **Styles** with **T** or controller **Y**. Choose a card and select **Apply style** for a stage-three example, or press plus to start at stage one. Use the plus and minus buttons, **D / A** or the D-pad to adjust its five visual stages. **Esc / B** returns to the part.
 
 Each style changes the shape and preview animation. Lowering a style to zero restores the base. Switching styles keeps the part’s adjustments and Aspect. Replacing the entire part clears its local settings. Length, thickness, taper and posture carry across compatible body plans, including the Long body and Stout build additions. Undo restores the previous design.
+
+Try **Frost 5** on Antlers. Choose **Glacier** for split, beveled blades or **Snowfall** for fine teeth that grow along the underside of each curve. Compare the six Aspects and their paths on [stag](Documentation/Examples/Stag-antlers.jpg), [spiked](Documentation/Examples/Spiked-antlers.jpg) and [palmate](Documentation/Examples/Palmate-antlers.jpg) antlers.
 
 See the [list of all 95 paths](Documentation/FieldGuide.md#specializations).
 
@@ -125,7 +147,9 @@ Open **Forms** with **F** or go one category left from **Body** with **LB**. Cli
 
 ### Try a variation
 
-Select **Variations** in Forms, press **F** again or press controller **Y**. The second sheet shows [twelve designs with their starting forms](Documentation/Examples/README.md). They use the same catalogue as the 25 starting forms. Try **Tiger** and **Leopard** side by side. Both start from Lion. Dragonfly, Sun Moth and Crystal Centipede each begin with the segmented body.
+Select **Variations** in Forms, press **F** again or press controller **Y**. The second sheet shows [thirteen designs with their starting forms](Documentation/Examples/README.md). They use the same catalogue as the 25 starting forms. Try **Tiger** and **Leopard** side by side. Both start from Lion. Dragonfly, Sun Moth and Crystal Centipede each begin with the segmented body.
+
+Choose **Aurelith** for a snow cat with a long silver mane and cupped antlers. [Its recipe](Documentation/Examples/Aurelith.wildform) starts from Lion. Select **Mane → Aspects → Moon** and lower **Aurora** to shorten the light trail. Change **Silvering** in the part’s Details to bring back the coat color. The golden drops come from **Sun → Starfall** on the antlers.
 
 Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits from the Lion through the new stripes, proportions, colors and tail shape. You can stop at any point to make your own design. Choosing a starting form or a variation takes one undo. Each individual recipe step has its own undo.
 
@@ -133,7 +157,7 @@ Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits
 
 Press **I** or choose **Recipes**. Use **A / D** to browse designs. Use **W / S** or the wheel to read longer recipes. **Find next edit** goes to the next part or setting. Click a setting to open its editor on a fitted part. **Apply one step** or **Space** advances the design by one repeatable change. Browsing leaves your design and history intact. **Exact match** means every part, style, Aspect and adjustment matches the recipe.
 
-The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The [variations](Assets/Wildform/Runtime/Variations.cs) show how to build 12 more. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
+The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The [variations](Assets/Wildform/Runtime/Variations.cs) show how to build 13 more. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
 
 ## Try a first evolution
 
@@ -207,6 +231,8 @@ With the natural pair count at **Tentacles 5**, choosing **Webbed arms** replace
 
 Try **Back → Mane** on a creature with round ears and fur. The first rank forms a short patch along the nape. The Lion uses rank four, which frames the cheeks and drapes over the chest. Raise it to five for a fuller ruff and press **Enter** or controller **A** to preview **Flare**. For long, rippling locks, load **Unicorn** and compare **Flowing mane** at ranks three and five.
 
+Press **V** on the mane and raise an Aspect to five to try its two paths. Compare [all 18 looks on the Lion](Documentation/Examples/Mane.jpg) with [the same choices on the Unicorn](Documentation/Examples/Flowing-mane.jpg). For example, Fire → Phoenix sweeps the hair into long scarlet plumes. Switch to Caldera to give those same locks a heavier shape and molten seams.
+
 ## Watch the gait
 
 Choose **1** for idle, **2** for slow movement or **3** for fast movement. **Space** and controller **X** cycle through all three, even with the interface hidden. The designer previews locomotion in place.
@@ -231,13 +257,13 @@ There are 122 base upgrades in 16 categories, plus the independent Aspects tab. 
 - **Skin** provides one surface such as fur, scales or geode hide. **Markings** adds one pattern. Patterns and color also respond to other traits.
 - **Affinity** determines elemental markings. Choose Fire, Frost, Bloom, Storm, Moon or Sun.
 - **Traits** can all coexist. Insulation lightens exposed surfaces, poison adds spots, nocturnal senses darken the coat and introduce bright specks, heat resistance adds copper seams, regeneration adds green veins and amphibious adaptation adds ripples.
-- **Aspects** change the shape and material of the chosen upgrade. Rank controls the extent of the transformation. Eyes retain their blink and catchlights, and feet retain their contact with the ground.
+- **Aspects** change the shape and material of the chosen upgrade. Each element has five visual stages. The fifth unlocks two exclusive paths with five more stages each. Eyes retain their blink and catchlights, and feet retain their contact with the ground.
 
 ## Project layout
 
 [Genome.cs](Assets/Wildform/Runtime/Genome.cs) defines upgrades, slots and immutable history. Saves use a third field for part effects. Older Leaf cups, Sprig tail and Flower bud entries become Fan ears, Tapered tail and Shell with Bloom. Night lily becomes Moon on Shell. A saved local Aspect takes priority. An exact copy of the old Mossbell recipe also gains Amber pigment 3 to restore the copper coat. The retired journal positions stay reserved. The previous four aura slots have become three pigment traits and one marking. Earlier auras migrate to an existing compatible part with their rank. If a save has no eligible part the aura is discarded.
 
-Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots retain their choices. Current journals use 125 part slots and 89, 94 or 97 path slots, including three reserved part positions and two reserved path positions. Equipping Whale body, Baleen head or Whale flukes uses the [97-slot format](Documentation/Integration.md#portable-designs). Existing share codes keep their original text, including local aspects and custom proportions. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
+Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots retain their choices. Current journals use 125 part slots and 89, 94 or 97 path slots, including three reserved part positions and two reserved path positions. Equipping Whale body, Baleen head or Whale flukes uses the [97-slot format](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
 
 | System | How the parts fit |
 | --- | --- |
@@ -247,7 +273,9 @@ Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specia
 | Flight | [Flight](Assets/Wildform/Runtime/Flight.cs) lays feathers or finger-supported membranes over the same shoulder, elbow and wrist chain. [Wing motion](Assets/Wildform/Runtime/WingMotion.cs) controls lift, sweep, recovery and camera clearance. |
 | Swimming | [Cephalopod](Assets/Wildform/Runtime/Cephalopod.cs) places grasping arms around the mouth and paired fins along the mantle. [Undulation](Assets/Wildform/Runtime/Undulation.cs) sends a traveling bend through the skin and shadow shaders of snakes and streamlined swimmers. |
 | Coat and tail | [Tails](Assets/Wildform/Runtime/Tails.cs) blends each tail into the rump. [Horsehair](Assets/Wildform/Runtime/Horsehair.cs) fits locks to the neck and tail. The [pigment shader](Assets/Wildform/Resources/Wildform/Pigment.hlsl) anchors markings during animation. |
-| Part effects | [AspectSurface](Assets/Wildform/Runtime/AspectSurface.cs) assigns the mesh regions. [AspectDetails](Assets/Wildform/Runtime/AspectDetails.cs) builds shared 3D forms for the part-specific designs in [ears](Assets/Wildform/Runtime/AspectEars.cs), [tails](Assets/Wildform/Runtime/AspectTails.cs), [manes](Assets/Wildform/Runtime/AspectMane.cs), [wings](Assets/Wildform/Runtime/AspectWings.cs) and other anatomy. [Surface shading](Assets/Wildform/Resources/Wildform/AspectSurface.hlsl) animates each material in bind space. |
+| Aspect paths | [AspectBranches](Assets/Wildform/Runtime/AspectBranches.cs) lists all 12 choices and their stages. [AspectMounts](Assets/Wildform/Runtime/AspectMounts.cs) finds sockets on the fitted surfaces and [AspectOrbits](Assets/Wildform/Runtime/AspectOrbits.cs) carries moving details along with their parent. |
+| Mane effects | [Lock shapes](Assets/Wildform/Runtime/AspectMane.cs) and [outer strands](Assets/Wildform/Runtime/ManePlumes.cs) follow the ruff and the flowing mane. [Shading and motion](Assets/Wildform/Resources/Wildform/ManeSurface.hlsl) use the growth direction of each lock. |
+| Part effects | [AspectSurface](Assets/Wildform/Runtime/AspectSurface.cs) assigns the mesh regions. [AspectDetails](Assets/Wildform/Runtime/AspectDetails.cs) builds shared 3D forms for the part-specific designs in [ears](Assets/Wildform/Runtime/AspectEars.cs), [tails](Assets/Wildform/Runtime/AspectTails.cs), [wings](Assets/Wildform/Runtime/AspectWings.cs) and other anatomy. [Surface shading](Assets/Wildform/Resources/Wildform/AspectSurface.hlsl) animates each material in bind space. |
 | Plants | [Botany](Assets/Wildform/Runtime/Botany.cs) opens the flower in layers. [Garden parts](Assets/Wildform/Runtime/GardenParts.cs) shapes the sprig, fungi and elemental tails. |
 | Editing | [Growth](Assets/Wildform/Runtime/Growth.cs) builds transition shapes and [Animation](Assets/Wildform/Runtime/Animation.cs) drives the rig. [CatalogueArt](Assets/Wildform.Designer/Editor/CatalogueArt.cs) renders the designer's parts and form portraits from those meshes. |
 
@@ -259,6 +287,8 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 
 - **Wildform → Validate modular anatomy** checks generated geometry, live surface edits, spine motion and attachments across styles and adjustments.
 - **Wildform → Validate growth system** checks rank bounds, conflicts, order independence, recipes, save formats, invalid saves and history.
+- **Wildform → Check base stage shapes** checks each physical part on its own, including comparisons after removing independent changes in length, width and height.
+- **Wildform → Check all aspect paths** builds all 5,340 branch stages on the 89 compatible parts, checks the effect data and bakes two poses of each.
 - **Wildform → Check all aspect designs** checks geometry across all five base and Aspect ranks, plus every eligible specialization. It also bakes a moving pose for each design.
 - **Wildform → Check part aspects** checks all 89 targets and all 25 presets with mixed local elements, then samples the three motion speeds.
 - **Wildform → Check specialization models** compares successive ranks for changes to geometry, vertex colors or shader settings and checks the skinned vertices of each path.
@@ -267,11 +297,12 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Validate recipe replay** takes every starting form, variation and blank design to every target. It checks the code, the selected part and the transferable edit at each step.
 - **Wildform → Check extended proportions** checks maximum dimensions, including the six together, landing, surface clearance, buoyancy, traveling bends and save compatibility.
 - **Wildform → Check serpentine flight** measures sideways and vertical movement, the delay along the spine, section lengths and the transition back to ground motion.
-- **Wildform → Check attachment clearance** tests 37 recipes, six facial adjustments at their limits, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
+- **Wildform → Check attachment clearance** tests 38 recipes, six facial adjustments at their limits, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
+- **Wildform → Check mane aspects** compares the solid locks through all 180 stages and paths on both manes and bakes 540 growth poses.
 - **Wildform → Check part growth** checks visible pair counts, skull and neck shapes, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and geometry after manual reconstruction.
 - **Wildform → Render aspect comparisons** writes twelve sheets of rank-five designs, twelve examples of rank progression, a Frost tail comparison, a fish comparison, nine example body, head and neck paths and nine example portraits to `Builds/Aspects`. The six columns follow the Aspects menu order from Fire to Sun.
 - **Wildform → Render catalogue portraits** regenerates the four menu sheets. Use an editor with graphics enabled.
-- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on the 25 starting forms and 12 variations. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
+- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on the 25 starting forms and 13 variations. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
 
 To build from PowerShell in the project root with the editor closed for this checkout, run
 

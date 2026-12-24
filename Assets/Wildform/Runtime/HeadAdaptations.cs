@@ -19,7 +19,8 @@ namespace Wildform
             float aspect=hasProfile?Clamp(skullDepth/skullHeight,.69f,1.775f):1;
             var element=genes.AspectOf(Trait.Coil);
             float power=Power(Trait.Coil);
-            float turn=2*PI*(1.069f+1.032f*k);
+            float age=Ease(.2f,1,k);
+            float turn=2*PI*(.754f+1.654f*k);
             var chitin=Mix(Hex(0x201720),Colors.Ink,.293f);
             Vector3 Spiral(float t)
             {
@@ -47,13 +48,22 @@ namespace Wildform
                     element==Aspect.Storm?Detail.Bolt:Detail.Inlay,144,.521f);
                 Jewel(Spiral(1),Vector3.one*.061f,coilBones[^1],element);
             }
-            else mesh.Tube(Spiral,t=>new Vector2(aspect,.879f*Sqrt(aspect))*(.039f-.019f*t),
+            else mesh.Tube(Spiral,t=>new Vector2(aspect,.879f*Sqrt(aspect))*(.039f-.019f*t)*(1+.133f*age*Cos(74*PI*t)),
                 t=>Mix(chitin,Colors.Accent,.37f*Ease(.661f,1,t)),
                 t=>Chain(coilBones,t),Finish.Satin,144,12,Vector3.right,0,
-                (t,a)=>Mix(chitin,Gold,.264f*Pow(Abs(Cos(a)),7)+.511f*Ease(.937f,1,t)));
+                (t,a)=>Mix(chitin,Gold,.264f*Pow(Abs(Cos(a)),7)+.511f*Ease(.937f,1,t)+
+                    age*.521f*Ease(.241f,.928f,Cos(t*36*PI))));
             for(int s=-1;s<=1;s+=2)
             {
                 var pad=seat+new Vector3(s*.085f,-.047f,0);
+                for(int j=0;j<genes[Trait.Coil]-2;j++)
+                {
+                    int side=s;
+                    var reach=new Vector3(side*(.087f+.018f*j),-.222f+.113f*j,-.09f-.089f*j);
+                    mesh.Tube(t=>Curve(pad,pad+reach*.774f+Vector3.down*.043f,pad+reach,t),
+                        t=>new Vector2(.031f,.061f)*Pow(1-t,.527f),t=>Mix(chitin,Colors.Accent,t),
+                        _=>head,Finish.Satin,15,10,Vector3.right);
+                }
                 mesh.Oval(pad,new Vector3(.051f,.124f,.081f),chitin,head,Finish.Velvet,
                     Quaternion.Euler(25,0,s*11),16,12,Colors.Accent);
             }
@@ -129,12 +139,13 @@ namespace Wildform
                 }
                 mesh.Tube(Smile,t=>Vector2.one*r*.077f*Pow(1-t*t,.466f),_=>leather,
                     _=>new Skin(head,jaw,.129f),Finish.Velvet,21,9,Vector3.up);
-                for(int j=0;j<3;j++)
+                int stage=genes[Trait.ButtonSnout];
+                for(int j=0;j<stage;j++)
                 {
-                    float x=.226f+.331f*(j%2),y=.098f+.324f*(j/2);
+                    float x=.138f+.236f*(j%3),y=.098f+.324f*(j/3);
                     float z=-1.107f*Sqrt(1-x*x/.916f-y*y/.642f);
                     var p=pad+Quaternion.Euler(0,side*8,0)*new Vector3(s*x,y,z)*r;
-                    mesh.Oval(p,Vector3.one*.061f*r,Mix(cream,Colors.Ink,.649f),head,Finish.Velvet,default,9,6);
+                    MuzzleHair(p,s,j,stage,r,cream,Mix(cream,Colors.Ink,.649f));
                 }
             }
             var tip=seat+new Vector3(0,.203f,-1.421f)*r;

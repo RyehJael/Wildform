@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using System.IO;
+using System.Collections.Generic;
 using static UnityEngine.Mathf;
 using Object=UnityEngine.Object;
 
@@ -15,11 +16,14 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        [MenuItem("Wildform/Render catalogue portraits")]
-        public static void Render()=>RenderCatalogue(false);
-        public static void RenderForms()=>RenderCatalogue(true);
+        enum Selection { All, Forms, ManePaths }
 
-        static void RenderCatalogue(bool formsOnly)
+        [MenuItem("Wildform/Render catalogue portraits")]
+        public static void Render()=>RenderCatalogue(Selection.All);
+        public static void RenderForms()=>RenderCatalogue(Selection.Forms);
+        public static void RenderManePaths()=>RenderCatalogue(Selection.ManePaths);
+
+        static void RenderCatalogue(Selection selection)
         {
             var output = DesignerBuild.EditableResources;
             if (output == null)
@@ -39,12 +43,24 @@ namespace Wildform.EditorTools
                 camera.orthographic=true;
                 var parent=new GameObject("Poses");
                 SceneManager.MoveGameObjectToScene(parent,scene);
-                RenderSheet(camera,parent.transform,output,true);
-                RenderSheet(camera,parent.transform,output,true,variations:true);
-                if(!formsOnly)
+                if(selection!=Selection.ManePaths)
+                {
+                    RenderSheet(camera,parent.transform,output,true);
+                    RenderSheet(camera,parent.transform,output,true,variations:true);
+                }
+                if(selection==Selection.All)
                 {
                     RenderSheet(camera,parent.transform,output,false);
                     RenderSheet(camera,parent.transform,output,false,true);
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Horn);
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Antlers);
+                }
+                if(selection!=Selection.Forms)
+                {
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Mane);
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.FlowMane);
+                    foreach(var part in new[]{Trait.Wings,Trait.BatWings,Trait.MothWings})
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:part);
                 }
             }
             finally
@@ -55,16 +71,71 @@ namespace Wildform.EditorTools
             AssetDatabase.Refresh();
         }
 
-        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false)
+        // Keep both opaque and veil materials on the chosen part while
+        // removing the head from this temporary preview mesh.
+        static (Vector3 center,float size) IsolateAspect(Mesh mesh,Quaternion rotation,bool fitCircle,Mesh posed,int start=0,int end=int.MaxValue)
         {
+            var coverage=new List<Vector4>();
+            mesh.GetUVs(4,coverage);
+            var visible=new List<int>();
+            for(int layer=0;layer<mesh.subMeshCount;layer++)
+            {
+                var triangles=mesh.GetTriangles(layer);
+                visible.Clear();
+                for(int j=0;j<triangles.Length;j+=3)
+                {
+                    if(triangles[j]<start || triangles[j]>=end || coverage[triangles[j]].w<.09f)continue;
+                    visible.Add(triangles[j]);
+                    visible.Add(triangles[j+1]);
+                    visible.Add(triangles[j+2]);
+                }
+                mesh.SetTriangles(visible,layer,false);
+            }
+            var bounds=new Bounds();
+            var inverse=Quaternion.Inverse(rotation);
+            var points=(posed??mesh).vertices;
+            bool any=false;
+            for(int i=0;i<points.Length;i++)
+            {
+                if(i<start || i>=end || coverage[i].w<.09f)continue;
+                var p=inverse*points[i];
+                if(!any)bounds.center=p;
+                bounds.Encapsulate(p);
+                any=true;
+            }
+            if(!any)throw new System.InvalidOperationException("Missing Aspect preview");
+            float size=Max(bounds.extents.x,bounds.extents.y)*1.141f;
+            // Outlying tines and wisps can reach diagonally into the circular mask.
+            if(fitCircle)
+                for(int i=0;i<points.Length;i++)
+                {
+                    if(i<start || i>=end || coverage[i].w<.09f)continue;
+                    Vector2 offset=inverse*points[i]-bounds.center;
+                    size=Max(size,offset.magnitude/.89f);
+                }
+            return (rotation*bounds.center,size);
+        }
+
+        static int WingPreviewFrame(Trait part)=>part switch {
+            Trait.Wings=>62,Trait.BatWings=>72,_=>62
+        };
+
+        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,Trait? aspectPart=null)
+        {
+            bool aspects=aspectPart.HasValue;
+            bool mane=aspectPart is Trait.Mane or Trait.FlowMane;
+            bool wing=aspectPart is Trait.Wings or Trait.BatWings or Trait.MothWings;
             var examples=variations?Variations.All:Form.All;
-            int count=paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
-            int columns=variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
+            int count=aspects?AspectBranches.All.Length:paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
+            int columns=aspects?WildformGame.AspectColumns:variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
             int rows=(count+columns-1)/columns;
             int w=forms?400:paths?200:164, h=forms?320:paths?200:164;
             var sheet=new Texture2D(columns*w,rows*h,TextureFormat.RGBA32,false);
             sheet.SetPixels32(new Color32[sheet.width*sheet.height]);
-            var target=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32);
+            // The premultiplied effects include pure light with zero coverage.
+            // Bake them over the same dark plate as the selector before masking.
+            camera.backgroundColor=aspects?Tints.Hex(0x123531):Color.clear;
+            var target=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,aspects?4:1);
             var posed=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
             var shader=Resources.Load<Shader>("Wildform/Porcelain");
             camera.targetTexture=target;
@@ -73,15 +144,31 @@ namespace Wildform.EditorTools
             {
                 for(int i=0;i<count;i++)
                 {
-                    var part=paths?Branches.All[i].Parent:Catalogue.PartAt(i);
+                    var part=aspectPart??(paths?Branches.All[i].Parent:Catalogue.PartAt(i));
                     var g=forms?examples[i].Genome:new Genome().With(part,Catalogue.MaxRank);
                     if(paths)g=g.With(Branches.All[i].Id,Catalogue.MaxRank);
+                    if(aspects)
+                    {
+                        // Give the bib room to fall and the long parting
+                        // a neck to lie on before isolating the hair.
+                        if(mane)g=g.With(Trait.Striders,4);
+                        if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,4);
+                        var path=AspectBranches.All[i];
+                        g=g.WithAspect(part,path.Parent,AspectBranches.UnlockRank)
+                            .WithAspectBranch(part,path.Id,AspectBranches.MaxRank);
+                    }
                     using var c=new Creature(parent,g,shader);
                     float angle=forms?examples[i].Angle:42;
                     float elevation=forms?examples[i].Elevation:13;
+                    if(wing)
+                    {
+                        for(int f=0;f<WingPreviewFrame(part);f++)c.Animate(1/30f,MotionSpeed.Fast,null,1,1);
+                    }
+                    else if(aspects)c.Animate(1/30f,MotionSpeed.Idle,null,1,1);
                     if(variations)
                     {
-                        var motion=g.CanFly?MotionSpeed.Fast:MotionSpeed.Slow;
+                        var motion=g.HasChanges(Modifier.HeadTurn) || g.HasChanges(Modifier.LeadStep)
+                            ?MotionSpeed.Idle:g.CanFly?MotionSpeed.Fast:MotionSpeed.Slow;
                         for(int tick=0;tick<24;tick++)c.Animate(1/30f,motion,null,1,1);
                     }
                     Vector3 center=Vector3.zero;
@@ -146,6 +233,29 @@ namespace Wildform.EditorTools
                     if(paths && Branches.All[i].Id==Branch.SpearBeak){size=0;angle=64;}
                     if(!forms && g.CanFly){angle=42;elevation=14;}
                     var rot=Quaternion.Euler(elevation,-angle,0);
+                    if(aspects)
+                    {
+                        // A three-quarter view keeps the ruff open. Turn further
+                        // for the curtains of the flowing mane, foreshortening
+                        // Aurora's long wake so its roots remain legible.
+                        bool aurora=AspectBranches.All[i].Id==AspectBranch.Aurora;
+                        rot=part switch {
+                            Trait.Wings or Trait.BatWings=>Quaternion.Euler(94,-9,18),
+                            Trait.MothWings=>Quaternion.Euler(19,6,12),
+                            Trait.Antlers=>Quaternion.Euler(8,-12,0),
+                            Trait.Mane=>Quaternion.Euler(12,aurora?-22:-34,0),
+                            Trait.FlowMane=>Quaternion.Euler(16,aurora?-30:-58,0),
+                            _=>Quaternion.Euler(12,-51,0)
+                        };
+                        if(mane || wing)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
+                        // Isolate one spread wing so fine details fill the circular tile.
+                        if(wing)
+                        {
+                            var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==part);
+                            (center,size)=IsolateAspect(c.Model,rot,true,posed,span.first,span.end);
+                        }
+                        else (center,size)=IsolateAspect(c.Model,rot,mane || part==Trait.Antlers,mane?posed:null);
+                    }
                     if(size==0)
                     {
                         var inverse=Quaternion.Inverse(rot);
@@ -194,7 +304,15 @@ namespace Wildform.EditorTools
                     sheet.SetPixels32(data);
                 }
                 sheet.Apply();
-                string filename=(variations?"Variations":forms?"Portraits":paths?"Paths":"Parts")+".png";
+                string filename=(aspectPart switch {
+                    Trait.Antlers=>"AntlerPaths",
+                    Trait.Mane=>"ManePaths",
+                    Trait.FlowMane=>"FlowManePaths",
+                    Trait.Wings=>"FeatherPaths",
+                    Trait.BatWings=>"MembranePaths",
+                    Trait.MothWings=>"LobePaths",
+                    _=>aspects?"AspectPaths":variations?"Variations":forms?"Portraits":paths?"Paths":"Parts"
+                })+".png";
                 File.WriteAllBytes(Path.Combine(output,filename),sheet.EncodeToPNG());
             }
             finally

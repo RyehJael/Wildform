@@ -17,6 +17,157 @@ float3 AspectTint(int element)
     return float3(1,.775,.183);
 }
 
+float Sparkle(float2 q,float time);
+
+// Preserve the roots of combed and silvered hair. Pigment gathers at the
+// tips and a travelling highlight runs along groups of individual strands.
+float3 EnchantedHair(float3 base,float4 uv,float2 path,inout float glow)
+{
+    int id=(int)round(path.x);
+    float3 root,tint;
+    if(id==1) { root=float3(.79,.056,.19); tint=float3(1,.61,.09); }
+    else if(id==2) { root=float3(.108,.034,.159); tint=float3(1,.241,.056); }
+    else if(id==3) { root=float3(.067,.24,.56); tint=float3(.31,.98,1); }
+    else if(id==4) { root=float3(.34,.61,.98); tint=float3(.98,1,1); }
+    else if(id==5) { root=float3(.09,.468,.31); tint=float3(1,.59,.71); }
+    else if(id==6) { root=float3(.157,.036,.197); tint=float3(.51,.95,.203); }
+    else if(id==7) { root=float3(.315,.348,.73); tint=float3(.774,.93,1); }
+    else if(id==8) { root=float3(.307,.106,.54); tint=float3(.374,.91,1); }
+    else if(id==9) { root=float3(.513,.424,.82); tint=float3(.537,.98,.91); }
+    else if(id==10) { root=float3(.12,.056,.276); tint=float3(.802,.56,1); }
+    else if(id==11) { root=float3(.911,.421,.02); tint=float3(1,.928,.56); }
+    else { root=float3(.73,.316,.061); tint=float3(1,.893,.71); }
+    float h=saturate(uv.w);
+    float cord=uv.x*12+uv.y*3+1.4*sin(4*h+uv.x*3.14);
+    float thread=.5+.5*sin(cord);
+    float glint=pow(.5+.5*sin(11*h-_AspectCue.z*2.29+.6*cord),6);
+    float comb=pow(.5+.5*sin(cord*3.4),8);
+    float fade=(.77+.23*path.y)*(id==9?.32:1);
+    float highlight=(.39*thread*thread+.34*glint+.27*comb)*smoothstep(.18,.87,h);
+    float3 hair=lerp(root,tint,highlight+.145*h);
+    glow+=fade*(.47*highlight+.15*comb*glint);
+    return lerp(base,hair,(.27+.55*smoothstep(.079,.76,h))*fade);
+}
+
+// The branch grows through the original anatomy as well as its new tips.
+// Bind coordinates keep the veins fixed to the moving skin. Only the light
+// and material highlights travel through them. Coverage fades at a seam.
+float3 Inlay(float3 paint,float3 p,float3 n,float3 view,float4 owner,float2 path,
+    inout float glow,float amount)
+{
+    if(owner.w<.002 || path.x<.002)return paint;
+    int id=(int)round(path.x/owner.w);
+    float rank=path.y/owner.w;
+    float t=_AspectCue.z;
+    float rim=1-saturate(abs(dot(n,view)));
+    float2 uv=float2(abs(p.x)+.68*p.z,p.y-.29*p.z+.11*abs(p.x));
+    float x=uv.x,y=uv.y;
+    float fibre=11*y+3*sin(3.4*x)+1.4*cos(x*6+y);
+    float ripple=.5+.5*cos(12*x+3*y-2*t);
+    float lit=.5+.5*sin(3.3*t-7*x+fibre);
+    float3 dye=paint;
+    float3 ink=1;
+    float shine=0;
+    if(id==1)
+    {
+        float rachis=abs(frac(fibre*.59)-.5);
+        float barb=pow(saturate(.5+.5*sin(46*x-rachis*13+3*y)),5);
+        dye=lerp(float3(.93,.106,.29),float3(1,.689,.19),lit);
+        shine=(1-smoothstep(.023,.089,rachis))+.41*barb;
+        ink=float3(1,.89,.42);
+    }
+    else if(id==2)
+    {
+        float fault=abs(sin(uv.y*14+sin(5*x)+sin(21*x+cos(y*8))));
+        float fine=abs(cos(uv.x*17+sin(y*17)+.56*cos(x*27)));
+        dye=float3(.12,.061,.16)+paint*.12;
+        shine=1-smoothstep(.021,.173,min(fault,fine*1.84));
+        ink=lerp(float3(1,.19,.024),float3(1,.79,.19),lit);
+    }
+    else if(id==3)
+    {
+        float2 cell=frac(uv*4.1)-.5;
+        float cut=abs(abs(cell.x)-.72*abs(cell.y));
+        dye=lerp(float3(.069,.21,.76),float3(.36,.84,1),step(cell.x,cell.y)*.49+.45*rim);
+        shine=1-smoothstep(.012,.048,cut);
+        ink=float3(.54,1,1);
+    }
+    else if(id==4)
+    {
+        float2 cell=frac(uv*3.8)-.5;
+        float snow=abs(sin(3*atan2(cell.y,cell.x+.0001)));
+        shine=(1-smoothstep(.02,.19,snow))*(1-smoothstep(.17,.354,length(cell)));
+        shine+=Sparkle(uv*8,t);
+        dye=float3(.68,.91,1);
+    }
+    else if(id==5)
+    {
+        float2 cell=frac(uv*3.1)-.5;
+        float r=length(cell);
+        float flower=cos(5*atan2(cell.y,cell.x+.0001));
+        shine=1-smoothstep(.124,.199,r-.067*flower);
+        dye=float3(.11,.54,.37);
+        ink=lerp(float3(1,.85,.35),float3(1,.54,.79),smoothstep(.031,.08,r));
+    }
+    else if(id==6)
+    {
+        float thorn=abs(frac(x*4.8)-.5);
+        float vine=abs(sin(fibre+.7*thorn));
+        dye=float3(.16,.031,.24)+paint*.17;
+        shine=1-smoothstep(.031,.137,vine);
+        ink=lerp(float3(.33,.59,.13),float3(.831,1,.24),smoothstep(.7,1,lit));
+    }
+    else if(id==7)
+    {
+        float draft=fibre*1.18+sin(3*x-1.4*t);
+        dye=lerp(float3(.27,.287,.59),float3(.71,.91,1),ripple);
+        shine=pow(.5+.5*cos(draft*2.63-2*t),7);
+        ink=float3(.78,.93,1);
+    }
+    else if(id==8)
+    {
+        float zig=abs(frac(uv.x*5.91)-.5)+.29*abs(frac(uv.x*12.55)-.5);
+        float jolt=abs(sin(14*y+1.64*zig));
+        dye=float3(.203,.081,.48);
+        shine=(1-smoothstep(.026,.186,jolt))*(.4+.77*pow(lit,3));
+        ink=float3(.51,.91,1);
+    }
+    else if(id==9)
+    {
+        float band=.5+.5*sin(2.2*fibre+1.4*cos(x*4.81-t)+t);
+        dye=lerp(float3(.64,.31,.99),float3(.17,1,.874),band);
+        shine=.6*pow(band,7)+Sparkle(uv*9,t);
+        ink=float3(.81,.96,1);
+    }
+    else if(id==10)
+    {
+        float tide=length(frac(uv*2.69)-.5);
+        dye=float3(.067,.036,.167)+paint*.13;
+        shine=1-smoothstep(.004,.038,abs(tide-.214));
+        shine+=.89*Sparkle(uv*7,t);
+        ink=lerp(float3(.86,.46,1),float3(.93,.76,1),rim);
+    }
+    else if(id==11)
+    {
+        float beam=abs(sin(19*y+2.61*x+sin(x*4.3)));
+        dye=lerp(float3(.957,.48,.035),float3(1,.78,.19),rim);
+        shine=pow(beam,8);
+        ink=float3(1,.948,.61);
+    }
+    else
+    {
+        float rain=pow(.5+.5*sin(x*59+sin(y*2)),11);
+        shine=rain*pow(.5+.5*cos(15*y+4*t+9*x),4)+Sparkle(uv*6,t);
+        dye=float3(.84,.38,.066);
+        ink=float3(1,.91,.63);
+    }
+    float weight=owner.w*amount*(.59+.41*rank);
+    float highlight=weight*saturate(.11*rim+shine)*(.74+.26*lit);
+    float depth=(id==2 || id==6 || id==10)?.84:.39;
+    glow+=highlight*.52;
+    return lerp(lerp(paint,dye,weight*depth),ink,highlight);
+}
+
 // Purpose-built lobes have anatomical UVs. Use the length of the tongue,
 // petal or feather for the effect, independent of its orientation on screen.
 float Sparkle(float2 q,float time)
@@ -25,6 +176,18 @@ float Sparkle(float2 q,float time)
     float2 star=abs(frac(q)-.5+.39*(float2(seed,frac(seed*17))-.5));
     float rays=length(star)+4.8*sqrt(star.x*star.y);
     return (1-smoothstep(.07,.43,rays))*(.58+.42*sin(36*seed+3*time));
+}
+
+// A palm bends almost vertically at its lip. A flat projection
+// stretches a point of light into a streak in that part of the cup.
+float SunDust(float3 pos,float time)
+{
+    float3 cell=floor(pos);
+    float seed=AspectHash(cell.xy+cell.z*float2(13.17,9.4));
+    float3 offset=float3(seed,frac(seed*43.78),frac(seed*18.34))-.5;
+    float d=length(frac(pos)-.5+.603*offset);
+    float gleam=1-smoothstep(.026,.172,d);
+    return (gleam+.23*(1-smoothstep(.057,.294,d)))*(.68+.32*cos(40*seed+time));
 }
 
 float4 DesignSurface(float3 paint,float3 p,float3 n,float3 v,float4 data,float4 param,float4 detail)
@@ -45,7 +208,151 @@ float4 DesignSurface(float3 paint,float3 p,float3 n,float3 v,float4 data,float4 
     float2 q=float2(abs(p.x)+p.z*.657,p.y-.61*p.z+.177*abs(p.x));
     float3 c=paint;
     float alpha=1;
-    if(mode==13)
+    // Fitted paths. Phase is constant on a whole crystal or raindrop,
+    // while h runs along a plume, arc or filament from its socket to its tip.
+    if(mode>=19)
+    {
+        float crest=.5+.5*sin(phase-time*2.36+h*11);
+        float gleam=pow(spec,22);
+        float edge=abs(x);
+        float vein=1-smoothstep(.018,.094,edge);
+        if(mode==19) // Basalt with a glowing fracture just below its crust
+        {
+            float crack=abs(sin(q.x*17+sin(q.y*11+phase)+phase));
+            float splitGlow=1-smoothstep(.016,.128,crack);
+            c=paint*(.53+.62*light)+float3(.22,.19,.31)*rim+.28*gleam;
+            c+=float3(1,.21,.012)*splitGlow*(.38+.61*crest);
+        }
+        else if(mode==20 || mode==34) // Melt and the core of a plume
+        {
+            float heat=.53+.43*cos(5*x+2*sin(h*13-time*5+phase)+3*h);
+            float3 lava=lerp(float3(.89,.062,.021),float3(1,.66,.069),heat);
+            c=lerp(lava,paint,.42)+float3(.5,.46,.17)*pow(face,3)*(.27+crest);
+            if(mode==34)c+=float3(.68,.53,.42)*(1-h)*face;
+        }
+        else if(mode==21) // Quill, split barbs and gold piping
+        {
+            float barbs=.5+.5*sin(91*h-19*edge+phase+2*crest);
+            c=paint*(.74+.24*light+.14*barbs);
+            c+=float3(.91,.57,.23)*(vein+.32*rim+.31*pow(edge,6)+.2*pow(barbs,4));
+            c+=float3(.7,.41,.31)*pow(crest,5)*(.2+.35*face);
+        }
+        else if(mode==22) // Reflections change plane at each cut
+        {
+            float echo=pow(.5+.5*sin(h*27+face*17+phase-time*1.6+param.y*3),9);
+            c=paint*(.76+.29*light)+float3(.21,.51,.77)*(.53*rim+.39*echo);
+            c+=float3(.57,.87,1)*(.42*pow(edge,18)+gleam+.29*pow(h,6));
+        }
+        else if(mode==23)
+        {
+            c=paint*(.7+.19*light)+float3(.57,.88,1)*(.17+.22*crest+.46*rim);
+        }
+        else if(mode==24 || mode==25 || mode==33) // Petal filaments, waxy thorn, loose petal
+        {
+            float veins=pow(.5+.5*cos(29*x+sin(7*h+phase)*2),4);
+            c=paint*(.68+.36*light+.11*veins+.14*edge);
+            c+=(mode==25?float3(.68,1,.19):float3(1,.57,.49))*(.31*rim+.24*gleam+.17*vein);
+        }
+        else if(mode==26) // A current carries bright fibres through the vortex
+        {
+            float stream=pow(.5+.5*cos(x*27+h*14-time*3+phase),5);
+            c=paint+.39*stream+.24*pow(crest,4);
+            alpha=face*(.22+.34*stream+.27*crest)*smoothstep(0,.12,h)*(1-smoothstep(.78,1,h));
+        }
+        else if(mode==27 || mode==39)
+        {
+            float snap=pow(.5+.5*sin(time*7.38+phase+sin(time*12.7)),6);
+            float flash=pow(.5+.5*cos(15*h-9*time+phase),5);
+            c=lerp(paint,float3(.94,1,1),saturate(.34*face+snap+.29*crest+.54*flash));
+            if(mode==39)
+            {
+                c=lerp(float3(.343,.12,1),float3(.56,1,1),flash);
+                alpha=(.23+.57*snap+.19*flash)*pow(face,2);
+            }
+        }
+        else if(mode==28)
+        {
+            float fringe=pow(1-face,4);
+            c=paint*(.36+.62*light)+float3(.52,.16,1)*rim*.8;
+            c+=float3(1,.68,.37)*fringe+.35*SunDust(13*p,time);
+        }
+        else if(mode==29)
+        {
+            c=paint+.1*pulse;
+            alpha=pow(face,5.2)*(.25+.065*cos(time*3+phase)+.23*pulse);
+        }
+        else if(mode==30 || mode==38)
+        {
+            c=lerp(paint,float3(1,1,1),.35+.3*face);
+            alpha=.6+.39*sin(phase+time*3.8)+.46*pulse;
+        }
+        else if(mode==31)
+        {
+            float wave=pow(.5+.5*cos(h*18.8496-time*3+phase),7);
+            c=paint+.5*wave;
+            alpha=.39+.54*wave+.21*face;
+        }
+        else if(mode==32)
+        {
+            alpha=.36+.34*face;
+            c=paint+.2*crest;
+        }
+        else if(mode==35)
+        {
+            c=paint+float3(.32,.41,.24)*crest;
+            alpha=pow(face,1.9)*(.36+.42*crest)*smoothstep(.01,.17,h)*(1-smoothstep(.67,.99,h));
+        }
+        else if(mode==36)
+        {
+            float flute=pow(.5+.5*cos(x*17+1.7*sin(h*9+phase)),3);
+            c=paint*(.56+.46*light+.14*flute);
+            c+=float3(.96,.67,.33)*(.47*vein+.44*rim+.37*pow(edge,5)+.28*crest)+.49*gleam;
+        }
+        else // The silver edge of a moon
+        {
+            c=paint*(.72+.24*light)+float3(.41,.58,1)*(.29+.24*crest+.64*rim)+.44*gleam;
+        }
+        if(mode==32 || mode==33 || mode==38)
+        {
+            float life=frac(time*(mode==32?1.6:mode==38?.85:.38)+phase);
+            alpha*=smoothstep(.01,.16,life)*(1-smoothstep(.71,.98,life));
+        }
+        c+=float3(.31,.25,.19)*pulse;
+        alpha=saturate(alpha);
+    }
+    else if(mode==17)
+    {
+        // This soft edge follows the bead or the pool inside the cup. It
+        // still sheds a little light in players that have no screen bloom.
+        float fade=detail.w>0 ? 1-smoothstep(.67,.955,frac(time*1.07+phase)) : 1;
+        float glow=pow(face,6.1)*(.215+.051*sin(phase+time*4))*rank;
+        alpha=glow*fade;
+    }
+    else if(mode==16)
+    {
+        // The broad veil and its individual fibres travel at slightly
+        // different speeds. Let only the narrow crests catch full light.
+        float2 uv=float2(h,x);
+        float ripple=sin(17*h-2.33*time+phase)+.34*sin(25*h-time+3*phase);
+        float strand=x+.24*ripple+.076*sin(27*h-2.1*time);
+        float core=pow(saturate(1-abs(strand+.16)),6);
+        float silk=pow(.5+.5*cos(48*strand+3.2*param.y),5);
+        float filament=pow(.5+.5*sin(122*strand+10*h),8);
+        float sparks=Sparkle(uv*float2(53,4),time);
+        float veil=pow(face,1.04)*smoothstep(.03,.224,h)*(1-smoothstep(.76,1,h));
+        float shine=.28+.236*sin(13*h-1.6*time+phase);
+        float wisp=(.136+.109*silk+.146*filament+.26*shine+.51*core);
+        c=paint+float3(.51,.391,.226)*(core+.38*filament)+.77*sparks;
+        alpha=saturate(veil*(wisp+sparks));
+    }
+    else if(mode==15)
+    {
+        float drop=frac(time*1.07+phase);
+        if(detail.w>0)clip(.935-drop);
+        float flicker=.5+.5*cos(24*h+4*time+phase);
+        c=paint+float3(.55,.32,.28)*(.25+flicker*.41+.53*rim)+.5*pow(spec,15);
+    }
+    else if(mode==13)
     {
         // A wide diffuse body carries thin curls of denser condensation.
         // Fade to zero around the silhouette and at the dissipating tip.
@@ -149,7 +456,7 @@ float4 DesignSurface(float3 paint,float3 p,float3 n,float3 v,float4 data,float4 
         c+=float3(.19,.17,.185)*rim+.18*pow(spec,23);
         if(mode==12)c+=paint*(.14+.15*sin(7*h+phase));
     }
-    if(mode!=13)
+    if(mode<=15 && mode!=13)
     {
         // As the rank rises, light spreads from the lip to the base. Fresh
         // growth inherits some of the coat before the final saturated glaze.
@@ -283,7 +590,7 @@ float3 WhaleMarking(float3 coat,float4 pos,float4 uv,float4 data,inout float glo
 
 // Six aperture families retain their proportions. The caustic, pupil and
 // outer limbal ring are evaluated independently, even on satellite lenses.
-float3 AspectEye(float3 baseColor,float2 uv,float3 n,float3 v,float4 data)
+float3 AspectEye(float3 baseColor,float2 uv,float3 n,float3 v,float4 data,float2 path)
 {
     float3 info=data.xyz/max(data.w,.001);
     int element=(int)round(info.x);
@@ -348,6 +655,110 @@ float3 AspectEye(float3 baseColor,float2 uv,float3 n,float3 v,float4 data)
         pupil*=1+.088*rays;
         field=.68*smoothstep(.21,.93,rays)+.48*smoothstep(.18,.81,cos(23*angle));
         hot=float3(1,.986,.73);
+    }
+    if(path.x>.5)
+    {
+        // A miniature of the branch grows inside the iris. Keep the animal's
+        // own pupil shape, free aperture, dark outer ring and catchlights.
+        int branch=(int)round(path.x/max(data.w,.001));
+        float level=path.y/max(data.w,.001);
+        float time=_AspectCue.z;
+        float pattern=0;
+        float secondary=0;
+        float2 pos=p;
+        if(branch==1)
+        {
+            tint=float3(1,.139,.264);
+            float shaft=abs(sin(5*angle+e*2.16+.37*sin(time*2.41)));
+            pattern=pow(saturate(1-shaft),5)+.37*pow(.5+.5*sin(41*e-8*shaft-time*3),4);
+            hot=float3(1,.83,.22);
+        }
+        else if(branch==2)
+        {
+            tint=float3(.261,.056,.112);
+            float crack=abs(sin(4*angle+sin(6*e+sin(15*angle))+.44*cos(17*e)));
+            pattern=1-smoothstep(.034,.212,crack);
+            secondary=.52+.46*sin(23*e-time*3);
+            hot=float3(1,.339,.043);
+        }
+        else if(branch==3)
+        {
+            tint=float3(.093,.363,.89);
+            float cut=length(pos)*(.91+.087*cos(6*angle));
+            pattern=(1-smoothstep(.026,.052,abs(frac(cut*3)-.56)))+.47*step(0,sin(6*angle));
+            secondary=.5+.5*sin(4*angle-time);
+            hot=float3(.54,1,1);
+        }
+        else if(branch==4)
+        {
+            tint=float3(.36,.682,.936);
+            float ray=abs(sin(3*angle+time*.27));
+            pattern=1-smoothstep(.033,.14,min(ray,abs(ray-6.2*(e-.559))));
+            secondary=Sparkle(pos*8,time);
+        }
+        else if(branch==5)
+        {
+            tint=float3(.789,.178,.419);
+            float bud=.52+.134*cos(5*angle+time*.42);
+            pattern=1-smoothstep(.041,.146,abs(e-bud));
+            secondary=pow(.5+.5*sin(10*angle),7);
+            hot=float3(1,.869,.59);
+        }
+        else if(branch==6)
+        {
+            tint=float3(.085,.341,.235);
+            float barb=abs(frac(6*angle/3.141593)-.5);
+            pattern=1-smoothstep(.021,.114,abs(e-.448-.53*barb));
+            secondary=pow(.5+.5*cos(6*angle-1.51*time),7);
+            hot=float3(.83,1,.167);
+        }
+        else if(branch==7)
+        {
+            tint=float3(.293,.42,.764);
+            pattern=pow(.5+.5*cos(3*angle+11*e-1.84*time),3);
+            secondary=.5+.5*cos(4*angle-7*e+time);
+            hot=float3(.783,.932,1);
+        }
+        else if(branch==8)
+        {
+            tint=float3(.37,.072,.643);
+            float jump=floor(time*3.1);
+            float kink=.43*sin(e*28+jump)+.31*sin(14*e);
+            pattern=1-smoothstep(.052,.265,abs(sin(3*angle+kink)));
+            secondary=pow(.5+.5*cos(7*angle+2*jump),4);
+        }
+        else if(branch==9)
+        {
+            float aurora=angle*2+time*.81+1.18*sin(e*7+time);
+            tint=lerp(float3(.69,.331,.932),float3(.115,.941,.774),.5+.5*sin(aurora));
+            pattern=.51*pow(.5+.5*sin(3*aurora),3);
+            secondary=Sparkle(pos*9,time);
+        }
+        else if(branch==10)
+        {
+            tint=float3(.192,.076,.372);
+            pattern=1-smoothstep(.037,.114,abs(pupil-.449));
+            secondary=1-smoothstep(.05,.112,length(pos-.626*float2(cos(time),sin(time))));
+            hot=float3(1,.798,.576);
+        }
+        else if(branch==11)
+        {
+            tint=float3(.933,.511,.038);
+            pattern=pow(.5+.5*cos(14*angle+time*.71),4);
+            secondary=1-smoothstep(.011,.07,abs(e-.686));
+        }
+        else
+        {
+            tint=float3(.388,.146,.038);
+            float across=abs(frac(pos.x*3.5)-.5);
+            float along=abs(frac(pos.y+time*.49+sin(floor(pos.x*3.5)*4))-.5);
+            pattern=1-smoothstep(.24,.58,sqrt(across)+sqrt(along));
+            secondary=.6*(1-smoothstep(.012,.069,across));
+            hot=float3(1,.818,.279);
+        }
+        dark=tint*.106+float3(.021,.009,.035);
+        float accent=smoothstep(.22,.77,level)*secondary;
+        field=lerp(field,saturate(pattern+accent),.53+.47*level);
     }
     float ring=saturate(1-abs(d-.78)*13);
     float3 iris=lerp(dark,tint,saturate(.63-.46*p.y+.21*fiber+.18*pulse));

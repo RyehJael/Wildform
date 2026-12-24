@@ -21,6 +21,9 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render aspect comparisons")]
         public static void Render()=>RenderRank(Catalogue.MaxRank);
 
+        [MenuItem("Wildform/Check surface stages")]
+        public static void SurfaceStages()=>RenderRank(Catalogue.MaxRank,selection:"surfaces");
+
         [MenuItem("Wildform/Render whale aspects")]
         public static void Whale()=>RenderRank(Catalogue.MaxRank,selection:"whale");
 
@@ -108,6 +111,48 @@ namespace Wildform.EditorTools
                 }
                 foreach(string entry in pages)
                 {
+                    if(entry=="surfaces")
+                    {
+                        // The shape check covers anatomy. Compare the actual
+                        // rendered coat for parts that work through materials.
+                        const int width=304,height=192;
+                        int stages=Catalogue.MaxRank,transitions=0;
+                        var basis=new Genome().With(Trait.Lithe,3).With(Trait.BroadHead,3)
+                            .With(Trait.ArchNeck,3).With(Trait.Ears,3).With(Trait.KeenEyes,3)
+                            .With(Trait.TaperTail,3).With(Trait.Striders,3).With(Trait.Paws,3);
+                        for(int index=0;index<Catalogue.Groups.Length;index++)
+                        {
+                            var rows=Catalogue.Groups[index].Where(t=>!Aspects.Supports(t) &&
+                                t is not (Trait.Length or Trait.Bulk)).ToArray();
+                            if(rows.Length==0)continue;
+                            int stride=width*stages;
+                            var table=new Texture2D(stride,height*rows.Length,TextureFormat.RGB24,false);
+                            for(int row=0;row<rows.Length;row++)
+                            for(int stage=1;stage<=stages;stage++)
+                                Draw(basis.With(rows[row],stage),null,55,13,table,stage-1,row,width,height);
+                            var pixels=table.GetPixels32();
+                            Save(table,"Stages-"+Catalogue.Pages[index]);
+                            for(int row=0;row<rows.Length;row++)
+                            for(int stage=2;stage<=stages;stage++)
+                            {
+                                int changes=0;
+                                int start=(rows.Length-row-1)*height*stride+(stage-1)*width;
+                                for(int y=0;y<height;y++)
+                                for(int x=0;x<width;x++)
+                                {
+                                    int i=start+y*stride+x;
+                                    var a=pixels[i-width];
+                                    var b=pixels[i];
+                                    if(Abs(a.r-b.r)>5 || Abs(a.g-b.g)>5 || Abs(a.b-b.b)>5)changes++;
+                                }
+                                if(changes<64)throw new InvalidOperationException(
+                                    $"{rows[row]} stage {stage} changed only {changes} pixels");
+                                transitions++;
+                            }
+                        }
+                        Debug.Log($"Wildform surface stages passed. {transitions} rendered transitions.");
+                        continue;
+                    }
                     if(entry=="whale")
                     {
                         var whale=Form.All.Single(f=>f.Genome[Branch.Rorqual]>0).Genome;

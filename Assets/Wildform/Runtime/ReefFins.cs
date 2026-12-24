@@ -14,7 +14,8 @@ namespace Wildform
         // Both halves of the web and the raised ribs use the same weights.
         void RayFin(Trait part,Func<float,float,Vector3> ray,Func<float,float,Skin> bind,float scale)
         {
-            const int cells=10;
+            int cells=4+2*genes[part];
+            float mature=Ease(1,5,genes[part]);
             bool fan=part==Trait.FanTail;
             var a=genes.AspectOf(part);
             if(a!=Aspect.None)
@@ -31,11 +32,12 @@ namespace Wildform
                 float bar=fan?Abs(t-.692f+.033f*Cos(4*PI*u)):Abs(u-.28f+.13f*t);
                 float edge=fan?Abs(2*u-1):1-u;
                 var field=Mix(Colors.Base,tint,.22f+.47f*t+.24f*flute);
-                field=Mix(field,dark,.84f*Ease(.113f,.041f,bar)+Ease(.87f,.98f,edge));
+                field=Mix(field,dark,(.179f+.721f*mature)*Ease(.113f,.041f,bar)+Ease(.87f,.98f,edge));
+                field=Mix(field,Colors.Accent,.883f*mature*Rounded((t-.459f-.064f*Cos(PI*u*6))/.068f));
                 field=Mix(field,Colors.Glow,.61f*Ease(.79f,.87f,t));
                 return Mix(field,rim,Ease(.927f,.989f,t));
             }
-            Sheet(ray,Panel,bind,80,23,Finish.Membrane);
+            Sheet(ray,Panel,bind,8*cells,23,Finish.Membrane);
             for(int j=0;j<=cells;j++)
             {
                 float u=j/(float)cells;
@@ -43,7 +45,7 @@ namespace Wildform
                 float width=(leading?.028f:.014f)*scale;
                 mesh.Tube(t=>ray(u,t),t=>Vector2.one*width*(1-.76f*t),
                     t=>Mix(leading?dark:tint,rim,t*t),t=>bind(u,t),Finish.Enamel,23,8);
-                if(j==cells)continue;
+                if(j==cells || genes[part]<=2)continue;
                 float U(float f)=>u+.5f*f/cells;
                 float T(float f)=>.57f+.43f*f;
                 mesh.Tube(f=>ray(U(f),T(f)),f=>Vector2.one*scale*(.006f-.004f*f),
@@ -73,8 +75,9 @@ namespace Wildform
                     Aspect.Sun=>.27f*Pow(Cos(5*PI*u),2),
                     _=>0
                 };
-                float rib=Sin(10*PI*u);
-                float r=span*t*(1+t*t*(.113f*side*side-.054f*Abs(rib)+k*lobe));
+                float rib=Sin((4+2*genes[part])*PI*u);
+                float r=span*t*(1+t*t*(.113f*side*side-.054f*Abs(rib)+k*lobe+
+                    Ease(.2f,1,rank)*(.243f*side*side-.169f*Sin(PI*u))));
                 return seat+new Vector3(span*.034f*rib*t,
                     side*.062f+Sin(angle)*r,Cos(angle)*r+.086f*side*side*t);
             }
@@ -110,13 +113,13 @@ namespace Wildform
                 }
                 Vector3 Ray(float u,float t)
                 {
-                    float scallop=Abs(Sin(10*PI*u));
+                    float scallop=Abs(Sin((4+2*genes[part])*PI*u));
                     // The leading ray streams far aft. The shorter middle
                     // rays leave a concave bay before the broad rear lobe.
                     float h=genes.Scale(Modifier.BackHeight)*depth*(.19f+.81f*Pow(1-u,2.16f))*(1-.071f*scallop*t*t);
-                    float streamer=.341f*Pow(1-u,4);
+                    float streamer=(.142f+.616f*Ease(.2f,1,rank))*Pow(1-u,4);
                     float sweep=reach*(.584f+.416f*t)*(1+streamer-.423f*u-.198f*Sin(PI*u));
-                    float fold=.021f*Sin(10*PI*u)+.046f*Sin(6*t-3*u);
+                    float fold=(.011f+.082f*rank)*Sin((4+2*genes[part])*PI*u)+.046f*Sin(6*t-3*u);
                     sweep*=genes.Scale(Modifier.BackWidth);
                     return Seat(u)+new Vector3(fold*t,sign*(t*h-.041f),sweep*t+.057f*genes[Modifier.BackSweep]*t*t);
                 }
@@ -182,7 +185,7 @@ namespace Wildform
             // forehead. Leave the sockets of a fitted crown or ears free.
             bool cap=Has(Trait.PuffBody) && !crowded && !HasSlot(Slot.Crown) && !HasSlot(Slot.Ears)
                 && !Has(Trait.ManyEyes) && (neckType==null || Has(Trait.FlushNeck));
-            int rows=5+RoundToInt(DetailSpan*3);
+            int rows=3+genes[part]+RoundToInt(DetailSpan*3);
             for(int row=cap?-4:0;row<rows;row++)
             {
                 float u=Max(0,row)/(rows-1f);
@@ -190,7 +193,7 @@ namespace Wildform
                     -4=>-.696f*nose,-3=>-.443f*nose,-2=>-.179f,-1=>-.033f,
                     _=>Slide(Lerp(firstRow,last,u),Modifier.BackPosition)
                 };
-                int count=ridge?0:crowded?2:7;
+                int count=ridge?0:crowded?1+genes[part]/2:2+genes[part];
                 for(int j=-count;j<=count;j++)
                 {
                     float lane=ridge?0:j+.5f*(row&1);
@@ -209,6 +212,7 @@ namespace Wildform
                     float phase=lane*2.39996f+3.82f*row;
                     float size=(.835f+.145f*Cos(phase))*(crowded?.708f:1)*Lerp(.615f,1,Ease(-.85f,.17f,z));
                     float h=(.05f+.229f*rank)*size*genes.Scale(Modifier.BackHeight);
+                    h*=1+Ease(.2f,1,rank)*(.591f*Max(0,y)+.189f*Sin(phase));
                     float r=(.04f+.054f*rank)*size*genes.Scale(Modifier.BackWidth);
                     Vector3 Point(float t)=>seat+normal*((h+.034f)*t-.034f)+
                         Vector3.forward*(h*t*t*(.072f+.336f*u+.044f*genes[Modifier.BackSweep]));
