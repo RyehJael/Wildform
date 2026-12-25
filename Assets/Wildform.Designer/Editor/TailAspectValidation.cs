@@ -29,12 +29,58 @@ namespace Wildform.EditorTools
                 }
                 var whale=Form.All.Single(f=>f.Genome[Branch.FlukeTail]>0);
                 Study(whale.Genome,Trait.CrescentTail,group.transform,shader,baked);
+                CheckSpiritClearance(group.transform,shader,baked);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(baked);
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        // A high resting brush may roll under the feet many beats into a
+        // gallop. Use the full Kitsune fan and follow the return to rest.
+        static void CheckSpiritClearance(Transform parent,Shader shader,Mesh baked)
+        {
+            const Trait part=Trait.SpiritTails;
+            var fox=Form.All.Single(f=>f.Name=="Kitsune").Genome.With(part,5);
+            var points=new List<Vector3>();
+            var owners=new List<Vector4>();
+            float minimum=float.PositiveInfinity;
+            int frames=0;
+            void RunCycle(Genome g)
+            {
+                using var c=new Creature(parent,g,shader);
+                var renderer=c.Root.GetComponent<SkinnedMeshRenderer>();
+                c.Model.GetUVs(4,owners);
+                var indices=new List<int>();
+                for(int j=0;j<owners.Count;j++)
+                    if(owners[j].w>=.02f && Mathf.RoundToInt(owners[j].z/owners[j].w)==1+(int)part)indices.Add(j);
+                if(indices.Count==0)throw new InvalidOperationException("Missing Spirit tail surfaces");
+                for(int tick=0;tick<240;tick++)
+                {
+                    c.Animate(1/24f,tick<28 || tick>196?MotionSpeed.Idle:MotionSpeed.Fast,null,1,1);
+                    renderer.BakeMesh(baked);
+                    baked.GetVertices(points);
+                    var world=c.Root.localToWorldMatrix;
+                    foreach(int j in indices)
+                    {
+                        float y=world.MultiplyPoint3x4(points[j]).y;
+                        if(!float.IsFinite(y) || y<-.002f)
+                            throw new InvalidOperationException($"Spirit tail clearance {g.AspectOf(part)} {g.AspectBranchOf(part)} frame {tick} at {y}");
+                        minimum=Mathf.Min(minimum,y);
+                    }
+                    frames++;
+                }
+            }
+            foreach(var family in Aspects.All)
+            {
+                var mature=fox.WithAspect(part,family,Catalogue.MaxRank);
+                RunCycle(mature);
+                foreach(var path in AspectBranches.For(family))
+                    RunCycle(mature.WithAspectBranch(part,path.Id,AspectBranches.MaxRank));
+            }
+            Debug.Log($"Wildform Spirit tail clearance passed. {frames} frames, minimum height {minimum:F4}.");
         }
 
         static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked)
@@ -45,6 +91,17 @@ namespace Wildform.EditorTools
             var owners=new List<Vector4>();
             var shapes=new HashSet<(int pose,int section,ulong shape)>();
             string label=basis[Branch.FlukeTail]>0?"Flukes":part.ToString();
+
+            var outlines=new List<(string name,bool[] rest,bool[] travel,Quaternion[] motion)>();
+            float closest=0;
+            // View the spread of a fan, the face of the blade, or the
+            // planform of a whale fluke. The second view follows a turn.
+            var view=basis[Branch.FlukeTail]>0?new Vector3(60,-115):part switch {
+                Trait.SpiritTails=>new Vector3(24,-178),
+                Trait.PlumeTail=>new Vector3(48,-133),
+                Trait.CrescentTail or Trait.FanTail=>new Vector3(9,-109),
+                _=>new Vector3(18,-109)
+            };
 
             void Inspect(Creature c)
             {
@@ -71,9 +128,28 @@ namespace Wildform.EditorTools
                 Require(count>0,"no fitted surfaces");
 
                 var renderer=c.Root.GetComponent<SkinnedMeshRenderer>();
+                bool mature=g.AspectBranchOf(part)==AspectBranch.None?
+                    g.AspectRank(part)==Catalogue.MaxRank:g.AspectBranchRank(part)==AspectBranches.MaxRank;
+                int[] triangles=mature?model.triangles:null;
+                bool[] rest=null;
+                // Compare changes in joint angle, independent of the skin
+                // and of any fixed difference in the bind pose.
+                var joints=mature?renderer.bones.Where(b=>b.name.StartsWith("Tail ") ||
+                    b.name.StartsWith("Fin ray ") || b.name.StartsWith("Brush ") ||
+                    b.name.StartsWith("Streamer ")).ToArray():null;
+                var motion=mature?new Quaternion[3*joints.Length]:null;
                 for(int tick=0;tick<=28;tick++)
                 {
                     c.Animate(.05f,tick<7?MotionSpeed.Idle:MotionSpeed.Fast,null,1,Mathf.Min(1,tick/4f));
+                    if(mature && tick is 6 or 15 or 28)
+                    {
+                        for(int i=0;i<joints.Length;i++)
+                        {
+                            var q=joints[i].localRotation;
+                            if(tick==6)motion[i]=Quaternion.Inverse(q);
+                            else motion[(tick==15?1:2)*joints.Length+i]=motion[i]*q;
+                        }
+                    }
                     if(tick!=2 && tick!=6 && tick!=28)continue;
                     renderer.BakeMesh(baked);
                     baked.GetVertices(points);
@@ -107,6 +183,23 @@ namespace Wildform.EditorTools
                     if(tick==2)continue;
                     Require(near>0 && shapes.Add((tick,0,root)),"unchanged dock at tick "+tick);
                     Require(far>0 && shapes.Add((tick,1,span)),"unchanged span at tick "+tick);
+                    if(!mature)continue;
+                    var mask=TailOutline.Project(points,owners,triangles,part,
+                        Quaternion.Euler(view+Vector3.up*(tick==6?0:12)));
+                    Require(Array.IndexOf(mask,true)>=0,"empty silhouette");
+                    if(tick==6){rest=mask;continue;}
+                    foreach(var other in outlines)
+                    {
+                        float overlap=.5f*(TailOutline.Overlap(rest,other.rest)+TailOutline.Overlap(mask,other.travel));
+                        closest=Mathf.Max(closest,overlap);
+                        Require(other.motion.Length==motion.Length,"inconsistent rig across Aspects");
+                        float difference=0;
+                        for(int j=joints.Length;j<motion.Length;j++)
+                            difference=Mathf.Max(difference,Quaternion.Angle(motion[j],other.motion[j]));
+                        Require(difference>.1f,$"same movement as {other.name}");
+                        Require(overlap<.90f,$"almost identical silhouette to {other.name} ({overlap:P1} overlap)");
+                    }
+                    outlines.Add((stage,rest,mask,motion));
                 }
             }
 
@@ -142,7 +235,7 @@ namespace Wildform.EditorTools
                 }
                 finally{mature?.Dispose();}
             }
-            Debug.Log($"Wildform {label} tail check passed. {shapes.Count/4} distinct docks and spans at rest and in motion.");
+            Debug.Log($"Wildform {label} tail check passed. {shapes.Count/4} distinct docks and spans at rest and in motion. Closest of {outlines.Count} silhouettes at {closest:P1} overlap.");
         }
     }
 }

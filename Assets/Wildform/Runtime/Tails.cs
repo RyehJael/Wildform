@@ -124,6 +124,8 @@ namespace Wildform
             tailExtension=length*Max(0,tailScale-1);
             tailReach=length+tailExtension;
             TailRings=56+RoundToInt(4*tailExtension);
+            if(power>0 && kind is Trait.SpadeTail or Trait.TaperTail or Trait.Tail)
+                TailRings+=kind==Trait.SpadeTail?76:28;
             if(Has(Branch.FlukeTail))
             {
                 WhaleTail(seat,sides,length+tailExtension,L(Branch.FlukeTail),aspect,power);
@@ -195,18 +197,15 @@ namespace Wildform
                         length*t*t*(.38f+.29f*rank)-.09f*bow+.117f*plume*Sin(PI*2.5f*t)*t,
                         length*(t+.10f*bow-.13f*t*t*t-.071f*t*t*plume))
                 };
-                // Preserve the height of the original arc and the dimensions
-                // of the terminal fan while extending the shaft beneath it.
-                // Leave the collars and flat caudal foils aligned with their
-                // sockets. The length behind the hips carries the new arc.
                 if(power>0 && !foil && !hair)
                 {
-                    float free=Ease(.07f,.93f,t)*Min(length,3.1f);
-                    float lift=Has(Trait.Sinuous) || hanging || paddle>0 ? .24f : 1;
-                    p.x+=.057f*free*art.Wave(t);
-                    p.y+=.106f*free*lift*art.Curl(t);
+                    if(kind is Trait.SilkenTail or Trait.TuftTail)
+                        p=FallPosture(kind,art,p,seat,length,t);
+                    else
+                        p=SpineGesture(kind,art,p,seat,length,t,hanging);
                 }
                 p.z+=tailExtension*(kind==Trait.FanTail?Min(1,t/.76f):t);
+                if(hair && power>0)p=TrainCenter(kind,art,seat,length,t,p);
                 return p;
             }
             // At extreme curls a displacement along Z folds the cross
@@ -248,6 +247,9 @@ namespace Wildform
                 {
                     float growth=Ease(.04f,.62f,t);
                     float widthChange=art.Width(t)-1;
+                    if(kind is Trait.Tail or Trait.TaperTail)
+                        radii=Vector2.Scale(radii,SpineGirth(kind,art,t));
+                    if(kind==Trait.SpadeTail)widthChange*=.31f;
                     radii.x*=1+growth*widthChange;
                     radii.y*=1+growth*(.64f*widthChange+.058f*art.Wave(t));
                 }
@@ -279,7 +281,8 @@ namespace Wildform
                         float stalk=.104f+.06f*rank+.179f*(1-t)*(1-t);
                         return new Vector2(.57f,1)*(stalk*width*Sqrt(1-Pow(t,10)));
                     case Trait.SilkenTail:
-                        return new Vector2(.14f,.135f)*(1+.263f*Sin(PI*t))*Sqrt(1-Pow(t,6));
+                        return new Vector2(.14f,.135f)*(1+.263f*Sin(PI*t))*Sqrt(1-Pow(t,6))
+                            *(1-.965f*power*Ease(.24f,.68f,t));
                     case Trait.TuftTail when lowTuft:
                         return Vector2.one*((.132f-.058f*rank)*(1-.373f*t)+.047f*tuftSize*Ease(.734f,.922f,t))*Sqrt(1-Pow(t,23));
                     case Trait.TuftTail:
@@ -355,6 +358,13 @@ namespace Wildform
                 float t=i/(float)TailRings;
                 var profile=Size(t);
                 var axisPoint=power>0?Path(t):Vector3.zero;
+                float upper=0,lower=0;
+                if(power>0 && kind==Trait.SpadeTail && t>.58f)
+                {
+                    float scale=(.124f+.213f*rank)*genes.Scale(Modifier.TailThickness);
+                    upper=BladeRelief(art,t,1)*scale;
+                    lower=BladeRelief(art,t,-1)*scale;
+                }
                 var section = new TailSection(Path,profile,t);
                 Skin skin = Chain(tail,Ease(0,.29f,t)*t);
                 int ring = mesh.Count;
@@ -362,6 +372,12 @@ namespace Wildform
                 {
                     var d = direction[j];
                     Vector3 p = t<blend ? Curve(origin[j],first[j],last[j],end[j],t/blend) : section.Point(d);
+                    if(power>0 && kind==Trait.SpadeTail && t>.58f)
+                    {
+                        var plane=Vector3.Cross(section.Axis,Vector3.right).normalized;
+                        float outside=d.y>0?upper:lower;
+                        p+=plane*(d.y*outside);
+                    }
                     Color coat = Colors.Base;
                     switch(kind)
                     {
@@ -752,6 +768,10 @@ namespace Wildform
         {
             int span=Clamp((faceFirst-tailStart)/448,24,68);
             var samples=new List<Underside>();
+            // The outer brushes can roll down several body heights from
+            // a high arch. Include them even when the resting fan is upright.
+            bool spread=Has(Trait.SpiritTails) && tailArt.Strength>0;
+            if(spread)span=Min(span,32);
             for(int from=tailStart;from<faceFirst;from+=span)
             {
                 int end=Min(from+span,faceFirst);
@@ -759,7 +779,8 @@ namespace Wildform
                 for(int i=from+1;i<end;i++)
                     if(mesh.Position(i).y<mesh.Position(low).y)low=i;
                 var p=mesh.Position(low);
-                if(p.y>1.53f+.24f*tailExtension || p.z<=pivots[tail[1]].z+.201f)continue;
+                if(!spread && p.y>1.53f+.24f*tailExtension)continue;
+                if(p.z<=pivots[tail[1]].z+.201f)continue;
                 var w=mesh.WeightAt(low);
                 samples.Add(new Underside {p=p,skin=new Skin(w.boneIndex0,w.boneIndex1,w.weight1)});
             }
@@ -777,20 +798,26 @@ namespace Wildform
                     trainPose[id]=inverse*bones[id].localToWorldMatrix*Matrix4x4.Translate(-pivots[id]);
             }
             Capture(tail);
+            if(foilRays!=null)Capture(foilRays);
             if(flameJoints!=null)Capture(flameJoints);
             foreach(var branch in tailFan)Capture(branch.joints);
             float dock=Attached(hip,pivots[tail[1]]).z;
+            bool spread=Has(Trait.SpiritTails) && tailArt.Strength>0;
+            float clearance=spread?.168f:.059f;
             float slope=0;
             foreach(var sample in train)
             {
                 var skin=sample.skin;
                 var p=trainPose[skin.A].MultiplyPoint3x4(sample.p);
                 if(skin.T>0)p=Vector3.Lerp(p,trainPose[skin.B].MultiplyPoint3x4(sample.p),skin.T);
-                if(p.y<.059f)
-                    slope=Max(slope,(.059f-p.y)*Ease(.059f,.011f,p.y)/Max(.183f,p.z-dock));
+                if(p.y<clearance)
+                    slope=Max(slope,(clearance-p.y)*Ease(clearance,clearance-.048f,p.y)/Max(.183f,p.z-dock));
             }
             if(slope<=0)return;
-            var correction=Quaternion.AngleAxis(-Atan(slope*1.12f)*Rad2Deg,Vector3.right);
+            // Correct the spread in the floor's frame. Local pitch alone
+            // can lower the outside fan when the pelvis rolls into a turn.
+            var axis=spread?bones[hip].InverseTransformDirection(root.right):Vector3.right;
+            var correction=Quaternion.AngleAxis(-Atan(slope*1.12f)*Rad2Deg,axis);
             bones[tail[1]].localRotation=correction*bones[tail[1]].localRotation;
             foreach(var branch in tailFan)
             {
@@ -846,6 +873,10 @@ namespace Wildform
                     {
                         roll=offset*1.27f*Sin(rest+.59f)+2.37f*travel*Sin(wave);
                         float trail=Gallop?7.19f:3.31f;
+                        // Starfall's long, descending tips already trail the
+                        // dock. Lift them on push-off before they drag.
+                        if(brush && tailArt.Path==AspectBranch.Starfall)
+                            trail=Lerp(trail,-1.46f,tailArt.At(i/(float)(chain.Length-1)));
                         pitch+=brush?runWeight*(trail+3.83f*Sin(wave)):air*(7.071f+3.67f*Sin(wing));
                         wag+=haste*offset*1.46f*Sin(wave-.79f);
                     }
@@ -901,13 +932,11 @@ namespace Wildform
                     }
                     if(tailArt.Strength>0)
                     {
-                        // Keep the broad swimming stroke and the balance of a
-                        // laden tail. Twist its local section as the wave passes.
                         float u=i/(float)(chain.Length-1);
-                        float drift=tailArt.Motion(time,lag,offset,u);
-                        float compliance=(1-.52f*hammer)*(1-.43f*travel);
-                        roll+=drift*(fish?1.21f:2.16f)*compliance;
-                        if(!fish)wag+=drift*(.74f+1.82f*u)*compliance;
+                        if(fish)PoseFoil(time,travel,u,ref pitch,ref wag,ref roll);
+                        else if(brush || plume)PoseTrain(time,travel,offset,u,ref pitch,ref wag,ref roll);
+                        else if(silk || Has(Trait.TuftTail))PoseFall(time,travel,u,ref pitch,ref wag,ref roll);
+                        else PoseSpine(time,travel,u,ref pitch,ref wag,ref roll);
                     }
                     if(Has(Trait.Sinuous) && !HasLegs)pitch=0;
                     var rotation=Quaternion.Euler(energy*pitch*response,energy*wag,energy*roll);

@@ -119,7 +119,11 @@ For a visual comparison, run **Wildform → Render aspect comparisons**. The upp
 
 **Wildform → Check tail aspects** builds each of the nine tail types and the Blue Whale’s horizontal flukes. On each shape it steps through all six parent Aspects and both paths at all five ranks. Each step grows from the preceding design. The check samples growth, rest and fast movement. It checks the dock and the middle of the fitted surfaces separately, ignoring pigment and changes confined to the ends.
 
-The 900 designs all passed. A separate check exercised all 12 anatomical tail variants with all 90 combinations of Aspects, paths and ranks. It sampled 3,240 poses during rest, movement and settling. A further 1,728 samples followed the final path ranks through the motion cycle at closer intervals. The lowest measured tail vertex was 0.0525 units above the floor. The measurements cover the skinned vertices before shader motion on the sampled forms.
+For tier 5 the check also rasterizes the skinned triangles from two angles without materials. It centers the silhouettes and fits them to a common frame with uniform scaling. Each of the 18 mature designs is compared to the other 17 on the same anatomy. Mean intersection over union across rest and travel must stay below 90%. The test also compares changes in local joint rotations during travel. Matching movement within 0.1 degrees on every sampled joint fails the check.
+
+The 900 designs passed. Across 1,530 pairs the highest mean silhouette overlap was 85.2%. All 18 Spirit designs stayed above the ground through a ten-second Kitsune cycle covering rest, galloping and settling at 24 frames per second. The lowest point across those 4,320 frames was 0.0482 units above the floor.
+
+A separate sweep exercised the 12 anatomical tail variants at all 90 combinations of Aspects, paths and ranks. It sampled 3,240 poses during rest, movement and settling. The lowest measured point was 0.0084 units above the floor. These measurements use the skinned vertices before shader motion on the sampled forms.
 
 **Wildform → Render tail portraits** refreshes the 120 path thumbnails from the same procedural geometry used in the creator.
 

@@ -91,24 +91,6 @@ namespace Wildform
                 return Strength*Lerp(body,path,At(t));
             }
 
-            public float Curl(float t)
-            {
-                float arc=Family switch {
-                    Aspect.Fire=>.84f*t,Aspect.Frost=>-.13f*t,Aspect.Bloom=>.57f*Sin(t*4.2f),
-                    Aspect.Storm=>.44f*t,Aspect.Moon=>.55f*Cos(5*t),_=>.46f*Sin(PI*t)
-                };
-                float shape=Path switch {
-                    AspectBranch.Phoenix=>1.32f*t,AspectBranch.Caldera=>-.28f*t,
-                    AspectBranch.Glacier=>.17f*t,AspectBranch.Snowfall=>-.48f*t,
-                    AspectBranch.Orchard=>.84f*Sin(4*t),AspectBranch.Briar=>Sin(6*t),
-                    AspectBranch.Tempest=>.88f*Sin(4*t),AspectBranch.Lightning=>.52f*t,
-                    AspectBranch.Aurora=>.68f*Sin(7*t),AspectBranch.Eclipse=>-.62f*t+.94f*Ease(.8f,1,t),
-                    AspectBranch.Daybreak=>1.1f*t,_=>-.53f*t
-                };
-                return Strength*Lerp(arc,shape,At(t));
-            }
-
-
             public float Flute(float t,float a)
             {
                 float ridge=Family switch {
@@ -131,38 +113,6 @@ namespace Wildform
                     AspectBranch.Daybreak=>Cos(7*a+Sin(4*t)),_=>Cos(3*a-6*t)
                 };
                 return Lerp(ridge,relief,At(t));
-            }
-
-            public float Motion(float time,float lag,float lane,float u)
-            {
-                // Rates are independent of the gait clock. The same wave
-                // travels along the joints at rest, in a stride and in water.
-                float phi=lag*.91f+lane*1.74f;
-                float sway=Family switch {
-                    Aspect.Fire=>Sin(4.2f*time-phi)+.29f*Sin(7.7f*time-2*phi),
-                    Aspect.Frost=>.28f*Sin(1.6f*time-phi),
-                    Aspect.Bloom=>.56f*Cos(1.72f*time-phi),
-                    Aspect.Storm=>Sin(3.46f*time-1.5f*phi),
-                    Aspect.Moon=>.87f*Sin(1.6f*time-phi),
-                    _=>.72f*Cos(2.26f*time-.81f*phi)
-                };
-                if(Path==AspectBranch.None)return sway*Strength*u;
-                float arc=time*1.18f-phi*1.28f;
-                float rhythm=Path switch {
-                    AspectBranch.Phoenix=>1.25f*Sin(4*time-phi)+.47f*Cos(8*time-phi),
-                    AspectBranch.Caldera=>.31f*Sin(1.5f*time-phi*.51f),
-                    AspectBranch.Glacier=>.07f*Sin(time-phi),
-                    AspectBranch.Snowfall=>.76f*Cos(1.29f*time-phi),
-                    AspectBranch.Orchard=>.84f*Sin(1.43f*time-phi),
-                    AspectBranch.Briar=>.38f*Cos(1.9f*time-phi),
-                    AspectBranch.Tempest=>1.41f*Sin(3.57f*time-1.83f*phi),
-                    AspectBranch.Lightning=>.61f*sway+1.52f*Sin(12*time-phi)*Pow(Max(0,Cos(3*time-phi*.38f)),7),
-                    AspectBranch.Aurora=>1.3f*Sin(2*time-phi)+.44f*Cos(3.16f*time-2*phi),
-                    AspectBranch.Eclipse=>1.53f*Sin(arc)+1.74f*u*u*Pow(Max(0,Sin(arc*.72f)),5),
-                    AspectBranch.Daybreak=>.94f*Sin(2*time-.61f*phi),
-                    _=>.57f*Sin(1.9f*time-1.54f*phi)
-                };
-                return Lerp(sway,rhythm,At(u))*u;
             }
 
             public float Width(float t)

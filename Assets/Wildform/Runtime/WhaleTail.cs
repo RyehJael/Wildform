@@ -6,6 +6,60 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
+        // The whale's swept leading edge is the backbone of each lobe.
+        // X scales their span, Y rakes the whole section, Z is local chord.
+        // v is the absolute distance to the midline in fractions of span.
+        // Both halves must keep the same area through a downstroke.
+        static Vector3 FlukeCut(TailArt art,float v)
+        {
+            float p=v*v;
+            float tip=v*p;
+            float notch=FoilPoint(v,0,.18f);
+            float cup=FoilBay(v,.55f,.44f);
+            var baseCut=art.Family switch {
+                Aspect.Fire=>new Vector3(1.16f,.95f*p,
+                    1.16f-.48f*notch+.87f*FoilStream(v,.42f,.32f)+.28f*FoilPoint(v,.79f,.23f)),
+                Aspect.Frost=>new Vector3(.96f,.63f*Max(0,2*v-1),
+                    1.3f+.57f*FoilPoint(v,.55f,.37f)-.36f*notch),
+                Aspect.Bloom=>new Vector3(.89f,-.38f*Sin(PI*v),
+                    1.11f+1.17f*cup-.41f*notch),
+                Aspect.Storm=>new Vector3(1.32f,.52f*Sin(6*v)*v+.46f*p,
+                    1.04f+.26f*Sin(11*v)+.44f*FoilBay(v,.29f,.22f)-.34f*notch),
+                Aspect.Moon=>new Vector3(1.49f,1.44f*tip,
+                    1.07f-.28f*v-.44f*notch),
+                _=>new Vector3(1.07f,-.28f*p,
+                    1.74f+.17f*Cos(6*PI*v)-.31f*notch-.41f*p)
+            };
+            if(art.Path==AspectBranch.None)return baseCut;
+            var cut=art.Path switch {
+                AspectBranch.Phoenix=>new Vector3(1.23f,1.34f*p,
+                    .86f+1.04f*FoilStream(v,.32f,.31f)+.88f*FoilStream(v,.71f,.32f)-.31f*notch),
+                AspectBranch.Caldera=>new Vector3(.91f,.19f*p,
+                    1.7f-.65f*FoilPoint(v,.41f,.16f)-.42f*FoilPoint(v,.74f,.11f)-.72f*notch),
+                AspectBranch.Glacier=>new Vector3(1.21f,.69f*Max(0,1.81f*v-.81f),
+                    .99f+.93f*FoilPoint(v,.28f,.26f)+.84f*FoilPoint(v,.78f,.25f)-.37f*notch),
+                AspectBranch.Snowfall=>new Vector3(.96f,-.25f*Sin(PI*v),
+                    1.46f+.57f*FoilBay(v,.36f,.53f)-.38f*notch),
+                AspectBranch.Orchard=>new Vector3(1.04f,-.23f*Sin(PI*v),
+                    1.12f+1.03f*FoilBay(v,.32f,.28f)+.91f*FoilBay(v,.79f,.2f)-.39f*notch-.21f*FoilPoint(v,.32f,.09f)),
+                AspectBranch.Briar=>new Vector3(1.34f,.83f*p,
+                    .95f+.87f*FoilStream(v,.21f,.19f)+.94f*FoilStream(v,.52f,.23f)+.86f*FoilStream(v,.85f,.17f)-.36f*notch),
+                AspectBranch.Tempest=>new Vector3(1.33f,(.85f*Sin(5.4f*v)+.64f)*v,
+                    1.31f+.35f*Cos(8*v)-.82f*notch),
+                AspectBranch.Lightning=>new Vector3(1.13f,1.21f*tip-.37f*FoilPoint(v,.58f,.19f),
+                    1.11f+.98f*FoilPoint(v,.36f,.17f)+.62f*FoilPoint(v,.74f,.13f)-.39f*notch),
+                AspectBranch.Aurora=>new Vector3(1.38f,.81f*p+.42f*Sin(9*v)*v,
+                    1.14f+.56f*FoilBay(v,.54f,.42f)-.51f*notch),
+                AspectBranch.Eclipse=>new Vector3(1.43f,1.98f*tip,
+                    .93f-.33f*notch+1.1f*FoilStream(v,.52f,.33f)-.41f*p),
+                AspectBranch.Daybreak=>new Vector3(.89f,-.27f*p,
+                    1.43f+.74f*(1-p)+.13f*Cos(10*v)-.38f*notch),
+                _=>new Vector3(1.16f,.73f*tip,
+                    .91f+.83f*FoilStream(v,.18f,.28f)+.61f*FoilStream(v,.6f,.31f)-.44f*notch)
+            };
+            return Vector3.Lerp(baseCut,cut,art.At(.89f));
+        }
+
         // Continue the torso meridians all the way through both flukes.
         // A longer tail extends the stock without stretching the terminal foil.
         void WhaleTail(Vector3 seat,int sides,float length,float rank,Aspect aspect,float power)
@@ -18,17 +72,17 @@ namespace Wildform
             float depth=(.157f+.064f*rank)*genes.Scale(Modifier.TailThickness);
             bool designed=aspect!=Aspect.None;
             var art=tailArt;
-            if(designed)
-            {
-                var arm=new Foil(art,1,1,4,Colors.Base);
-                span*=1+.084f*power+.313f*arm.Sweep;
-            }
+            float coverage=power*(.46f+.54f*power);
+            const float shoulder=.73f;
+            var tip=designed?FlukeCut(art,1):Vector3.zero;
+            if(designed)span*=Lerp(1,tip.x,coverage);
             tail[0]=hip;
             for(int i=1;i<tail.Length;i++)
                 tail[i]=Joint("Tail "+i,seat+Vector3.forward*(length*(i-.7f)/tail.Length),tail[i-1]);
 
             // Match the height, position and tangent of every incoming point,
             // including the flatter underside of low, legless builds.
+            if(designed)RigFoil(seat+Vector3.forward*stock);
             tailStart=mesh.Count;
             int shaft=TailRings;
             const int blade=52;
@@ -89,10 +143,11 @@ namespace Wildform
                     }
                     else
                     {
-                        // Viewed from above the leading edge sweeps aft, then
-                        // turns slightly inward at each tip. A shallow concave
-                        // trailing edge is interrupted by the medial V.
+                        // Spread the rays before cutting the edge. This gives
+                        // even steep cuts like Briar a straight run of samples
+                        // along the chord so they cannot fold back on themselves.
                         float flare=u*u*(3.612f-2.635f*u);
+                        if(designed)flare=Lerp(flare,Ease(0,shoulder,u),3.75f*coverage);
                         float x=lane*LerpUnclamped(waist,span,flare);
                         float v=Abs(x)/span;
                         float notch=.174f*Pow(Clamp01(1-v/.105f),1.428f);
@@ -120,10 +175,20 @@ namespace Wildform
                             var spar=new Foil(art,v,1,4,coat);
                             var foil=new Foil(art,v,u,4,coat);
                             float outer=Ease(.009f,.27f,v);
-                            z+=scale*u*u*(.166f+.834f*outer)*(.91f*spar.Reach+.458f*spar.Sweep);
+                            var cut=FlukeCut(art,v);
+                            // Use the outermost cut for the smooth leading
+                            // sweep. Keep the individual scallops, teeth and
+                            // notches on the thinner, flexible trailing side.
+                            float sweep=Pow(InverseLerp(waist,span,Abs(x)),2.32f);
+                            float lead=Min(u,shoulder)*.69f+(tip.y+tip.z-.715f)*sweep;
+                            float hem=cut.z+cut.y*Ease(waist/span,.64f,v);
+                            z=Lerp(z,scale*Lerp(lead,hem,InverseLerp(shoulder,1,u)),coverage);
+                            if(u>.42f)skin=FoilWeight(across*Ease(.42f,.8f,u));
                             camber+=scale*u*(.095f+.905f*outer)*(.86f*foil.Fold+.335f*spar.Sweep);
                             thickness*=1+.38f*foil.Fold*u;
                             coat=Mix(coat,foil.Color,.7f+.3f*Ease(0,.32f,u));
+                            if(art.Path==AspectBranch.Snowfall)
+                                coat=Mix(coat,art.Ink,.38f*art.At(.89f)*(1-.81f*rim));
                         }
                         p=seat+new Vector3(x,camber+Max(.0005f,thickness)*d.y,stock+z);
                     }

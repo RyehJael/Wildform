@@ -286,11 +286,11 @@ namespace Wildform
                 ? hints[Mathf.Clamp(rank,0,hints.Length-1)] : null;
         }
 
-        public static string Stage(Trait part,Aspect aspect,int rank)=>
-            TailHints.Stage(part,aspect,rank)??PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
+        public static string Stage(Genome g,Trait part,Aspect aspect,int rank)=>
+            TailHints.Stage(g,part,aspect,rank)??PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
 
-        public static string Stage(Trait part,AspectBranchInfo path,int rank)=>
-            TailHints.Stage(part,path.Id,rank)??PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
+        public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
+            TailHints.Stage(g,part,path.Id,rank)??PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
                 Trait.BatWings=>membranePaths,Trait.MothWings=>lobePaths,_=>featherPaths
             })??path.Stage(rank);
     }
@@ -387,7 +387,7 @@ namespace Wildform
                 var updated=edit.Apply(g);
                 Change(updated);
                 glade?.Reveal(part);
-                Tell(updated.AspectBranchRank(part)>0?option.Name+"   ·   "+AspectHints.Stage(part,option,updated.AspectBranchRank(part)):
+                Tell(updated.AspectBranchRank(part)>0?option.Name+"   ·   "+AspectHints.Stage(updated,part,option,updated.AspectBranchRank(part)):
                     option.Parent+"   ·   Choose a path");
                 return;
             }
@@ -408,7 +408,7 @@ namespace Wildform
             {
                 int stage=next.AspectRank(part);
                 string change=other!=Aspect.None && other!=aspect?aspect+" replaces "+other:aspect.ToString();
-                Tell(change+"   ·   "+AspectHints.Stage(part,aspect,stage)+
+                Tell(change+"   ·   "+AspectHints.Stage(next,part,aspect,stage)+
                     (stage==AspectBranches.UnlockRank?"   ·   Two paths unlocked":""));
             }
             else if(next.AspectRank(part)==AspectBranches.UnlockRank)Tell(aspect+"   ·   Two paths unlocked");

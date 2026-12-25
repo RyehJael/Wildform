@@ -113,7 +113,7 @@ namespace Wildform
                 var card=Box(x+22,paths?286+i*49:290+i*58,w-44,paths?45:53);
                 bool focus=game.Row==i;
                 bool hover=Target(card,Command.Select,i,
-                    part is Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(part,a,rank):null);
+                    Catalogue.Get(part).Slot==Slot.Tail || part is Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(g,part,a,rank):null);
                 Frame(card,focus?Hex(0x245346):hover?Hex(0x1d463d):rank>0?Hex(0x153c35):Hex(0x113330),
                     focus?Gold:rank>0?tint:hover?Edge:Hex(0x254e43),10,focus?1.75f:1.2f);
                 float y=card.center.y;
@@ -140,7 +140,7 @@ namespace Wildform
                     float diameter=paths?35:39;
                     var r=Center(card.xMax-(op==0?81:32),y,diameter,diameter);
                     bool over=enabled && Target(Inset(r,-4),op==0?Command.Subtract:Command.Add,i,
-                        open?"Choose a path":op==1?AspectHints.Stage(part,a,rank+1):rank==1?"Remove "+a:
+                        open?"Choose a path":op==1?AspectHints.Stage(g,part,a,rank+1):rank==1?"Remove "+a:
                         g.AspectBranchRank(part)>0?"Return to stage 4 and clear the path":"Reduce stage");
                     var fill=!enabled?Hex(0x12302e):op==1?(over?Ivory:Gold):(over?Hex(0x316557):Ink);
                     Frame(r,fill,enabled?Gold:Hex(0x36584c),20,1.5f);
@@ -179,9 +179,9 @@ namespace Wildform
                 (Trait.Shell,Aspect.Bloom)=>"Open a lotus from a tightly folded bud.",
                 (Trait.Shell,Aspect.Moon)=>"Unfold the petals of a luminous night lily.",
                 (Trait.MothWings,Aspect.Moon)=>"Stretch starlit silk between silver veins.",
-                _=>AspectHints.Stage(part,choice,0)
+                _=>AspectHints.Stage(g,part,choice,0)
             };
-            if(applied)design="Next   ·   "+AspectHints.Stage(part,choice,g.AspectRank(part)+1);
+            if(applied)design="Next   ·   "+AspectHints.Stage(g,part,choice,g.AspectRank(part)+1);
             TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale,fit:true);
             string note=applied ? "Stage "+g.AspectRank(part)+" of 5    ·    Two paths at stage 5" :
                 swap ? "Replaces "+active+" on this part only." : "Applies to this part only.";
@@ -219,7 +219,7 @@ namespace Wildform
                 int id=Aspects.All.Length+j;
                 var card=Box(x+22,615+74*j,w-44,68);
                 bool focus=game.Row==id;
-                bool hover=Target(card,Command.Select,id,AspectHints.Stage(part,branch,0));
+                bool hover=Target(card,Command.Select,id,AspectHints.Stage(g,part,branch,0));
                 Frame(card,focus?Hex(0x245346):hover?Hex(0x204b40):rank>0?Hex(0x183f37):Hex(0x113330),
                     focus?Gold:rank>0?tint:hover?Edge:Hex(0x35594e),10,focus?1.8f:1.2f);
                 float y=card.center.y;
@@ -233,13 +233,13 @@ namespace Wildform
                     Glyph(Mark.Diamond,at,y-13,11,n<rank?tint:Hex(0x7a968b));
                     if(n>=rank)Glyph(Mark.Diamond,at,y-13,7,Ink);
                 }
-                TextAt(Box(tx,y-1,card.width-174,28),AspectHints.Stage(part,branch,rank),14,Pale,fit:true);
+                TextAt(Box(tx,y-1,card.width-174,28),AspectHints.Stage(g,part,branch,rank),14,Pale,fit:true);
                 for(int op=0;op<2;op++)
                 {
                     bool enabled=op==0?rank>0:rank<AspectBranches.MaxRank;
                     var r=Center(card.xMax-(op==0?81:32),y,38,38);
                     string tip=op==0?(rank==1?"Clear path":"Reduce stage"):rank==0 && current!=AspectBranch.None?
-                        "Replace "+AspectBranches.Get(current).Name:AspectHints.Stage(part,branch,rank+1);
+                        "Replace "+AspectBranches.Get(current).Name:AspectHints.Stage(g,part,branch,rank+1);
                     bool over=enabled && Target(Inset(r,-4),op==0?Command.Subtract:Command.Add,id,tip);
                     var fill=!enabled?Hex(0x12302e):op==1?(over?Ivory:tint):(over?Hex(0x316557):Ink);
                     Frame(r,fill,enabled?tint:Hex(0x36584c),19,1.5f);

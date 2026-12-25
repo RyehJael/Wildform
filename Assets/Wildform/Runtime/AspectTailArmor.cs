@@ -61,19 +61,9 @@ namespace Wildform
         // bevel changes the trailing edge of the same meridians on a lash.
         static Vector2 CarvedSpade(float t,float rank,bool raised,TailArt art)
         {
-            float k=art.Strength;
-            float point=Min(1,(1-t)/.218f);
-            float core=(.087f+.397f*Pow(1-t,1.59f))*point;
-            float baseShape=Ease(.756f,.835f,t)*Pow(Clamp01((1-t)/.166f),1.31f);
-            float u=Ease(.61f,1,t);
-            var cut=TailCut(art,t,.05f+u*2.37f);
-            float start=.748f-.09f*k*cut.w;
-            float shoulder=.818f+.032f*k*(cut.y-.51f);
-            float blade=Ease(start,shoulder,t)*Pow(Clamp01((1-t)/(1-shoulder)),Lerp(.91f,.48f,k));
-            float edge=blade*(.82f+.43f*cut.x);
-            float flare=Lerp(baseShape,edge,k);
-            return new Vector2(core+(.052f*Ease(.2f,1,rank)+.023f*k*cut.w)*flare,
-                core+(.124f+.213f*rank)*flare)*(raised?.82f+.18f*t:1);
+            float core=(.087f+.397f*Pow(1-t,1.59f))*Min(1,(1-t)/.215f);
+            float blade=Ease(.61f,.78f,t)*Pow(Clamp01((1-t)/.149f),.72f);
+            return new Vector2(core+.09f*blade*art.Strength,core)*(raised?.82f+.18f*t:1);
         }
 
         // The keel runs continuously over the actual skinned shaft. Its
@@ -142,9 +132,35 @@ namespace Wildform
                     if(!dorsal)height*=guard?.34f:thick?.54f:.36f;
                     height=Lerp(height,dorsal?.068f:.057f,shoulder);
                     if(paddle && !dorsal)height=Min(height,.058f);
+                    // Low raised seams underneath the separate, larger folds.
+                    height*=blade?.21f:armored>0?.82f:kind==Trait.TaperTail?.35f:.52f;
                     float rise=height*growth*cut.x;
                     float draw=Min(height,(brush?.21f:.29f)*length/lobes)*growth*cut.y;
                     float width=(brush?.41f:thick?.32f:blade?.477f:.372f)*cut.w*(.41f+.59f*s)*Sqrt(emerge);
+                    // A sunlit whip raises its dorsal seam into a single
+                    // scalloped sail. Storm turns both flanks into competing
+                    // waves with long, open crests over the narrow spine.
+                    if(kind==Trait.TaperTail && art.Family==Aspect.Sun && dorsal)
+                    {
+                        float rim=Pow(Abs(Sin(6*PI*u)),.72f);
+                        float crest=Lerp(.69f+.31f*rim,art.Path==AspectBranch.Daybreak?
+                            1.19f+.23f*rim:Pow(u,1.54f)*(.17f+1.93f*rim),art.At(t));
+                        float fin=growth*Min(.49f,.16f*length)*s*Sin(PI*u);
+                        rise+=fin*crest;
+                        draw+=fin*(u-.29f)*1.22f;
+                        width*=1.24f;
+                    }
+                    if(kind==Trait.TaperTail && art.Family==Aspect.Storm && !dorsal)
+                    {
+                        float wave=Sin(PI*3*u+.88f*row);
+                        float edge=art.Path==AspectBranch.Tempest?1.58f*wave:
+                            2*PingPong(4*u-.23f*row,1)-1;
+                        float crest=Lerp(wave,edge,art.At(t));
+                        float fin=growth*Min(.42f,.13f*length)*s*Sin(PI*u);
+                        rise+=fin*(.76f+.68f*crest);
+                        draw+=fin*(.88f+.26f*wave);
+                        width*=1.47f;
+                    }
                     float socket=Min(girth*.141f,.028f);
                     int ring=mesh.Count;
                     for(int j=0;j<facets;j++)
@@ -170,6 +186,7 @@ namespace Wildform
                 DetailRange(first,Detail.TailRidge,seed,0,from,to);
                 Bud(kind,first,path((from+to)*.5f));
             }
+            SculptMantle(kind,art,path,stop,armored>0 || Has(Branch.SpikedTail) || Has(Branch.SpearTail) || Has(Branch.ClubTail));
             if(BrushCoverage>0)TailBrush(path,size,BrushCoverage,(10+genes[Modifier.TuftSize])*.1f,blend);
             if(thick)
             {

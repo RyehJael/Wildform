@@ -13,19 +13,125 @@ namespace Wildform
             _=>-1
         };
 
-        public static string Stage(Trait part,Aspect family,int rank)=>
-            Lookup(part,(int)family-1,rank);
+        public static string Stage(Genome g,Trait part,Aspect family,int rank)=>
+            Lookup(g,part,(int)family-1,rank);
 
-        public static string Stage(Trait part,AspectBranch path,int rank)=>
-            Lookup(part,Aspects.All.Length+(int)path-1,rank);
+        public static string Stage(Genome g,Trait part,AspectBranch path,int rank)=>
+            Lookup(g,part,Aspects.All.Length+(int)path-1,rank);
 
-        static string Lookup(Trait part,int row,int rank)
+        static string Lookup(Genome g,Trait part,int row,int rank)
         {
             int group=Material(part);
             if(group<0 || row<0 || row>=entries[group].Length)return null;
+            if(rank==Catalogue.MaxRank)
+            {
+                int type=part switch {
+                    Trait.Tail=>0,Trait.TaperTail=>1,Trait.SpadeTail=>2,
+                    Trait.SpiritTails=>3,Trait.PlumeTail=>4,Trait.SilkenTail=>5,
+                    Trait.TuftTail=>6,Trait.CrescentTail=>g[Branch.FlukeTail]>0?9:7,
+                    _=>8
+                };
+                int n=Aspects.All.Length;
+                int index=row<n?3*row:3*((row-n)/2)+1+(row-n)%2;
+                return silhouettes[type][index];
+            }
             var text=entries[group][row];
             return text[Mathf.Clamp(rank,0,text.Length-1)];
         }
+
+        // One row per anatomy. Each triple is the parent and its two paths.
+        static readonly string[][] silhouettes={
+            // Tail
+            new[]{
+                "Flames rise through the brush","Tall split tongues flick upward","A heavy crust of overlapping embers",
+                "Ice sweeps back in flat layers","Steep blue facets lock together","Rounded layers drift in a low bank",
+                "Leaves wrap the arched brush","An open flower cups the bend","Thorns rake back over the wood",
+                "Two currents peel apart","Rolling folds crest in a wave","A fork lashes out of the bend",
+                "An open loop folds back on itself","Silk loops stream through each other","A dark hook closes in slowly",
+                "Gold vanes radiate from the arch","Broad rays fan up together","Fine rays fall behind the brush"
+            },
+            // TaperTail
+            new[]{
+                "A hot whip flicks upright","Flames race up a high arc","Basalt settles into a low curve",
+                "Close scales form an icy lance","Blue plates rise in steps","Soft banks weigh the point down",
+                "A leafy fiddlehead coils inward","Petals turn out along the curve","Thorns catch on a tightening coil",
+                "Two crests chase down the whip","A high rolling wave twists over","Sharp folds snap through the bend",
+                "Twin threads trail a low wave","A ribbon splits on the upswing","Dark tips reach and curl inward",
+                "One golden sail follows the arch","The sail rises in a broad arc","A low crest falls into a long point"
+            },
+            // SpadeTail
+            new[]{
+                "A forked blade flares upward","A tall barbed edge sweeps up","Basalt forms a blunt cleaver",
+                "A cold diamond holds steady","A deep chisel banks slowly","Soft lobes round off the point",
+                "The blade opens into a leaf","Paired petals turn as one","Hooked barbs line the edge",
+                "Offset teeth strike in a quick roll","Two curved lobes bank across a gap","A double edge snaps sideways",
+                "One long edge curves into a sickle","A waving edge rides the bend","A deep hook draws inward",
+                "Scalloped edges flare together","A broad rosette lifts in an arc","The blade falls into a long curve"
+            },
+            // SpiritTails
+            new[]{
+                "Flame brushes curl upright","Two long arcs sweep skyward","Heavy curls bunch shoulder to shoulder",
+                "An open spray of rigid points","Facets lock into a high crown","Soft tips hang in a low canopy",
+                "Leaves cup around a hollow","Petals fall around an open center","Woody coils reach to either side",
+                "The brushes sweep to one side","A rolling wave breaks overhead","Thin forks snap in opposite directions",
+                "Outer tails cradle the open center","Ribbons rise and fall in waves","Tendrils reach down and curl",
+                "Rays spread in a low starburst","A broad fan opens from the center","Golden tails tumble in long arcs"
+            },
+            // PlumeTail
+            new[]{
+                "Forked streamers flick apart","Long flames lift above the train","Dense curls hang in embers",
+                "Thin ice points flare apart","Angled facets climb in steps","Soft white plumes droop together",
+                "Broad leaves overlap in a train","Petals arch above falling layers","Thorny branches twist apart",
+                "Swept tips turn with the gust","A wave curls under the train","Forked shafts snap apart",
+                "Silver curves cradle a gap","Light weaves through open arches","Dark threads reach and curl",
+                "Long gold points flare outward","Vanes lift into a broad fan","Slim arcs cascade behind the body"
+            },
+            // SilkenTail
+            new[]{
+                "Locks billow back like flame","A crest of fire curls upward","A dense coil hangs low",
+                "Long ice needles fall straight","A single icy fold holds its point","Soft banks overlap and drift",
+                "Leafy locks curl under","A cascade of petals opens","Woody strands braid together",
+                "Split locks frame an open loop","Gusts roll through broad folds","The whole fall snaps into a zigzag",
+                "A smooth sheet frays into silk","Two ribbons cross in a wave","Loose tendrils grasp at the tips",
+                "A bright arch falls in layers","The fall spreads into a fan","Long gold streaks sweep down"
+            },
+            // TuftTail
+            new[]{
+                "A flare flicks from a low bend","A forked torch springs upright","A heavy knot swings low",
+                "A pointed tuft of splintered ice","Facets fuse into one blade","A soft ball of layered snow",
+                "A bud lifts on a curling stem","Petals open around a living center","A thorny knot hooks back",
+                "A tight spiral turns at the tip","A wave rolls out of the tuft","The tuft lashes in sharp angles",
+                "A soft tassel streams down","Long locks ripple past the bend","Tendrils wind into a grasping knot",
+                "Broad rays open across the tip","A bright spray lifts together","Fine streaks trail behind the arc"
+            },
+            // CrescentTail
+            new[]{
+                "Barbed fins sweep apart","Thin lobes curl into flame","Stepped edges form a blunt fan",
+                "Broad ice blades hold their angles","A deep fork splits the ice","A soft rim closes the gap",
+                "Two leafy lobes cup the water","Broad petals fan across the gap","The fork cuts into thin barbs",
+                "One lobe rides high above a hook","The upper lobe crests like a wave","Serrated lobes twist apart",
+                "Two narrow sickles cradle a gap","Ribbons roll along an open fork","Jagged blades hook inward",
+                "A broad golden arc fills the fork","Light spreads across a high sail","A slim ray cuts beyond the fan"
+            },
+            // FanTail
+            new[]{
+                "Deep cuts split a rolling flame","Long tongues ripple outward","A fringe of basalt plates opens",
+                "Pleats rise to sharp corners","Ice splits into long facets","Round pleats drift together",
+                "Three leaves cup the water","Petal folds flutter in a fan","Thorns split a woody web",
+                "Two lobes twist out of line","A long lower wave curls away","Deep slashes split the rays",
+                "Two silver points sweep apart","Soft waves roll to the tips","A dark fan reaches into hooks",
+                "A round fan opens in scallops","Broad folds rise in a bright disc","A long outer ray streams behind"
+            },
+            // FlukeTail
+            new[]{
+                "Flames sweep back from both lobes","A deep fork bends on the stroke","Ember plates line the trailing edge",
+                "Broad ice flukes beat together","Deep slots split the ice","Soft banks round out both lobes",
+                "Leaf lobes cup on the downstroke","Petals open along the back edge","Barbs rake the edge of each fluke",
+                "Uneven crests follow the stroke","Waves roll out along the span","Ragged edges snap on the return",
+                "Thin curved blades skim the water","Silk rolls across the trailing edge","The fork closes into hooks",
+                "The whole span opens in scallops","Broad folds rise from the center","Long golden points trail the stroke"
+            }
+        };
 
         // The six parents and twelve paths follow their permanent save IDs.
         static readonly string[][][] entries={
