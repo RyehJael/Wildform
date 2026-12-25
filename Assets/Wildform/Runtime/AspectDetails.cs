@@ -15,7 +15,8 @@ namespace Wildform
             Coal, Magma, Plume, Prism, Snow, Petal, Sap, Gale, Arc, Umbra, Corona,
             Spark, Orbit, Rain, Drift, Flame, AuroraEdge, Solar, Night, Scatter, Discharge,
             Mane, ManeVeil, ManeLight, Vine, Glacier, Rime, Shadow,
-            Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk }
+            Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk,
+            TailDock, TailLock, TailPlume, TailFiber, TailFoil, TailRay, TailRidge, TailBlade, TailScale }
         readonly List<(int start,int end,Detail type,float phase,float sway,float from,float to)> details=new();
         Material veil;
         float Power(Trait part)=>genes.AspectRank(part)/(float)Catalogue.MaxRank;

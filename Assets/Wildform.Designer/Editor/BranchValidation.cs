@@ -18,7 +18,8 @@ namespace Wildform.EditorTools
             var icons=Resources.Load<Texture2D>("Wildform/Paths");
             Check(icons && icons.width*Branches.Rows==icons.height*Branches.Columns,
                 "Expected a 2D specialization sheet with square tiles. Render the catalogue portraits.");
-            Check(Branches.All.Length==95 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            Check(Branches.All.Length==94 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            CheckVeinedWings();
             var oldSave=new Genome().With(Trait.Tail,5).With(Branch.SpikedTail,4);
             var oldFields=oldSave.Encode().Split('~');
             foreach(int paths in new[]{50,65})
@@ -142,6 +143,40 @@ namespace Wildform.EditorTools
                 Check(history.Current.Matches(smaller),label+" redo");
             }
             Debug.Log($"Wildform branching passed. {Branches.All.Length} paths, all ranks, dependencies, conflicts and saves.");
+        }
+
+        static void CheckVeinedWings()
+        {
+            const Trait wings=Trait.MothWings;
+            Check(Branches.For(wings).Select(p=>p.Id).SequenceEqual(new[]{
+                Branch.EyedWings,Branch.RibbonWings,Branch.MosaicWings}),"Veined wing styles");
+            Check(!DesignStep.TryDecode("+S75",out _) && !DesignStep.TryDecode("-S75",out _) &&
+                !new DesignStep((Branch)73,1).IsValid,"Retired wing edits");
+            Check(Genome.SaveIndex(Branch.SailWings)==74 && Genome.SaveIndex(Branch.SolarTalons)==76,
+                "Style indices around retired wing slot");
+
+            // A style on an immature wing used the shape marker even with no adjustments.
+            string Earlier(Genome design)
+            {
+                var fields=design.Encode().Split('~');
+                var paths=fields[1].ToCharArray();
+                paths[75]='4';
+                fields[1]=new string(paths);
+                return string.Join("~",fields);
+            }
+            var mature=new Genome().With(wings,5);
+            var young=mature.With(wings,2);
+            var tuned=young.With(Modifier.WingTaper,7).WithAspect(wings,Aspect.Frost,5)
+                .WithAspectBranch(wings,AspectBranch.Glacier,3).With(Trait.Talons,5).With(Branch.SolarTalons,2);
+            foreach(var design in new[]{mature,young,tuned})
+            {
+                string record=Earlier(design)+(design==young?"~MAA":"");
+                Check(Genome.TryDecode(record,out var saved) && saved.Matches(design) &&
+                    CreatureCode.TryDecode("WF1:"+record,out var shared) && shared.Encode()==design.Encode(),
+                    "Retired wing style migration");
+            }
+            Check(!Genome.TryDecode(Earlier(new Genome()),out _) &&
+                !Genome.TryDecode(Earlier(mature.With(Branch.MosaicWings,1)),out _),"Invalid retired wing style");
         }
 
         [MenuItem("Wildform/Check specialization models")]

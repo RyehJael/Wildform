@@ -32,7 +32,6 @@ namespace Wildform
                     Slot.Back when trim=>.88f,_=>.14f
                 };
                 float sweep=slot switch {
-                    Slot.Tail=>.73f, Slot.Sides=>.41f, Slot.Back when !trim=>.41f, Slot.Mouth=>-.46f,
                     Slot.Back when trim=>.82f, Slot.Ears=>.14f,_=>.06f
                 };
                 Up=new Vector3(side*outward,1,sweep).normalized;
@@ -43,7 +42,7 @@ namespace Wildform
                 var normal=new Vector3(side*Sin(turn),.05f,-Cos(turn));
                 // Tuck the base into moving surfaces, particularly tips
                 // whose shader gives them their own sway in the wind.
-                Root=root-size*(slot is Slot.Crown or Slot.Tail?.101f:.052f)*Up;
+                Root=root-size*(slot==Slot.Crown?.101f:.052f)*Up;
                 Across=side*Vector3.Cross(normal,Up).normalized;
                 Face=side*Vector3.Cross(Up,Across);
                 Wake=new Vector3(side*(outward+.11f),.16f,1).normalized;
@@ -64,9 +63,9 @@ namespace Wildform
             for(int i=0;i<aspectOwners.Length;i++)
             {
                 if(suspended[i] || aspectCoverage[i]<.2f || aspectOwners[i] is not Trait owner ||
-                    // Antlers, hair and wings grow their own branches from the original surface.
+                    // Antlers, hair, tails and wings grow their own branches from the original surface.
                     owner is Trait.Antlers or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings ||
-                    genes.AspectRank(owner)<2)continue;
+                    Catalogue.Get(owner).Slot==Slot.Tail || genes.AspectRank(owner)<2)continue;
                 (vertices[(int)owner]??=new List<int>()).Add(i);
             }
             for(int t=0;t<vertices.Length;t++)
@@ -77,7 +76,6 @@ namespace Wildform
                 var slot=Catalogue.Get(part).Slot;
                 var path=genes.AspectBranchOf(part);
                 if(slot==Slot.Eyes)continue;
-                bool brushes=part==Trait.SpiritTails && genes[Modifier.TailPairs]>0;
                 if(slot is Slot.Legs or Slot.Feet)
                 {
                     // An odd number of pairs still has left and right sockets.
@@ -93,9 +91,9 @@ namespace Wildform
                     }
                     continue;
                 }
-                bool paired=brushes || slot is Slot.Ears or Slot.Sides or Slot.Head or Slot.Build or Slot.Neck ||
+                bool paired=slot is Slot.Ears or Slot.Sides or Slot.Head or Slot.Build or Slot.Neck ||
                     part is Trait.SweptHorns or Trait.Feelers or Trait.Tusks or Trait.Fangs or
-                        Trait.ArmCrown or Trait.CrescentTail or Trait.VeilFins;
+                        Trait.ArmCrown or Trait.VeilFins;
                 Place(0,indices.Count,paired?1:0);
                 if(paired)Place(0,indices.Count,-1);
 
@@ -124,14 +122,12 @@ namespace Wildform
                         Slot.Ears=>Clamp(.26f+.58f*span,.32f,.93f),
                         Slot.Build=>Clamp(.62f+.23f*span,.8f,1.45f),
                         Slot.Sides=>Clamp(.49f+.38f*span,.52f,1.82f),
-                        Slot.Tail=>Clamp(.45f+.28f*span,.58f,1.47f),
                         Slot.Crown=>Clamp(.35f+.57f*span,.42f,1.58f),
                         _=>Clamp(.63f+.34f*span,.68f,1.68f)
                     };
                     // Leave the fin visible under a pair of full flowers,
                     // clouds or streamers even at rest.
                     if(slot==Slot.Sides)scale*=genes.CanFly?.61f:part==Trait.BladeFins?.568f:.647f;
-                    if(brushes && path!=AspectBranch.None)scale*=.807f;
                     if(path!=AspectBranch.None && slot is Slot.Sides or Slot.Build or Slot.Back or Slot.Crown &&
                         part is not (Trait.Horn or Trait.CranialBlade))scale*=.83f;
                     // Coordinates below express the desired station within the
@@ -144,8 +140,6 @@ namespace Wildform
                         Slot.Mouth=>new Vector3(.74f,.64f,0),
                         Slot.Legs=>new Vector3(1,.52f,.62f),
                         Slot.Feet=>new Vector3(.98f,.59f,.7f),
-                        Slot.Tail when brushes && path!=AspectBranch.None=>new Vector3(.73f,.964f,.918f),
-                        Slot.Tail=>new Vector3(.78f,.74f,1.17f),
                         Slot.Sides=>new Vector3(.81f,.87f,.56f),
                         Slot.Crown when path is AspectBranch.Phoenix or AspectBranch.Caldera or AspectBranch.Glacier
                             =>new Vector3(.81f,.76f,.57f),
@@ -167,7 +161,6 @@ namespace Wildform
                             if(!Eligible(p))continue;
                             var d=Vector3.Scale(p-lo,inv)-target;
                             if(used==null && slot==Slot.Crown)d.y*=1.63f;
-                            if(slot==Slot.Tail)d.z*=1.8f;
                             if(slot==Slot.Sides)d.x*=1.56f;
                             float score=d.sqrMagnitude+.42f*(1-aspectCoverage[i]);
                             if(score>=best)continue;
@@ -210,7 +203,7 @@ namespace Wildform
                     if(mesh.Count>first)effectRanges.Add((part,source,first,mesh.Count));
                     if(rank<3)return;
                     int width=slot switch {
-                        Slot.Sides or Slot.Back or Slot.Build or Slot.Tail=>3,
+                        Slot.Sides or Slot.Back or Slot.Build=>3,
                         Slot.Crown when part is Trait.SweptHorns or Trait.PlumeCrest=>2,
                         Slot.Neck or Slot.Head=>1,
                         _=>0
@@ -234,7 +227,6 @@ namespace Wildform
                                 used.Add(index);
                                 float seed=m.Seed+2.4f*(layer+1)+.53f*sign;
                                 float proportion=slot is Slot.Neck or Slot.Head?.385f:.61f-.095f*layer;
-                                if(brushes)proportion*=1.22f;
                                 var w=mesh.WeightAt(index);
                                 var trim=new AspectMount(part,new Skin(w.boneIndex0,w.boneIndex1,w.weight1),
                                     mesh.Position(index),scale*proportion,sign,seed,true);

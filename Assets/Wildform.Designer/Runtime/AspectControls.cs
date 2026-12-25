@@ -287,10 +287,10 @@ namespace Wildform
         }
 
         public static string Stage(Trait part,Aspect aspect,int rank)=>
-            PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
+            TailHints.Stage(part,aspect,rank)??PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
 
         public static string Stage(Trait part,AspectBranchInfo path,int rank)=>
-            PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
+            TailHints.Stage(part,path.Id,rank)??PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
                 Trait.BatWings=>membranePaths,Trait.MothWings=>lobePaths,_=>featherPaths
             })??path.Stage(rank);
     }

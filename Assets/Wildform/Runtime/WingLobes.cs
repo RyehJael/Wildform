@@ -22,7 +22,6 @@ namespace Wildform
             bool fork=path!=AspectBranch.None;
             float mature=fork?1:k;
             float narrow=LobeTaper;
-            float frost=L(Branch.FrostWings);
             float eyes=L(Branch.EyedWings);
             float ribbon=rear?L(Branch.RibbonWings):0;
             float apex=Lerp(broad?(rear?.668f:.393f):(rear?.354f:.742f),.5f,narrow);
@@ -206,7 +205,7 @@ namespace Wildform
                     _=>.15f*(rib-.5f)
                 };
                 if(fork)Shape(u,t,ref profile,ref crease);
-                float shape=Max(fork?-.226f:-.149f,profile+.056f*frost*rib);
+                float shape=Max(fork?-.226f:-.149f,profile);
                 float relief=shape*mature*t*t*sail;
                 float camber=(.36f+.64f*t)*t*crease*sail+feather*.068f*hook;
                 // Keep the low inner hindwing from expanding downwards.
@@ -587,7 +586,7 @@ namespace Wildform
                     _=>.294f
                 };
                 float growth=k*pair*lift;
-                float stem=scale*(reach*growth+.263f*frost*pair);
+                float stem=scale*(reach*growth);
                 bool frostEdge=family==Aspect.Frost;
                 bool leaf=family==Aspect.Bloom;
                 bool wind=family==Aspect.Storm;
@@ -638,7 +637,7 @@ namespace Wildform
             }
             for(int i=1;i<cells;i++)
             {
-                if(frost==0 && (step==1 || step==2 && i%3!=0 || step==3 && i%2==1))continue;
+                if(step==1 || step==2 && i%3!=0 || step==3 && i%2==1)continue;
                 if(family==Aspect.Moon)continue;
                 Margin(i);
             }

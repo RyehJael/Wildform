@@ -211,7 +211,9 @@ namespace Wildform.EditorTools
                                     animal.Model.GetUVs(5,details);
                                     Check(details.Exists(v=>v.x>.5f),"missing relief "+current);
                                     for(int i=0;i<details.Count;i++)
-                                        if(details[i].x>.5f && ownership[i].w<=.9f)
+                                        // The integral tail stock blends its first rings into
+                                        // the body. Raised relief still needs a full owner.
+                                        if(details[i].x>.5f && ownership[i].w<=(details[i].x==53?0:.9f))
                                             throw new InvalidOperationException("Unbound relief "+current);
                                 }
                                 if(part==Trait.MothWings && element==Aspect.Moon)
@@ -271,46 +273,48 @@ namespace Wildform.EditorTools
             }
         }
 
-        // The paddle keeps its skinned shaft. Each original plate gains
-        // a cap, loses its natural summit by III, then splits at IV. Only
-        // the final rank carries a second, transparent pass below the blade.
+        // Each existing row must stay on the moving paddle. The sculpted
+        // meridians underneath it must keep evolving through all five ranks.
         static void CheckPaddle(Transform parent,Shader shader)
         {
-            const int ice=2,mist=13;   // UV5 material ids in AspectSurface.hlsl
+            const int dock=53,keel=59,scale=61; // UV5 in AspectDetails
             var g=new Genome().With(Trait.Tail,5).With(Branch.PaddleTail,5).With(Trait.Striders,3);
             var marks=new List<Vector4>();
-            int sockets=0,caps=0;
-            for(int stage=0;stage<=Catalogue.MaxRank;stage++)
+            int sockets=0;
+            using(var c=new Creature(parent,g,shader))
+            {
+                foreach(var b in c.AttachmentRanges())if(b.part==Trait.Tail)sockets++;
+                sockets--; // the integral shaft
+                Check(sockets>4,"missing paddle plates");
+            }
+            var shapes=new HashSet<ulong>();
+            var points=new List<Vector3>();
+            for(int stage=1;stage<=Catalogue.MaxRank;stage++)
             {
                 using var c=new Creature(parent,g.WithAspect(Trait.Tail,Aspect.Frost,stage),shader);
-                if(stage==0)
-                {
-                    // Exclude the integral shaft, returned last by AttachmentRanges.
-                    foreach(var b in c.AttachmentRanges())if(b.part==Trait.Tail)sockets++;
-                    sockets--;
-                    Check(sockets>4,"missing paddle plates");
-                    continue;
-                }
                 c.Model.GetUVs(5,marks);
-                int plates=0,crystals=0,air=0;
+                c.Model.GetVertices(points);
+                int rows=0,keels=0,shafts=0;
+                ulong hash=14695981039346656037UL;
                 foreach(var b in c.AttachmentRanges())
                 {
                     if(b.part!=Trait.Tail)continue;
-                    int natural=0,frost=0;
+                    bool scute=false,flute=false,shaft=false;
                     for(int i=b.first;i<b.end;i++)
                     {
-                        if(marks[i].x==ice)frost++;
-                        else if(marks[i].x==mist)air++;
-                        else if(marks[i].x==0)natural++;
+                        int id=(int)marks[i].x;
+                        scute|=id==scale;
+                        flute|=id==keel;
+                        shaft|=id==dock;
+                        if(id==scale || id==keel)
+                            unchecked{hash=(hash^(uint)points[i].GetHashCode())*1099511628211UL;}
                     }
-                    if(frost==0)continue;
-                    Check((natural>0)==(stage<3),"wrong cap at Frost "+stage);
-                    plates++;
-                    crystals+=frost;
+                    if(scute)rows++;
+                    if(flute)keels++;
+                    if(shaft)shafts++;
                 }
-                if(stage==1)caps=crystals;
-                Check(plates==sockets && (stage<4?crystals==caps:crystals>caps),"paddle sockets at Frost "+stage);
-                Check((air>0)==(stage==5) && c.Model.subMeshCount==(stage==5?2:1),"cold wake at Frost "+stage);
+                Check(rows==sockets && keels==3 && shafts==1,"paddle anatomy at Frost "+stage);
+                Check(shapes.Add(hash) && c.Model.subMeshCount==1,"paddle relief at Frost "+stage);
             }
         }
 

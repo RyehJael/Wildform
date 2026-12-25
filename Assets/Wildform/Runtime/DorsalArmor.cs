@@ -65,11 +65,11 @@ namespace Wildform
             float index=Clamp01(t)*TailRings;
             int ring=Min((int)index,TailRings-1);
             int start=tailStart+(ring-1)*BodySides;
-            float a=(.25f-angle/(2*PI))*BodySides;
+            float a=Repeat((.25f-angle/(2*PI))*BodySides,BodySides);
             int j=FloorToInt(a);
             Vector3 Point(int offset)=>Vector3.Lerp(mesh.Position(start+offset),
                 mesh.Position(start+offset+BodySides),index-ring);
-            return Vector3.Lerp(Point(j),Point(j+1),a-j);
+            return Vector3.Lerp(Point(j),Point((j+1)%BodySides),a-j);
         }
 
         static Vector3 PlateNormal(Func<float,float,Vector3> at,float t,float a)
@@ -85,6 +85,7 @@ namespace Wildform
             float paddle=L(Branch.PaddleTail);
             if(kite+ridge+paddle==0)return;
             var aspect=genes.AspectOf(Trait.Tail);
+            var art=aspect==Aspect.None?default:new TailArt(genes,Trait.Tail);
             float stop=Has(Branch.SpearTail)?.709f:Has(Branch.ClubTail)||Has(Branch.SpikedTail)?.456f:
                 kite>0?.786f:paddle>0?.949f:.873f;
             int rows=Max(2,RoundToInt(stop*length/(kite>0?.368f:.278f)));
@@ -106,13 +107,14 @@ namespace Wildform
                     if(aspect==Aspect.None) Kite(socket,axis,Bind(t),side,h,half,kite);
                     else
                     {
-                        float keep=CaudalBase();
-                        if(keep>0)Kite(socket,axis,Bind(t),side,h*keep,half,kite);
                         var rake=new Vector3(side*.156f*h,0,half*.393f);
-                        var foot=socket+axis*(keep*h-.043f)+rake*keep;
-                        float k=Power(Trait.Tail);
-                        CaudalCrest(aspect,foot,axis*(h*(1.06f+.184f*k-keep))+rake*(1-keep),
-                            Vector3.forward,half*(.315f+.675f*k),.093f,Bind(t),row);
+                        Vector3 Plate(float v)=>socket+axis*((h+.06f)*v-.06f)+rake*v+Vector3.up*.013f*Sin(PI*v);
+                        Vector2 Section(float v)
+                        {
+                            float shoulder=v<.448f?.38f+.62f*v/.448f:(1-v)/.552f;
+                            return new Vector2(half*Pow(shoulder,.879f),Min(.114f,.052f+.067f*h)*Sqrt(1-v));
+                        }
+                        CarvedHorn(art,Plate,Vector3.forward,Section,Bind(t),t,row,.72f*half);
                     }
                 }
                 else
@@ -126,11 +128,10 @@ namespace Wildform
                     {
                         float lane=i-(columns-1)*.5f;
                         float high=h*(1-.319f*Abs(lane));
-                        float keep=aspect==Aspect.None?1:CaudalBase();
-                        if(keep>0)KeeledScute(TailSurface,Bind,t,spacing*lane,step*.492f,
-                            spacing*.455f,high*keep,rank);
-                        if(aspect!=Aspect.None)
-                            CaudalScute(aspect,t,spacing*lane,step*length,high,Bind(t),row,i);
+                        if(aspect==Aspect.None)
+                            KeeledScute(TailSurface,Bind,t,spacing*lane,step*.492f,spacing*.455f,high,rank);
+                        else
+                            CarvedScute(art,t,spacing*lane,step*.984f,spacing*.455f,high,row,i);
                     }
                 }
                 Bud(Trait.Tail,first,TailSurface(t,0));

@@ -283,7 +283,7 @@ Step slowly to see the legs alternate in two sets of three. Press **3** for flig
 
 ## Mossbell
 
-A copper woodland creature with leaf-shaped ears and a flowering sprig. Select **Shell** and lower its **Bloom** rank to one to close the lotus. Choose **Moon** on Shell to grow a night lily.
+A copper woodland creature with leaf-shaped ears and a green crest along its tapered tail. Select **Shell** and lower its **Bloom** rank to one to close the lotus. Choose **Moon** on Shell to grow a night lily.
 
 | Category | Upgrade and rank |
 | --- | --- |
@@ -457,18 +457,18 @@ Press **V** and choose a part. The whale uses **Streamlined** for the body, **Bl
 
 | Aspect | Body | Baleen head | Flukes |
 | --- | --- | --- | --- |
-| Fire | Vents and glowing seams | Paired flame spouts | A wake of curling fire |
-| Frost | A ridge of ice and fine cracks | A fan of brow crystals | A serrated ice fringe |
-| Bloom | A vine bearing flowers and kelp | Flowering tendrils | Layered leaf blades |
-| Storm | Cloud banks crossed by lightning | Forks of light above the jaw | Split lightning tips |
-| Moon | Pearls under shimmering sails | Silver cheek crescents | Curled crescent tips |
-| Sun | A collar of fluted rays | A sun disk above the snout | Long rays around a central disk |
+| Fire | Vents and glowing seams | Paired flame spouts | Swept folds lit from within |
+| Frost | A ridge of ice and fine cracks | A fan of brow crystals | Cool rippling facets |
+| Bloom | A vine bearing flowers and kelp | Flowering tendrils | Veins radiating through broad lobes |
+| Storm | Cloud banks crossed by lightning | Forks of light above the jaw | Rolling channels along the trailing edge |
+| Moon | Pearls under shimmering sails | Silver cheek crescents | Ribbons of silver in the flukes |
+| Sun | A collar of fluted rays | A sun disk above the snout | Amber bands following the stroke |
 
 Try Moon on the body, Fire on the head, Frost on the flukes, Bloom on the flippers, Sun on the dorsal fin and Storm on the eyes. Turn the whale to see the markings follow the tail through a swim stroke.
 
 ## Specializations
 
-The 95 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
+The 94 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
 
 | Fitted part | Choose one path |
 | --- | --- |
@@ -498,7 +498,7 @@ The 95 paths are available across 48 upgrades. Arrows in the recipes show which 
 | Jointed legs | Armored legs · Blade legs |
 | Pointed ears | Leaf ears · Split ears |
 | Feather wings | Soaring wings · Sunburst wings · Hover wings |
-| Veined wings | Eyespot wings · Ribbon wings · Mosaic wings · Frost wings |
+| Veined wings | Eyespot wings · Ribbon wings · Mosaic wings |
 | Shell | Thorn shell · Plated shell |
 | Spines | Crystal spines · Quill rows |
 | Fur | Shaggy coat · Quill coat |
@@ -551,14 +551,20 @@ These examples show the paths on a horn. On the [Lion’s mane](Examples/Mane.jp
 
 | Element | Effect | Try it on |
 | --- | --- | --- |
-| Fire | Branching torch or a fan of candle flames | Spade tail and Spirit tails |
-| Frost | Ice grows from each plate and sheds mist below the blade | Thick tail with Paddle tail |
+| Fire | Heat curling through a blade or a fan of brushes | Spade tail and Spirit tails |
+| Frost | Icy creases spread along the plate rows | Thick tail with Paddle tail |
 | Bloom | Broad leaves or tall grass blades | Fan ears and Long ears |
 | Storm | Indigo hair swept back into rolling waves, with fine arcs of light | Flowing mane |
 | Moon | Translucent silver-edged film | Veined wings |
 | Sun | A wheel of fluted golden rays | Round ears |
 
-For a close look, load **Crocodile** and choose **Thick tail** in Aspects. Apply **Frost** once to see the tips of the existing plates freeze. At rank III the plates are jagged ice. Rank IV splits the blades, and rank V sends cold air drifting under the paddle. Orbit to the side and watch as the tail swings.
+For a close look, load **Crocodile** and choose **Thick tail** in Aspects. Follow **Frost** along the plate rows. At rank V, compare **Glacier** with **Snowfall**. The ice facets sharpen under Glacier, while Snowfall rounds the folded ridges. Orbit to the side and watch how each row moves with the tail.
+
+### Tail Aspects
+
+Follow a full progression on **Kitsune**, **Phoenix**, **Unicorn** or **Lion**. In Moon, light first catches the ends of each brush, feather or lock. At stage five, Aurora sends bands of color through the strands and Eclipse curls their dark edges inward. Switch to **Briar** under Bloom to see woody grain form along the same curves.
+
+Try the same choices on **Shark**, **Angelfish** and **Blue Whale**. Watch the folds travel outward as the fin pushes water. Compare these with the beveled edge of the Spade tail and the long, narrow crest of the Tapered tail.
 
 Try **Bloom** on the Thick neck of **Moose** or the Pillar legs of **Elephant**. On the neck, leaves form a collar behind the jaw. On the legs, smaller scales open into a ring of leaves and blossoms above each foot.
 

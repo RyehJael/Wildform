@@ -7,63 +7,6 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        void Sprig(Func<float,Vector3> path,float rank)
-        {
-            float k=Power(Trait.TaperTail);
-            int count=2+genes.AspectRank(Trait.TaperTail);
-            for(int i=0;i<count;i++)
-            {
-                float u=i/(float)(count-1);
-                float t=Lerp(.334f,.891f,u);
-                int s=i%2==0?1:-1;
-                float length=(.29f+.42f*rank)*(1-.34f*u)*(.55f+.55f*k);
-                var at=path(t);
-                var axis=new Vector3(s,0,.57f-.964f*u).normalized;
-                int first=mesh.Count;
-                Blade(at,axis,length,length*(.37f+.12f*Sin(i*3)),.286f*length,.277f*length,
-                    x=>Chain(tail,t+.048f*x),Hex(0x146348),LeafGreen,Hex(0xc6ef51),Finish.Petal,1,true);
-                if(i%4==0 || i%4==3)
-                {
-                    // The fruit hangs from its own stalk beside the leaf axil.
-                    var side=Vector3.Cross(axis,Vector3.up);
-                    var pod=at+(axis*.427f+side*.227f+Vector3.up*.123f)*length;
-                    var stalk=at+(axis*.218f+side*.201f+Vector3.up*.267f)*length;
-                    mesh.Stem(at,stalk,pod,.024f,.013f,LeafGreen,Gold,Chain(tail,t));
-                    mesh.Oval(pod,new Vector3(.137f,.158f,.137f)*length,Hex(0xff9a51),
-                        Chain(tail,t),Finish.Petal,default,14,9,Hex(0xe1354a));
-                }
-                DetailRange(first,Detail.Blossom);
-                Bud(Trait.TaperTail,first,at);
-            }
-            int start=mesh.Count;
-            float r=(.121f+.131f*rank)*(.42f+.74f*k);
-            var crown=path(1);
-            mesh.Oval(crown,new Vector3(.671f,1.245f,.671f)*r,Hex(0xffb881),tail[^1],
-                Finish.Petal,default,20,14,Hex(0xb52c61));
-            // Two whorls wind around the bud in the same direction. Inner
-            // petals reach the crown while the outer petals expose their rims.
-            for(int row=0;row<2;row++)
-            for(int j=0;j<6;j++)
-            {
-                float a=(j+.5f*row)*PI/3;
-                Vector3 Fold(float t)
-                {
-                    float radial=.193f+(.804f-.152f*row)*Sin(PI*t*.88f);
-                    float y=Lerp(-1.043f,.908f+.447f*row,t);
-                    return crown+r*(RadialBlade(a+.523f*t)*radial+Vector3.up*y);
-                }
-                mesh.Tube(Fold,t=>new Vector2(.654f,.137f)*r*Pow(Clamp01(Sin(t*PI)),.656f),
-                    _=>Hex(0xfd5672),_=>tail[^1],Finish.Petal,16,14,RadialBlade(a+PI*.5f),0,
-                    (t,phi)=>Mix(Mix(Hex(0xb72850),Hex(0xff6183),Ease(.132f,.662f,t)),
-                        Hex(0xffc092),Max(Ease(.715f,1,t),.558f*Ease(.687f,.98f,Cos(phi)))));
-            }
-            for(int j=0;j<6;j++)
-                Blade(crown-Vector3.up*r,RadialBlade(j*PI/3),1.626f*r,1.133f*r,.54f*r,-.235f*r,
-                    _=>tail[^1],LeafGreen,Hex(0x52ac41),Hex(0xcaf55b),Finish.Petal,1,true);
-            DetailRange(start,Detail.Blossom);
-            Bud(Trait.TaperTail,start,crown);
-        }
-
         void MagicTuft(Func<float,Vector3> path)
         {
             bool fire=Has(Branch.FlameTail);

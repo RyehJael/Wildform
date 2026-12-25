@@ -30,6 +30,15 @@ Choose **Aurelith** in the last row of **Forms → Variations**. Use **1** to id
 
 Set **Mane** or **Flowing mane** to **Base stage 5** for full, flowing locks. Choose **Aspects → Moon 5 → Aurora 5** to add the light trail. **Silvering** changes the hair color independently. Try **Eclipse** and let the creature stand still. Watch the violet edges trace each tendril as it reaches down and curls around empty air. On a **Tufted tail**, use **Brush length** to bring the long hair toward the hips and **Tip curl** to hook the end. **Edging** also works with Spots and Stripes. The golden drops come from **Sun 5 → Starfall 5** on the antlers. Lower **Beam reach** to zero to bring the cups closer to the ears. [Compare the short and long beams](Beam-reach.jpg).
 
+## Tail Aspects
+
+Select the tail and press **V**. Raise the parent Aspect to 5, choose either path, then use **1** and **3** to compare the resting pose with a run, flight or swim. The cards show the shape of the selected tail.
+
+- On **Kitsune**, follow Moon into Aurora. Watch the colors move along individual brushes as the fan sways. Eclipse narrows each brush into a dark curl.
+- On **Unicorn**, compare the falling locks of Glacier with the soft pale layers of Snowfall. Try the same paths on the **Lion** to see how they change a short tuft.
+- On **Crocodile**, compare the plates on the paddle under Phoenix and Caldera. Keep an eye on the roots of the plates during the low running gait.
+- Compare **Angelfish**, **Shark** and **Blue Whale** with Storm. Tempest rolls through the fin in broad curves. Lightning sends a sharper pulse through the same ribs.
+
 ## Wing Aspects
 
 Load a form below, select its wings and press **V**. Raise an Aspect to stage 5 and try either path. Press **3** to fly and **1** to land. Each row shows the parent and its two paths at stage 5.

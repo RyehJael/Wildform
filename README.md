@@ -86,12 +86,14 @@ Each of the 534 part and element combinations has its own geometry. Try these pa
 
 | Upgrade | Aspect | What to look for |
 | --- | --- | --- |
-| Thick tail with the Paddle tail path | Frost | Rank I caps each plate. Rank III turns the plates into blades of ice. At rank V cold air spills over the sides. |
+| Thick tail with the Paddle tail path | Frost | Follow the ridges through the overlapping scutes. Glacier sharpens the creases into ice. Snowfall rounds them into soft drifts. |
 | Thick neck | Bloom | Overlapping leaves form a collar behind the jaw. |
 | Lithe frame | Fire | Flame feathers sweep up from the hips as the creature runs. |
 | Pillar legs | Bloom | The scales above the feet open into flowering cuffs. |
 | Fan ears or Long ears | Bloom | Compare broad, veined leaves with arching grass blades. |
-| Spade tail or Spirit tails | Fire | A single burning torch gives way to a fan of individually animated flames. |
+| Spade tail or Spirit tails | Fire | Compare the swept bevels of the blade with the twisting brush of each spirit tail. Phoenix lifts the crests. Caldera darkens the folds around molten seams. |
+| Silken tail or Tufted tail | Moon | Watch Aurora’s light follow the hair in a gallop. Eclipse draws long dark curls edged in violet. |
+| Fan tail or Crescent tail | Bloom | Orchard softens the folds into pink petals. Briar sharpens the ribs. Compare the horizontal flukes on Blue Whale. |
 | [Mane](Documentation/Examples/Mane.jpg) | Moon | Compare Aurora’s polar ribbons with Eclipse’s violet-edged tendrils. Watch the tips reach down, curl and release. |
 | [Flowing mane](Documentation/Examples/Flowing-mane.jpg) | Bloom or Storm | Switch between leafy vines and indigo locks sweeping back over the shoulders. |
 | [Feather wings](Documentation/Examples/FeatheredFlight.jpg) | Bloom | Watch Orchard’s rounded petals stack against the flank. Switch to Briar to see hooked tips. |
@@ -111,7 +113,7 @@ Each style changes the shape and preview animation. Lowering a style to zero res
 
 Try **Frost 5** on Antlers. Choose **Glacier** for split, beveled blades or **Snowfall** for fine teeth that grow along the underside of each curve. Compare the six Aspects and their paths on [stag](Documentation/Examples/Stag-antlers.jpg), [spiked](Documentation/Examples/Spiked-antlers.jpg) and [palmate](Documentation/Examples/Palmate-antlers.jpg) antlers.
 
-See the [list of all 95 paths](Documentation/FieldGuide.md#specializations).
+See the [list of all 94 paths](Documentation/FieldGuide.md#specializations).
 
 ## Build from a starting form
 
@@ -247,7 +249,7 @@ Adding Feather wings, Membrane wings or Veined wings makes the fast option **Fly
 
 The designer previews form, movement and action animations. Each importing game defines its own ability strength, stats, unlocks and interactions.
 
-There are 122 base upgrades in 16 categories, plus the independent Aspects tab. Of those, 48 offer specializations. All 95 specializations have five ranks.
+There are 122 base upgrades in 16 categories, plus the independent Aspects tab. Of those, 48 offer specializations. All 94 specializations have five ranks.
 
 - **Body** lets you combine Long body and Stout build with one of eight shapes. Choose a lithe frame, raised chest, sinuous body, streamlined silhouette, mantle, segmented body, disc body or puffer body.
 - **Head** and **Neck** are independent. Any of the eight skull types can join any of the six neck shapes. Try **Tall neck** with **Petite head** or **Arched neck** with **Ridged head**.
@@ -263,7 +265,7 @@ There are 122 base upgrades in 16 categories, plus the independent Aspects tab. 
 
 [Genome.cs](Assets/Wildform/Runtime/Genome.cs) defines upgrades, slots and immutable history. Saves use a third field for part effects. Older Leaf cups, Sprig tail and Flower bud entries become Fan ears, Tapered tail and Shell with Bloom. Night lily becomes Moon on Shell. A saved local Aspect takes priority. An exact copy of the old Mossbell recipe also gains Amber pigment 3 to restore the copper coat. The retired journal positions stay reserved. The previous four aura slots have become three pigment traits and one marking. Earlier auras migrate to an existing compatible part with their rank. If a save has no eligible part the aura is discarded.
 
-Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots retain their choices. Current journals use 125 part slots and 89, 94 or 97 path slots, including three reserved part positions and two reserved path positions. Equipping Whale body, Baleen head or Whale flukes uses the [97-slot format](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
+Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots still load. Veined wings with the retired style keep their base stage and any local Aspect. Current journals use 125 part slots and 89, 94 or 97 path slots, including three reserved part positions and three reserved path positions. Equipping Whale body, Baleen head or Whale flukes uses the [97-slot format](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
 
 | System | How the parts fit |
 | --- | --- |
@@ -276,7 +278,7 @@ Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specia
 | Aspect paths | [AspectBranches](Assets/Wildform/Runtime/AspectBranches.cs) lists all 12 choices and their stages. [AspectMounts](Assets/Wildform/Runtime/AspectMounts.cs) finds sockets on the fitted surfaces and [AspectOrbits](Assets/Wildform/Runtime/AspectOrbits.cs) carries moving details along with their parent. |
 | Mane effects | [Lock shapes](Assets/Wildform/Runtime/AspectMane.cs) and [outer strands](Assets/Wildform/Runtime/ManePlumes.cs) follow the ruff and the flowing mane. [Shading and motion](Assets/Wildform/Resources/Wildform/ManeSurface.hlsl) use the growth direction of each lock. |
 | Part effects | [AspectSurface](Assets/Wildform/Runtime/AspectSurface.cs) assigns the mesh regions. [AspectDetails](Assets/Wildform/Runtime/AspectDetails.cs) builds shared 3D forms for the part-specific designs in [ears](Assets/Wildform/Runtime/AspectEars.cs), [tails](Assets/Wildform/Runtime/AspectTails.cs), [wings](Assets/Wildform/Runtime/AspectWings.cs) and other anatomy. [Surface shading](Assets/Wildform/Resources/Wildform/AspectSurface.hlsl) animates each material in bind space. |
-| Plants | [Botany](Assets/Wildform/Runtime/Botany.cs) opens the flower in layers. [Garden parts](Assets/Wildform/Runtime/GardenParts.cs) shapes the sprig, fungi and elemental tails. |
+| Plants | [Botany](Assets/Wildform/Runtime/Botany.cs) opens the flower in layers. [Garden parts](Assets/Wildform/Runtime/GardenParts.cs) shapes fungi and the flame and frost tufts. |
 | Editing | [Growth](Assets/Wildform/Runtime/Growth.cs) builds transition shapes and [Animation](Assets/Wildform/Runtime/Animation.cs) drives the rig. [CatalogueArt](Assets/Wildform.Designer/Editor/CatalogueArt.cs) renders the designer's parts and form portraits from those meshes. |
 
 [Artwork and generation prompts](Documentation/Art.md) cover the scenery, wordmark and menu icons. The bundled Inter font is distributed under the [SIL Open Font License](Assets/Wildform.Designer/Resources/Wildform/Inter-LICENSE.txt). The large display type uses locally available serif fonts.

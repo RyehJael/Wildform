@@ -30,7 +30,7 @@ namespace Wildform
                 angle=Lerp(angle,-.142f,Max(L(Trait.PuffBody),L(Trait.DiscBody)));
             if(Has(Trait.BladeFins) && Has(Trait.Haunches) && !Has(Trait.Shell))
                 angle=Max(angle,.522f);
-            bool scaled=Has(Branch.MosaicWings) || Has(Branch.FrostWings);
+            bool scaled=Has(Branch.MosaicWings);
             float mount=part==Trait.MothWings && Has(Trait.Segmented)?.289f:ShoulderZ;
             if(scaled)angle=Has(Trait.Shell)?.377f:.596f;
             // Carry the roots behind a knuckle walker's deltoids and above

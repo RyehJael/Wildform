@@ -14,7 +14,7 @@ namespace Wildform
             int count=!spear && rank>=.8f?3:2;
             float mass=.861f+.163f*width;
             var element=genes.AspectOf(Trait.Tail);
-            float retain=element==Aspect.None?1:Max(.22f,CaudalBase());
+            var art=element==Aspect.None?default:new TailArt(genes,Trait.Tail);
             Color enamel=Mix(Colors.Belly,Colors.Glow,.197f);
             Color horn=Mix(Colors.Ink,Hex(0x563c38),.296f);
             for(int j=0;j<count;j++)
@@ -29,36 +29,33 @@ namespace Wildform
                 int first=mesh.Count;
                 for(int side=-1;side<=1;side+=2)
                 {
-                    var at=section.Point(new Vector2(side*Cos(arc),Sin(arc)));
+                    var at=element==Aspect.None?section.Point(new Vector2(side*Cos(arc),Sin(arc))):
+                        TailSurface(station,side*(PI*.5f-arc));
                     var normal=(at-seat).normalized;
                     var tip=(normal+section.Axis*((spear?.983f:.731f)-.278f*j)).normalized;
                     var start=at-normal*(radius*.972f);
                     var end=at+tip*span;
                     Vector3 Spike(float t)=>Curve(start,at+normal*(span*.43f),end,t);
                     // Dark keratin skirts around the bone fade into the body.
-                    mesh.Tube(t=>Spike(t*retain),t=>
+                    Vector2 Section(float t)
                     {
-                        t*=retain;
                         float cuff=1-Ease(.109f,.223f,t);
                         float ring=Exp(-Pow((t-.181f)/.028f,2));
                         float r=radius*(1+.318f*cuff+.132f*ring)*Pow(1-t,.803f);
                         return new Vector2(r,r*.914f);
-                    },_=>horn,_=>skin,Finish.Enamel,31,20,section.Axis,0,
+                    }
+                    if(element!=Aspect.None)
+                    {
+                        CarvedHorn(art,Spike,section.Axis,Section,skin,station,j*2+side,radius);
+                        continue;
+                    }
+                    mesh.Tube(Spike,Section,_=>horn,_=>skin,Finish.Enamel,31,20,section.Axis,0,
                     (t,a)=>
                     {
-                        t*=retain;
                         var c=Mix(horn,enamel,Ease(.162f,.479f,t+.026f*Cos(6*a)));
                         c=Mix(c,Gold,.46f*Exp(-Pow((t-.176f)/.018f,2)));
                         return Shade(c,1-.064f*Sin(6*a+t)*Sin(PI*t));
                     });
-                    if(element!=Aspect.None)
-                    {
-                        var socket=Spike(retain-.061f);
-                        float k=Power(Trait.Tail);
-                        float baseWidth=radius*(.14f+1.48f*(1-retain));
-                        var delta=end-socket+tip*(span*k*(spear?.286f:.157f));
-                        CaudalCrest(element,socket,delta,section.Axis,baseWidth,baseWidth*.812f,skin,j*2+side);
-                    }
                 }
                 Bud(Trait.Tail,first,seat);
             }
@@ -78,7 +75,7 @@ namespace Wildform
         void Osteoderms(Func<float,Vector3> path,Func<float,Vector2> size,float rank)
         {
             var element=genes.AspectOf(Trait.Tail);
-            float power=Power(Trait.Tail);
+            var art=element==Aspect.None?default:new TailArt(genes,Trait.Tail);
             Color seam=Shade(Colors.Ink,.752f);
             Color ridge=Mix(Mix(Colors.Accent,Colors.Base,.31f),Gold,.305f);
             int rows=genes[Branch.ClubTail]>=3?4:3;
@@ -94,6 +91,9 @@ namespace Wildform
                     float boss=.072f+.066f*rank+.046f*Abs(Cos(arc));
                     float width=.524f*step;
                     float span=row==0?.049f:.055f;
+                    int startScale=mesh.Count;
+                    float seed=Repeat(row*.33f+i*.237f,1);
+                    var cut=element==Aspect.None?Vector4.zero:TailCut(art,center,seed);
                     const int sides=18,rings=7;
                     for(int j=0;j<=rings;j++)
                     {
@@ -109,7 +109,7 @@ namespace Wildform
                             float a=arc+width*Cos(angle)*contour;
                             var direction=new Vector2(Cos(a),Sin(a));
                             var section=new TailSection(path,size(t),t);
-                            var at=section.Point(direction);
+                            var at=element==Aspect.None?section.Point(direction):TailSurface(t,.5f*PI-a);
                             var n=(at-path(t)).normalized;
                             // Tip the last row aft to cover the rounded cap.
                             n=(n+section.Axis*(1.132f*Ease(.794f,.978f,t)-.53f*Ease(.8f,.59f,t))).normalized;
@@ -118,29 +118,23 @@ namespace Wildform
                             tint=Mix(tint,Colors.Belly,.316f*Ease(.91f,1,h));
                             if(element!=Aspect.None)
                             {
-                                // Grow each boss into a cut stone, a fluted
-                                // petal or a flared brass stud. Keep the ring
-                                // of original scales around the club's heel.
-                                float q=Ease(1-power,.978f,h);
-                                // All flutes meet at the pole of the stud.
-                                float flute=Min(1,2.82f*r);
-                                float relief=element switch {
-                                    Aspect.Fire=>.64f+.38f*flute*Cos(3*angle+row),
-                                    Aspect.Frost=>1.72f*Pow(h,4)+.37f*flute*Cos(angle*4),
-                                    Aspect.Bloom=>.86f-.44f*flute*Cos(5*angle),
-                                    Aspect.Storm=>.61f+.31f*flute*Sin(angle*3+4*h),
-                                    Aspect.Moon=>.68f+.51f*flute*Cos(angle)-.24f*h,
-                                    _=>.56f+.83f*flute*Abs(Sin(4*angle))
-                                };
-                                float exposure=.15f+.85f*Ease(-.55f,.3f,n.y);
-                                p+=boss*q*power*exposure*(n*relief+section.Axis*(row==0?.67f:.24f));
-                                Color gem=Mix(Deep(element),Mid(element),Ease(.29f,.928f,q));
-                                tint=Mix(tint,Mix(gem,Light(element),Ease(.96f,1,h)),q);
+                                // Plate rim and crown share the same sloping
+                                // shoulders as the club, including its underside.
+                                float energy=art.Strength*Ease(.9f-.89f*art.Strength,1.14f-.62f*art.Strength,t);
+                                float flute=Abs(Cos(3*angle+cut.z))*Min(1,2.82f*r);
+                                float exposed=Ease(-.55f,.3f,n.y);
+                                float q=h*energy;
+                                p+=boss*q*exposed*(n*(cut.x*.59f+flute*.45f)
+                                    +section.Axis*(cut.y*.66f+cut.z*.34f*flute));
+                                tint=Mix(tint,art.Paint(.18f+.59f*h+.2f*flute),energy);
                             }
-                            mesh.Point(p,tint,Chain(tail,t),Finish.Enamel);
+                            var skin=Chain(tail,t);
+                            if(element==Aspect.None)mesh.Point(p,tint,skin,Finish.Enamel);
+                            else mesh.Point(p,tint,skin,Finish.Enamel,Cos(angle)*r,Sin(angle)*r,h);
                         }
                         if(j>0)mesh.Band(start-sides,sides);
                     }
+                    if(element!=Aspect.None)DetailRange(startScale,Detail.TailScale,seed,0,center-span,center+span);
                 }
                 Bud(Trait.Tail,first,path(center));
             }
@@ -186,8 +180,11 @@ namespace Wildform
             Vector3 Spur(float t)=>Curve(start,start+axis*(.622f*length),
                 start+new Vector3(0,.321f,-1.139f)*length,
                 start+new Vector3(0,-.631f,-.999f)*length,t);
-            mesh.Tube(Spur,t=>new Vector2(.161f,.186f)*(.78f+.41f*rank)*Pow(1-t,.949f),
-                _=>barb,_=>tail[^1],Finish.Enamel,34,18,Vector3.right,0,
+            bool carved=genes.AspectOf(Trait.TaperTail)!=Aspect.None;
+            var art=carved?new TailArt(genes,Trait.TaperTail):default;
+            Vector2 Lancet(float t)=>new Vector2(.161f,.186f)*(.78f+.41f*rank)*Pow(1-t,.949f);
+            if(carved)CarvedHorn(art,Spur,Vector3.up,Lancet,tail[^1],station,2,.21f);
+            else mesh.Tube(Spur,Lancet,_=>barb,_=>tail[^1],Finish.Enamel,34,18,Vector3.right,0,
                 (t,a)=>Mix(barb,poison,.224f*Pow(Abs(Cos(3*a)),7)+.66f*Ease(.61f,.997f,t)));
             for(int side=-1;side<=1;side+=2)
             {
@@ -197,10 +194,18 @@ namespace Wildform
                     float u=Lerp(.809f,.958f,t);
                     var ring=new TailSection(path,size(u),u);
                     float a=.138f+.247f*Sin(PI*t);
+                    if(carved)
+                    {
+                        float roll=.2f*TailCut(art,u,t*.66f).z;
+                        return TailSurface(u,side*(.5f*PI-a-roll));
+                    }
                     return ring.Point(new Vector2(side*Cos(a),Sin(a)));
                 }
+                int blade=mesh.Count;
                 mesh.Tube(Vent,t=>Vector2.one*((.043f+.038f*rank)*Pow(Clamp01(Sin(t*PI)),.74f)),
-                    t=>Mix(Colors.Accent,poison,Sin(t*PI)),t=>Chain(tail,Lerp(.809f,.958f,t)),Finish.Gold,16,10);
+                    t=>carved?art.Paint(.4f+.56f*Sin(t*PI)):Mix(Colors.Accent,poison,Sin(t*PI)),
+                    t=>Chain(tail,Lerp(.809f,.958f,t)),Finish.Gold,16,10);
+                if(carved)DetailRange(blade,Detail.TailRidge,side<0?.3f:.8f,0,.809f,.958f);
             }
             Bud(Trait.TaperTail,first,seat);
         }
@@ -210,6 +215,8 @@ namespace Wildform
             int count=2+genes[Branch.Rattle];
             float from=.816f-.227f*rank;
             float step=(1-from)/count;
+            bool carved=genes.AspectOf(Trait.TaperTail)!=Aspect.None;
+            var art=carved?new TailArt(genes,Trait.TaperTail):default;
             Color amber=Mix(Hex(0xe68f3b),Colors.Accent,.231f);
             Color pale=Mix(Colors.Glow,Colors.Belly,.539f);
             for(int j=0;j<count;j++)
@@ -220,6 +227,7 @@ namespace Wildform
                 bool end=j==count-1;
                 int first=mesh.Count;
                 float U(float t)=>start+step*(1.201f*t-.105f);
+                float energy=carved?art.Strength*Ease(.92f-.95f*art.Strength,1.17f-.65f*art.Strength,start):0;
                 // Each bell sits inside the following one, with dark seams
                 // separating the buff keratin rings and a round terminal button.
                 mesh.Tube(t=>path(U(t)),t=>
@@ -227,14 +235,25 @@ namespace Wildform
                     float roll=Pow(Clamp01(Sin(t*PI)),.491f);
                     float w=(.72f+.328f*roll)*(1-.093f*Ease(.71f,.816f,t));
                     if(end)w*=Sqrt(1-Pow(t,4));
+                    if(carved)
+                    {
+                        var cut=TailCut(art,U(t),j*.371f+t*.51f);
+                        float amount=energy*roll;
+                        return new Vector2(.834f*Lerp(1,.37f+.68f*cut.w,amount),
+                            Lerp(1,.66f+.41f*cut.x,amount))*w*width;
+                    }
                     return new Vector2(w*.834f,w)*width;
                 },t=>Mix(Colors.Ink,amber,t),t=>Chain(tail,U(t)),Finish.Enamel,17,20,Vector3.right,.012f,
                 (t,a)=>
                 {
                     var color=Mix(Colors.Ink,amber,Ease(.087f,.394f,t));
                     color=Mix(color,pale,Ease(.371f,.63f,t));
-                    return Mix(color,Colors.Ink,.723f*Ease(.66f,.954f,t)*(end?0:1));
+                    color=Mix(color,Colors.Ink,.723f*Ease(.66f,.954f,t)*(end?0:1));
+                    if(!carved)return color;
+                    float seam=Pow(Abs(Cos(3*a+.49f*t)),7);
+                    return Mix(color,art.Paint(.14f+.59f*Sin(t*PI)+.23f*seam),energy);
                 });
+                if(carved)DetailRange(first,Detail.TailScale,f,0,U(0),Min(1,U(1)));
                 Bud(Trait.TaperTail,first,path(start));
             }
         }

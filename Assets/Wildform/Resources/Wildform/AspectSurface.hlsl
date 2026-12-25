@@ -479,7 +479,7 @@ float4 DesignSurface(float3 paint,float3 p,float3 n,float3 v,float4 data,float4 
 }
 
 // Use the unposed loft coordinates for the markings. A streak on the flank
-// splits along the jaw or turns outward across the paired blades. The bone
+// splits along the jaw. Flukes have their own material on the foil. The bone
 // animation and the swim wave then carry the whole pattern with its owner.
 float3 WhaleMarking(float3 coat,float4 pos,float4 uv,float4 data,inout float glow)
 {
@@ -499,12 +499,6 @@ float3 WhaleMarking(float3 coat,float4 pos,float4 uv,float4 data,inout float glo
         across=(abs(uv.y-.036)-.53)*1.39;
         mask=smoothstep(.14,.34,u)*(1-smoothstep(.72,1,u));
         mask*=smoothstep(.16,.4,abs(uv.y-.08));
-    }
-    else if(region.z<.4)
-    {
-        u=.48*uv.w+.24*abs(pos.x);
-        across=uv.y-.44+.22*sin(8*u);
-        mask=smoothstep(.01,.29,uv.w);
     }
     float power=owner.y;
     if(abs(owner.z-_AspectChange.x)<.43)power=lerp(_AspectChange.z,power,_AspectChange.w);

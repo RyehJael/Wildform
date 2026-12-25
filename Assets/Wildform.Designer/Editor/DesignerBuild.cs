@@ -133,7 +133,9 @@ namespace Wildform.EditorTools
             int pathRows=(AspectBranches.All.Length+WildformGame.AspectColumns-1)/WildformGame.AspectColumns;
             Check(pathArt && pathArt.width*pathRows==pathArt.height*WildformGame.AspectColumns,
                 "Aspect branch thumbnails need to be rendered.");
-            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths"})
+            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
+                "TailPaths","TaperTailPaths","SpadeTailPaths","SpiritTailsPaths","PlumeTailPaths",
+                "SilkenTailPaths","TuftTailPaths","CrescentTailPaths","FanTailPaths","FlukeTailPaths"})
             {
                 var art=Resources.Load<Texture2D>("Wildform/"+sheet);
                 Check(art && art.width==pathArt.width && art.height==pathArt.height,

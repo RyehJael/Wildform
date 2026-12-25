@@ -301,7 +301,7 @@ namespace Wildform
         // above the back, while the steeper petal lobes overlap aft.
         void RestLobes(int i,int s,float rest,float twitch,float extend,float phase,float effort,float low,float display)
         {
-            bool broad=Has(Branch.MosaicWings) || Has(Branch.FrostWings);
+            bool broad=Has(Branch.MosaicWings);
             float breath=rest+twitch;
             // On short backs the lower lobe reaches the tail base. Stack
             // the pair more vertically there, especially around a brush fan.

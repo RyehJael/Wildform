@@ -53,30 +53,23 @@ namespace Wildform
             }
         }
 
-        // The fin opens radially beyond the narrow tail stalk. The two long
-        // horns of a Moon fin frame the recessed center of its translucent web.
+        // The fin opens radially beyond the narrow tail stalk.
         void CaudalFan(Vector3 seat,float rank)
         {
             const Trait part=Trait.FanTail;
+            if(genes.AspectOf(part)!=Aspect.None)
+            {
+                AspectCaudalFan(seat,rank,tailArt);
+                return;
+            }
             int first=mesh.Count;
             float span=.266f+.534f*rank;
-            float k=Power(part);
-            var a=genes.AspectOf(part);
             Vector3 Ray(float u,float t)
             {
                 float side=2*u-1;
                 float angle=side*(.523f+.566f*rank);
-                float lobe=a switch {
-                    Aspect.Fire=>.223f*Cos(6*PI*u)+.13f,
-                    Aspect.Frost=>.28f*Abs(side),
-                    Aspect.Bloom=>.21f*Sin(PI*u),
-                    Aspect.Storm=>.147f*Sin(13*PI*u),
-                    Aspect.Moon=>.64f*side*side-.21f,
-                    Aspect.Sun=>.27f*Pow(Cos(5*PI*u),2),
-                    _=>0
-                };
                 float rib=Sin((4+2*genes[part])*PI*u);
-                float r=span*t*(1+t*t*(.113f*side*side-.054f*Abs(rib)+k*lobe+
+                float r=span*t*(1+t*t*(.113f*side*side-.054f*Abs(rib)+
                     Ease(.2f,1,rank)*(.243f*side*side-.169f*Sin(PI*u))));
                 return seat+new Vector3(span*.034f*rib*t,
                     side*.062f+Sin(angle)*r,Cos(angle)*r+.086f*side*side*t);

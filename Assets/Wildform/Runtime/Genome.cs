@@ -244,7 +244,7 @@ namespace Wildform
     public sealed partial class Genome
     {
         readonly byte[] ranks = new byte[Catalogue.Items.Length];
-        readonly byte[] specializations=new byte[Branches.All.Length];
+        readonly byte[] specializations=new byte[Branches.SlotCount];
         public int this[Proportion p]=>shape[(int)p];
         public float Scale(Proportion p)=>Modifiers.Scale(this[p]);
         public bool CanAdjust(Proportion p)=>CanAdjust((Modifier)p);
@@ -415,7 +415,9 @@ namespace Wildform
         // Styles fit any installed parent and exclude only their siblings.
         public Genome With(Branch id,int rank)
         {
-            var parent=Branches.Get(id).Parent;
+            var path=Branches.Get(id);
+            if(path==null)return this;
+            var parent=path.Parent;
             rank=Mathf.Clamp(rank,0,Catalogue.MaxRank);
             if(!Has(parent) || this[id]==rank)return this;
             var copy=Copy();
@@ -470,7 +472,13 @@ namespace Wildform
         public static int SavedParts => Catalogue.Items.Length+3;
         static int ReefPaths => SaveIndex(Branch.TallStance);
         static int UprightPaths => SaveIndex(Branch.Rorqual);
-        static int SavedPaths => Branches.All.Length+2;
+        static int SavedPaths => Branches.SlotCount+2;
+
+        // Validate the former veined-wing style in its original slot before
+        // removing it. It could be the only reason for a shape field at all.
+        const int RetiredWingStyle=73;
+        static Trait StyleParent(int index)=>index==RetiredWingStyle
+            ?Trait.MothWings:Branches.Get((Branch)index).Parent;
 
         // 'V' is outside the old alphabet. For a branching design, store a
         // pair of digits per eligible installed part, in permanent part order.
@@ -619,7 +627,7 @@ namespace Wildform
                         continue;
                     }
                     int index=i<68?i:i-2;
-                    var parent=Branches.All[index].Parent;
+                    var parent=StyleParent(index);
                     if(!next.Has(parent) || !modern && fields[0][SaveIndex(parent)]!='5' || next.Path(parent)!=null)return false;
                     next.specializations[index]=(byte)rank;
                 }
@@ -704,6 +712,7 @@ namespace Wildform
                 }
             }
             if(requireCanonical && next.Measure().Encode()!=data)return false;
+            next.specializations[RetiredWingStyle]=0;
             if(modern)next.MigrateShape();
             genome=next.Measure();
             return true;

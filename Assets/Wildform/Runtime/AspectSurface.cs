@@ -59,7 +59,7 @@ namespace Wildform
                 CrossSectionOwner(i,mesh.Position(i).z);
             if(tailStart!=0)
                 for(int i=tailStart;i<faceFirst;i++)
-                    Paint(i,rearPart,Ease(0,5,(i-tailStart)/BodySides));
+                    Paint(i,rearPart,Ease(0,6,1+(i-tailStart)/BodySides));
             // Coat tufts and the separately fitted neck ruff should share
             // the pigment of the underlying surface. Later ranges win.
             for(int i=faceEnd;i<fittedCount;i++)

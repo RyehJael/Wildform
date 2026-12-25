@@ -142,7 +142,7 @@ namespace Wildform
         bool NeedsShapeField()
         {
             for(int i=0;i<specializations.Length;i++)
-                if(specializations[i]>0 && this[Branches.All[i].Parent]!=Catalogue.MaxRank)return true;
+                if(specializations[i]>0 && this[StyleParent(i)]!=Catalogue.MaxRank)return true;
             for(int i=0;i<shape.Length;i++)
             {
                 if(shape[i]==0)continue;

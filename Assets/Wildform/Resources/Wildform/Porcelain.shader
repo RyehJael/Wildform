@@ -31,10 +31,16 @@ Shader "Wildform/Porcelain"
     float4 _WildformLight, _WildformMist, _WildformWeather;
     #include "ManeSurface.hlsl"
     #include "WingSurface.hlsl"
+    #include "TailSurface.hlsl"
 
     void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        if(detail.x>=53 && detail.x<=61)
+        {
+            TailBend(p,detail,element,path);
+            return;
+        }
         if(detail.x>=47 && detail.x<=52)
         {
             WingBend(p,detail,element,path,across);
@@ -338,6 +344,9 @@ Shader "Wildform/Porcelain"
                 o.path=_AspectCue.w>2.5?v.path.xy:0;
                 // Wind moves ordinary locks without replacing their hair shading.
                 o.detail=_AspectCue.w>1.5 && v.detail.x!=18?v.detail:0;
+                // The first dock band shares vertices with the trunk. Keep
+                // its material from interpolating through unrelated IDs.
+                if(o.detail.x==53)o.detail.w=-1;
                 DeformSkin(v.vertex.xyz,v.normal,v.bind.w,v.mount,v.detail,v.tangent.xyz,v.path,v.sweep,o.element.x,v.param.x);
                 o.world = TransformObjectToWorld(v.vertex.xyz);
                 o.clip = TransformWorldToHClip(o.world);
@@ -445,6 +454,11 @@ Shader "Wildform/Porcelain"
                     }
                     return half4(SRGBToLinear(saturate(c)),1);
                 }
+                if(i.detail.w<0)
+                {
+                    i.detail.x=53;
+                    i.detail.y/=max(.001,-i.detail.w);
+                }
                 [branch] if((int)round(i.detail.x)==14)
                 {
                     float3 horn=AntlerSurface(c,i.bind.xyz,n,v,i.element,i.param.xy,i.detail,i.path);
@@ -453,7 +467,8 @@ Shader "Wildform/Porcelain"
                 int mode=(int)round(i.detail.x);
                 bool mane=mode>=40 && mode<=46;
                 bool wing=mode>=47 && mode<=52;
-                if(i.detail.x>.5 && !mane && !wing)
+                bool tail=mode>=53 && mode<=61;
+                if(i.detail.x>.5 && !mane && !wing && !tail)
                 {
                     float4 surface=DesignSurface(c,i.bind.xyz,n,v,i.element,i.param,i.detail);
                     if(i.path.x>0 && i.detail.x<14)
@@ -468,14 +483,15 @@ Shader "Wildform/Porcelain"
                     return half4(color,additive?0:surface.a);
                 }
                 float3 natural=c;
-                if (!wing && (!mane || i.detail.x<40.5) && ((kind!=7 && kind<16) || kind==19 || kind==21))
+                if ((!tail || (mode==53 && i.detail.y<.27)) && !wing && (!mane || i.detail.x<40.5) && ((kind!=7 && kind<16) || kind==19 || kind==21))
                 {
                     float4 parameters=i.param;
                     if(kind==21)parameters.w=0;
                     int region=kind==21?1:kind==19?13:kind==15?5:kind;
                     c=Pattern(c,i.bind,i.patternPos,parameters,region,n,i.world,glow);
+                    if(tail)c=lerp(c,natural,smoothstep(.035,.27,i.detail.y));
                 }
-                if(kind==1 && _WhalePanels.w>0 && i.element.w>.001)
+                if(!tail && kind==1 && _WhalePanels.w>0 && i.element.w>.001)
                     c=WhaleMarking(c,i.bind,i.param,i.element,glow);
                 if(kind==16)
                 {
@@ -521,7 +537,9 @@ Shader "Wildform/Porcelain"
                     float3 tint=lerp(float3(.15,.4,.99),float3(.08,.98,.78),facingLight);
                     c=lerp(c,tint,.59*smoothstep(.32,.91,abs(i.param.x))*smoothstep(.1,.6,i.param.w));
                 }
-                [branch] if(wing)
+                [branch] if(tail)
+                    c=TailSurface(c,n,v,i.element,i.param,i.detail,i.path,glow);
+                else if(wing)
                 {
                     float4 surface=WingSurface(c,n,v,i.element,i.param,i.detail,i.path,glow);
                     if(mode==50 || mode==52)
@@ -541,7 +559,7 @@ Shader "Wildform/Porcelain"
                     }
                     c=hair.rgb;
                 }
-                else if(i.path.x>0)
+                else if(i.path.x>0 && i.element.w>.001)
                 {
                     bool hair=kind==13 || kind==19;
                     if(hair)c=EnchantedHair(c,i.param,i.path,glow);
@@ -567,7 +585,8 @@ Shader "Wildform/Porcelain"
                 if (kind==13 || kind==19) gloss=.132;
                 if (kind==20) gloss=.08;
                 if(mode==44)gloss=.31;
-                if((mane || wing) && abs(i.path.x-10)<.5)gloss=.038;
+                if(tail && abs(i.element.x-2)<.5)gloss=lerp(.17,.39,i.element.y);
+                if((mane || wing || tail) && abs(i.path.x-10)<.5)gloss=.038;
                 if (_SceneLighting>.5)
                 {
                     // Shade in linear light. Local bind height keeps a

@@ -30,7 +30,7 @@ namespace Wildform
             Direction=Math.Sign(direction);
         }
 
-        public DesignStep(Branch style,int direction):this(Branches.Get(style).Parent,direction)
+        public DesignStep(Branch style,int direction):this(Branches.Get(style)?.Parent??default,direction)
         {Kind=EditKind.Style; Style=style;}
         public DesignStep(Trait part,Aspect aspect,int direction):this(part,direction)
         {Kind=EditKind.Aspect; Aspect=aspect;}
@@ -41,7 +41,7 @@ namespace Wildform
 
         public bool IsValid => Direction!=0 && (uint)Part<Catalogue.Items.Length && Kind switch {
             EditKind.Part=>true,
-            EditKind.Style=>(uint)Style<Branches.All.Length && Branches.Get(Style).Parent==Part,
+            EditKind.Style=>Branches.Get(Style)?.Parent==Part,
             EditKind.Aspect=>Aspect!=Aspect.None && (uint)Aspect<=Aspects.All.Length && Aspects.Supports(Part),
             EditKind.AspectBranch=>AspectBranches.Get(Path)!=null && Aspects.Supports(Part),
             EditKind.Shape=>(uint)Modifier<Modifiers.Count && Modifiers.Supports(Part,Modifier),

@@ -31,7 +31,9 @@ namespace Wildform.EditorTools
             Check(!CreatureCode.TryDecode(new string('1',4096),out _),"oversized");
             Check(!CreatureCode.TryDecode("WF1:6"+blank.Substring(5),out _),"bad rank");
             Check(!CreatureCode.TryDecode(blank+"1"+new string('0',Genome.SavedParts-1),out _),"orphaned aspect");
-            Check(!CreatureCode.TryDecode(blank.Substring(0,blank.IndexOf('~')+1)+"1"+new string('0',Branches.All.Length+1)+"~",out _),"orphaned path");
+            var orphan=blank.ToCharArray();
+            orphan[blank.IndexOf('~')+1+Genome.SaveIndex(Branch.SpikedTail)]='1';
+            Check(!CreatureCode.TryDecode(new string(orphan),out _),"orphaned path");
         }
     }
 }

@@ -43,8 +43,7 @@ namespace Wildform
         // walls, marginal spots and underside all sample the same camber.
         void VeinedWings(Vector3 mount,int side,int joint,int tip,float size)
         {
-            bool frost=Has(Branch.FrostWings);
-            float rank=L(frost?Branch.FrostWings:Branch.MosaicWings);
+            float rank=L(Branch.MosaicWings);
             float scale=size*(.747f+.352f*rank);
             float mature=wingDisplay*rank;
             // A pale membrane takes its color from the coat. Warning
@@ -57,9 +56,6 @@ namespace Wildform
             var ivory=Mix(Hex(0xfffbed),Colors.Glow,.126f*Colors.Intensity);
             var deep=Mix(Shade(Colors.Base,.861f),Colors.Accent,Max(amber,.618f*chroma));
             var bright=Mix(Mix(Colors.Base,ivory,.155f),Colors.Glow,Max(amber,.494f*chroma));
-            var azure=Mix(Hex(0x5875d4),Colors.Ink,.263f*Colors.Intensity);
-            var glacial=Mix(Hex(0x84f9ff),Colors.Glow,.231f*Colors.Intensity);
-            if(frost)dark=Mix(azure,ivory,.37f);
             Skin Bind(float t)=>t<.238f?new Skin(body,joint,Ease(0,.238f,t)):
                 new Skin(joint,tip,Ease(.238f,.683f,t));
 
@@ -82,7 +78,7 @@ namespace Wildform
                     var rim=u<split?Curve(a,b,c,d,u/split):Curve(d,e,f,g,(u-split)/(1-split));
                     float scallop=Sin(u*cells*PI);
                     // Long leading cells and deeper bays share their contour
-                    // with the vein tips, crystal roots and marginal spots.
+                    // with the vein tips and marginal spots.
                     float span=t*(1-(.019f+.029f*mature)*scallop*scallop*t*t);
                     var v=rim*span;
                     v.x*=1+mature*t*t*(rear?.062f*Sin(PI*u):.118f*Apex(u));
@@ -99,13 +95,6 @@ namespace Wildform
                     float veins=Cos(2*PI*cells*u+.46f*curl);
                     float grain=Sin(41*t+15*u+2*curl+1.8f*veins);
                     float tone=.28f+.34f*Sin(PI*t)+.111f*curl-.146f*veins+.087f*grain;
-                    if(frost)
-                    {
-                        float facets=.5f+.5f*Sin(PI*Floor(u*cells*2)*.703f+Floor(t*4)*1.84f);
-                        var ice=Mix(azure,glacial,.69f*tone+.37f*facets);
-                        float ridge=Abs(t-.706f+.07f*Abs(2*Repeat(u*cells,1)-1));
-                        return Mix(ice,ivory,mature*(1-Ease(.008f,.046f,ridge)));
-                    }
                     var field=Mix(deep,bright,tone-.167f);
                     float margin=.897f-.062f*Max(melanin,dust)-.168f*Apex(u)-.028f*veins;
                     float open=Ease(.037f,.21f,t)*Ease(.012f,.05f,u)*(1-Ease(.954f,.994f,u));
@@ -119,7 +108,7 @@ namespace Wildform
                     AspectLobe(Wing,Pigment,Bind,cells,scale,rear,true,side);
                     continue;
                 }
-                Sheet(Wing,Pigment,(u,t)=>Bind(t),cells*8,54,frost?Finish.Petal:Finish.Membrane);
+                Sheet(Wing,Pigment,(u,t)=>Bind(t),cells*8,54,Finish.Membrane);
 
                 // Long central cell. Radial veins fork from either side of
                 // the cell to the border instead of all meeting at one point.
@@ -144,29 +133,6 @@ namespace Wildform
                 mesh.Tube(u=>Wing(Junction(u),Inner(u)),_=>Vector2.one*(scale*.016f),
                     _=>dark,u=>Bind(Inner(u)),Finish.Petal,31,7);
                 mesh.Tube(u=>Wing(u,1),_=>Vector2.one*(scale*.018f),_=>dark,_=>tip,Finish.Petal,84,7);
-
-                if(frost)
-                {
-                    // Faceted crystal blades grow out of the veins. Each has
-                    // a pointed end and a raised central ridge on both faces.
-                    for(int j=1;j<cells;j++)
-                    {
-                        float u=j/(float)cells;
-                        var root=Wing(u,.737f);
-                        var rim=Wing(u,1);
-                        var direction=(rim-root).normalized;
-                        var cross=(Wing(u+.012f,1)-Wing(u-.012f,1)).normalized;
-                        float reach=(.117f+.593f*rank)*(j%2==0?1:.54f)*(rear?.696f:1);
-                        var end=rim+scale*reach*(direction+Vector3.up*.218f);
-                        end+=scale*reach*mature*Apex(u)*new Vector3(.29f*side,.15f,0);
-                        float span=Vector3.Distance(Wing(u+.49f/cells,1),Wing(u-.49f/cells,1));
-                        mesh.Tube(t=>Vector3.Lerp(root,end,t),
-                            t=>new Vector2(.578f*span,.087f*scale)*(t<.39f?t/.39f:(1-t)/.61f),
-                            t=>Mix(azure,ivory,t),_=>tip,Finish.Iridescent,10,4,cross,0,
-                            (t,k)=>Mix(Mix(azure,glacial,.47f+.42f*Cos(k)),ivory,Ease(.44f,1,t)));
-                    }
-                    continue;
-                }
 
                 if(dust<=0)continue;
                 void Spot(float u,float t,float w,float h)

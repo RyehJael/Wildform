@@ -17,6 +17,17 @@ namespace Wildform
             Illustration((Trait)((int)Trait.Fire+(int)a-1),x,y,size);
         }
 
+        readonly System.Collections.Generic.Dictionary<Trait,Texture2D> tailIcons=new();
+        Texture2D flukeIcons;
+        Texture2D TailIcon(Trait part)
+        {
+            if(part==Trait.CrescentTail && game.Displayed[Branch.FlukeTail]>0)
+                return flukeIcons??=Resources.Load<Texture2D>("Wildform/FlukeTailPaths");
+            if(!tailIcons.TryGetValue(part,out var sheet))
+                tailIcons.Add(part,sheet=Resources.Load<Texture2D>("Wildform/"+part+"Paths"));
+            return sheet;
+        }
+
         void PathIcon(Trait part,AspectBranchInfo path,float x,float y,float size)
         {
             var sheet=part switch {
@@ -26,6 +37,7 @@ namespace Wildform
                 Trait.Wings=>FeatherIcons,
                 Trait.BatWings=>MembraneIcons,
                 Trait.MothWings=>LobeIcons,
+                _ when Catalogue.Get(part).Slot==Slot.Tail=>TailIcon(part),
                 _=>AspectIcons
             };
             if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
@@ -166,9 +178,6 @@ namespace Wildform
                 (Trait.LongEars,Aspect.Bloom)=>"Bend tall grass blades in the breeze.",
                 (Trait.Shell,Aspect.Bloom)=>"Open a lotus from a tightly folded bud.",
                 (Trait.Shell,Aspect.Moon)=>"Unfold the petals of a luminous night lily.",
-                (Trait.TaperTail,Aspect.Bloom)=>"Curl a flowering sprig above the hips.",
-                (Trait.SpadeTail,Aspect.Fire)=>"Ignite a torch at the end of the tail.",
-                (Trait.SpiritTails,Aspect.Fire)=>"Turn each tail into a dancing flame.",
                 (Trait.MothWings,Aspect.Moon)=>"Stretch starlit silk between silver veins.",
                 _=>AspectHints.Stage(part,choice,0)
             };

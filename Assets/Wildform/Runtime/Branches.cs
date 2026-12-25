@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Wildform
 {
-    // Catalogue order. Genome.SaveIndex reserves the former flower paths.
+    // Stable IDs also address the style thumbnails. Keep retired IDs vacant.
     public enum Branch
     {
         SpikedTail = 0,
@@ -80,7 +80,7 @@ namespace Wildform
         FrostTail = 70,
         MosaicWings = 71,
         SailWings = 72,
-        FrostWings = 73,
+        // 73 retired. Its journal slot is still read by Genome.
         SolarTalons = 74,
         VoltHooves = 75,
         FelineMuzzle = 76,
@@ -122,7 +122,7 @@ namespace Wildform
     public static class Branches
     {
         public const int Columns=10;
-        public static int Rows => (All.Length+Columns-1)/Columns;
+        public static int Rows => (SlotCount+Columns-1)/Columns;
         public static readonly BranchInfo[] All = {
             new(Branch.SpikedTail,Trait.Tail,"Spiked tail","Spike sweep",ActionType.Lash,"Grow paired spikes along the heavy tip."),
             new(Branch.ElongatedTail,Trait.Tail,"Elongated tail","Long sweep",ActionType.Lash,"Extend the tail while keeping its girth."),
@@ -197,7 +197,6 @@ namespace Wildform
             new(Branch.FrostTail,Trait.TuftTail,"Frost tail","Ice cleave",ActionType.Lash,"Gather a cluster of ice at the tip."),
             new(Branch.MosaicWings,Trait.MothWings,"Mosaic wings","Sun dance",ActionType.Glide,"Grow four lobes with branching veins."),
             new(Branch.SailWings,Trait.BatWings,"Sail wings","Thermal soar",ActionType.Glide,"Stretch long sails from clawed wrists."),
-            new(Branch.FrostWings,Trait.MothWings,"Frost wings","Ice veil",ActionType.Glide,"Spread crystalline flight surfaces."),
             new(Branch.SolarTalons,Trait.Talons,"Sunfire talons","Flare kick",ActionType.Leap,"Forge sweeping claws of molten gold."),
             new(Branch.VoltHooves,Trait.Hooves,"Thunder hooves","Storm stride",ActionType.Charge,"Wrap the ankles in forks of lightning."),
             new(Branch.FelineMuzzle,Trait.Snout,"Feline muzzle","Snarl",ActionType.Bite,"Broaden the nose and grow whisker pads."),
@@ -222,7 +221,15 @@ namespace Wildform
         };
         static readonly Dictionary<Trait,BranchInfo[]> byParent=All.GroupBy(x=>x.Parent)
             .ToDictionary(x=>x.Key,x=>x.ToArray());
-        public static BranchInfo Get(Branch id)=>All[(int)id];
+        static readonly BranchInfo[] byId=IndexById();
+        static BranchInfo[] IndexById()
+        {
+            var entries=new BranchInfo[All.Max(path=>(int)path.Id)+1];
+            foreach(var path in All)entries[(int)path.Id]=path;
+            return entries;
+        }
+        internal static int SlotCount=>byId.Length;
+        public static BranchInfo Get(Branch id)=>(uint)id<SlotCount?byId[(int)id]:null;
         public static BranchInfo[] For(Trait parent)=>byParent.TryGetValue(parent,out var group)
             ?group:Array.Empty<BranchInfo>();
     }

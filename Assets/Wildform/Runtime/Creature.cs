@@ -163,7 +163,6 @@ namespace Wildform
             Tint(Branch.Patchwork,0xf5cb81,0x7c390e,0xa45422,0xeec277,0x733818);
             Tint(Branch.JewelPlumes,0x17886f,0x0f2c39,0x128983,0x91efb4,0x27202b);
             Tint(Branch.SailWings,0x985236,0x3c2430,0xb84931,0xffb748,0xf1bc45);
-            Tint(Branch.FrostWings,0x91dcfc,0x26396e,0x457dcc,0xd4ffff,0x1195bf);
             if(g.Has(Trait.CrystalSkin))
             {
                 float k=g.Level(Trait.CrystalSkin)*(1-.41f*Intensity);
@@ -363,7 +362,7 @@ namespace Wildform
             // Seat the wing hinge on the fitted segments. Warping a resting
             // hindwing through each constriction would crumple its trailing edge.
             bool fitLobes=Has(Trait.MothWings) && (stance>0 || Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
-                || Has(Branch.MosaicWings) || Has(Branch.FrostWings) || genes[Proportion.Wingspan]>0);
+                || Has(Branch.MosaicWings) || genes[Proportion.Wingspan]>0);
             // The free margin of a broad mantle can reach past the end
             // of the torso. Fit the attachment before extending the web.
             fitLobes |= Has(Trait.MantleFins) && genes[Modifier.FinWidth]>0;
