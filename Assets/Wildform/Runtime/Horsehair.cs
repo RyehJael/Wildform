@@ -192,6 +192,11 @@ namespace Wildform
             float rise=Ease(.16f,1.32f,headY-lift);
             float length=1.28f+.54f*neckRank+.34f*Max(0,headY-lift)+.173f*(1-rise);
             float limit=HasSlot(Slot.Tail)?TailJoin()-.24f:rear+.26f;
+            // Reserve the last bend of a trailing curtain for the moving
+            // dock. The extended ice lip and Starfall's heavy tips are
+            // formed after the ordinary arc has already been measured.
+            bool train=HasSlot(Slot.Tail) && style.Path is AspectBranch.Glacier or AspectBranch.Starfall;
+            float curtainEnd=limit-(style.Path==AspectBranch.Glacier?.54f:.26f)*style.Branch;
             // Raised pinnae and feelers occupy the poll. Start the parting
             // behind their roots, with a shorter outward sweep until clear.
             bool part=Has(Trait.Antlers)||Has(Trait.SweptHorns)||Has(Trait.PlumeCrest)||Has(Trait.LongEars)
@@ -338,7 +343,7 @@ namespace Wildform
                     }
                     if(style.Stage>0)
                     {
-                        var bendShape=style.Bend(t,seed);
+                        var bendShape=style.Bend(t,seed)+style.Cascade(u,crest,t)*(crowded?.38f:1);
                         float cut=style.Family==Aspect.Frost?.42f+.44f*style.Branch:0;
                         if(style.Path==AspectBranch.Snowfall)cut=.42f*(1-style.Branch);
                         if(style.Path==AspectBranch.Lightning)cut=.57f*style.Branch;
@@ -353,6 +358,13 @@ namespace Wildform
                         bendWave*=1-.59f*draw;
                     }
                     path+=bendWave;
+                    if(train && path.z>curtainEnd)
+                    {
+                        float excess=path.z-curtainEnd;
+                        float turn=excess*excess/(.19f+excess)*style.Branch;
+                        path.z-=turn;
+                        path.x+=s*Min(.29f,.26f*turn);
+                    }
                     if(style.Stage>0 || lengthScale!=1 || gust!=0 || volume!=1 || ringlet!=0 || coverage!=0)
                     {
                         float distance=Max(0,path.z-p.z);

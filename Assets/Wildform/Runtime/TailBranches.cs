@@ -17,6 +17,7 @@ namespace Wildform
             var art=element==Aspect.None?default:new TailArt(genes,Trait.Tail);
             Color enamel=Mix(Colors.Belly,Colors.Glow,.197f);
             Color horn=Mix(Colors.Ink,Hex(0x563c38),.296f);
+            if(element!=Aspect.None)armedHinges=new int[count*4];
             for(int j=0;j<count;j++)
             {
                 float station=spear?.933f-.132f*j:.876f-.166f*j;
@@ -46,7 +47,7 @@ namespace Wildform
                     }
                     if(element!=Aspect.None)
                     {
-                        CarvedHorn(art,Spike,section.Axis,Section,skin,station,j*2+side,radius);
+                        ArmedBarb(art,spear,j,side,station,section.Axis,normal,at,skin,span,radius,Spike,Section);
                         continue;
                     }
                     mesh.Tube(Spike,Section,_=>horn,_=>skin,Finish.Enamel,31,20,section.Axis,0,
@@ -94,17 +95,22 @@ namespace Wildform
                     int startScale=mesh.Count;
                     float seed=Repeat(row*.33f+i*.237f,1);
                     var cut=element==Aspect.None?Vector4.zero:TailCut(art,center,seed);
+                    var crown=element==Aspect.None?Vector4.zero:ClubFacet(art,center,arc,row);
+                    float bevel=art.Path==AspectBranch.Caldera?art.At(center):0;
                     const int sides=18,rings=7;
                     for(int j=0;j<=rings;j++)
                     {
                         float layer=j/(float)rings;
                         float r=Max(.001f,Cos(layer*PI*.5f));
                         float h=Sin(layer*PI*.5f);
+                        // Broad basalt faces meet along squared bevels.
+                        r=Lerp(r,Sqrt(r),bevel)*(1+crown.w*h);
                         int start=mesh.Count;
                         for(int k=0;k<sides;k++)
                         {
                             float angle=k*(2*PI/sides);
                             float contour=r*(.96f+.043f*Cos(6*angle));
+                            if(bevel>0)contour=Lerp(contour,r*(1.08f-.093f*Cos(4*angle)),bevel);
                             float t=center+span*Sin(angle)*contour+.009f*h*h;
                             float a=arc+width*Cos(angle)*contour;
                             var direction=new Vector2(Cos(a),Sin(a));
@@ -122,10 +128,9 @@ namespace Wildform
                                 // shoulders as the club, including its underside.
                                 float energy=art.Strength*Ease(.9f-.89f*art.Strength,1.14f-.62f*art.Strength,t);
                                 float flute=Abs(Cos(3*angle+cut.z))*Min(1,2.82f*r);
-                                float exposed=Ease(-.55f,.3f,n.y);
-                                float q=h*energy;
-                                p+=boss*q*exposed*(n*(cut.x*.59f+flute*.45f)
-                                    +section.Axis*(cut.y*.66f+cut.z*.34f*flute));
+                                var flank=Vector3.Cross(section.Axis,n);
+                                p+=boss*h*energy*(n*(crown.x+.26f*flute)+h*
+                                    (section.Axis*crown.y+flank*crown.z));
                                 tint=Mix(tint,art.Paint(.18f+.59f*h+.2f*flute),energy);
                             }
                             var skin=Chain(tail,t);
@@ -183,7 +188,7 @@ namespace Wildform
             bool carved=genes.AspectOf(Trait.TaperTail)!=Aspect.None;
             var art=carved?new TailArt(genes,Trait.TaperTail):default;
             Vector2 Lancet(float t)=>new Vector2(.161f,.186f)*(.78f+.41f*rank)*Pow(1-t,.949f);
-            if(carved)CarvedHorn(art,Spur,Vector3.up,Lancet,tail[^1],station,2,.21f);
+            if(carved)SentinelBarb(art,start,axis,length,Spur);
             else mesh.Tube(Spur,Lancet,_=>barb,_=>tail[^1],Finish.Enamel,34,18,Vector3.right,0,
                 (t,a)=>Mix(barb,poison,.224f*Pow(Abs(Cos(3*a)),7)+.66f*Ease(.61f,.997f,t)));
             for(int side=-1;side<=1;side+=2)
@@ -230,20 +235,15 @@ namespace Wildform
                 float energy=carved?art.Strength*Ease(.92f-.95f*art.Strength,1.17f-.65f*art.Strength,start):0;
                 // Each bell sits inside the following one, with dark seams
                 // separating the buff keratin rings and a round terminal button.
-                mesh.Tube(t=>path(U(t)),t=>
+                Vector3 Center(float t)=>path(U(t));
+                mesh.Tube(Center,t=>
                 {
                     float roll=Pow(Clamp01(Sin(t*PI)),.491f);
                     float w=(.72f+.328f*roll)*(1-.093f*Ease(.71f,.816f,t));
                     if(end)w*=Sqrt(1-Pow(t,4));
-                    if(carved)
-                    {
-                        var cut=TailCut(art,U(t),j*.371f+t*.51f);
-                        float amount=energy*roll;
-                        return new Vector2(.834f*Lerp(1,.37f+.68f*cut.w,amount),
-                            Lerp(1,.66f+.41f*cut.x,amount))*w*width;
-                    }
                     return new Vector2(w*.834f,w)*width;
-                },t=>Mix(Colors.Ink,amber,t),t=>Chain(tail,U(t)),Finish.Enamel,17,20,Vector3.right,.012f,
+                },t=>Mix(Colors.Ink,amber,t),t=>Chain(tail,U(t)),Finish.Enamel,
+                carved?BellRows:17,carved?BellSides:20,Vector3.right,.012f,
                 (t,a)=>
                 {
                     var color=Mix(Colors.Ink,amber,Ease(.087f,.394f,t));
@@ -253,7 +253,11 @@ namespace Wildform
                     float seam=Pow(Abs(Cos(3*a+.49f*t)),7);
                     return Mix(color,art.Paint(.14f+.59f*Sin(t*PI)+.23f*seam),energy);
                 });
-                if(carved)DetailRange(first,Detail.TailScale,f,0,U(0),Min(1,U(1)));
+                if(carved)
+                {
+                    FluteRattle(art,Center,first,j,f,energy,width);
+                    DetailRange(first,Detail.TailScale,f,0,U(0),Min(1,U(1)));
+                }
                 Bud(Trait.TaperTail,first,path(start));
             }
         }

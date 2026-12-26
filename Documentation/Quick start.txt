@@ -11,7 +11,7 @@ on the right. The creature changes immediately. Open another category
 to add a head, legs, a tail, wings or markings. A check marks a fitted
 part. Click it again at any time to edit it.
 
-Press F for 25 starting forms. Press F again for 13 variations.
+Press F for 25 starting forms. Press F again for 15 variations.
 Choose Aurelith. Press 1 to idle, 2 to walk or 3 to run.
 Open Mane → Aspects → Moon. Lower Aurora to shorten its light trail.
 Use Z to undo any change, including replacing a part or loading a form.
@@ -22,6 +22,10 @@ Each row controls one feature. Press + or - to take one step. Hold
 either button to repeat. Each step has its own undo. Dragging on the
 creature only turns the camera. Base stage comes first, followed by
 two to four details. The entire set fits on one screen.
+
+Choose Ancient Tortoise or Sea Turtle from Variations. Open Back →
+Shell and switch Profile. Lower Base stage to 1, then raise it to 5.
+Rotate the animal to look under the rim at the belly plates.
 
 Try Body → Segmented body. Set Segments to 8, then press + three
 times on Segment length for 1.3×. Increase Thickness. Add a ninth

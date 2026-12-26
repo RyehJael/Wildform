@@ -26,6 +26,74 @@ namespace Wildform
                 Branch=Step/(float)AspectBranches.MaxRank;
             }
 
+            // Sculpt the whole ruff as well as each curl. The same lobes
+            // line up through the undercoat and the longer guard hairs.
+            // Measure around the cheeks so the chin can still clear the feet.
+            public float RuffLine(float angle)
+            {
+                float a=Abs(angle), top=Max(0,Cos(angle)), side=Sin(a);
+                float point=Pow(.5f+.5f*Cos(12*a),3);
+                float wave=Cos(6*a);
+                float parent=Family switch {
+                    Aspect.Fire=>.21f*top+.15f*point-.075f*side,
+                    Aspect.Frost=>.11f*wave-.09f*top+.12f*side,
+                    Aspect.Bloom=>.13f*side+.093f*Cos(4*a),
+                    Aspect.Storm=>.18f*top-.17f*side+.08f*Sin(7*angle),
+                    Aspect.Moon=>.21f*side-.18f*top+.11f*Cos(3*a),
+                    _=>.19f*point+.14f*top-.04f*side
+                };
+                float next=Path switch {
+                    AspectBranch.Phoenix=>.29f*top+.19f*Cos(5*a),
+                    AspectBranch.Caldera=>-.21f*top+.16f*side-.15f*point,
+                    AspectBranch.Glacier=>.21f*wave+.19f*top,
+                    AspectBranch.Snowfall=>.24f*side-.16f*top+.09f*Cos(2*a),
+                    AspectBranch.Orchard=>.23f*Cos(5*a)+.14f*side,
+                    AspectBranch.Briar=>.32f*point-.18f+.04f*wave,
+                    AspectBranch.Tempest=>.23f*Sin(4*angle)+.17f*side-.16f*top,
+                    AspectBranch.Lightning=>.39f*point-.22f*side,
+                    AspectBranch.Eclipse=>.14f*side-.27f*top,
+                    AspectBranch.Daybreak=>.29f*top+.13f*Cos(9*a),
+                    AspectBranch.Starfall=>.08f*point-.14f*side-.18f*top,
+                    _=>0
+                };
+                return 1+Power*Power*Lerp(parent,next,Branch)*(1-Ease(1.66f,2.89f,a));
+            }
+
+            // The long parting has a lifted upper row and two curtains.
+            // Shape the entire hem from poll to shoulder, keeping the
+            // strand's own oscillation much finer than the silhouette.
+            public Vector3 Cascade(float u,bool crest,float t)
+            {
+                float crestLift=crest?1:.36f;
+                float fan=Sin(PI*u);
+                float lobes=Cos(11*u);
+                float drop=crest?.22f:1;
+                float lift=Sin(PI*t);
+                var main=Family switch {
+                    Aspect.Fire=>new Vector3(.084f*lobes,crestLift*(.31f+.19f*lobes),-.19f*fan),
+                    Aspect.Frost=>new Vector3(.16f*fan,-drop*(.24f+.12f*lobes),-.14f*u),
+                    Aspect.Bloom=>new Vector3(.21f*fan,.18f*lobes-.1f*drop,.19f*fan),
+                    Aspect.Storm=>new Vector3(-.12f*fan,.23f*lift,.32f+.21f*lobes),
+                    Aspect.Moon=>new Vector3(.19f*lift,.28f*Sin(7*u+3*t),.18f*fan),
+                    _=>new Vector3(.13f*fan,.26f*crestLift,.26f*(1-u))
+                };
+                var next=Path switch {
+                    AspectBranch.Phoenix=>new Vector3(.18f*lift,.43f*crestLift+.19f*lobes,.41f*fan),
+                    AspectBranch.Caldera=>new Vector3(.22f*fan,-.2f*drop,-.35f*fan),
+                    AspectBranch.Glacier=>new Vector3(.1f*u,.31f*(1-u)-.23f*drop,.28f*u),
+                    AspectBranch.Snowfall=>new Vector3(.22f*lift,.27f*lift-.35f*drop,.28f*fan),
+                    AspectBranch.Orchard=>new Vector3(.24f*fan,.23f*lobes+.31f*lift,-.26f*fan),
+                    AspectBranch.Briar=>new Vector3(.16f*lobes,.25f*Sin(17*u+4*t),.29f*lobes),
+                    AspectBranch.Tempest=>new Vector3(.19f*Cos(6*t),.34f*Sin(7*t-5*u),.32f*fan),
+                    AspectBranch.Lightning=>new Vector3(-.1f*fan,.27f*lobes,.41f+.29f*lobes),
+                    AspectBranch.Eclipse=>new Vector3(.13f*lift,-.23f*drop,-.28f*fan),
+                    AspectBranch.Daybreak=>new Vector3(.16f*fan,.37f*crestLift+.17f*lobes,.31f*(1-u)),
+                    AspectBranch.Starfall=>new Vector3(.14f*lift,.21f*lift-.33f*drop,.49f*fan),
+                    _=>Vector3.zero
+                };
+                return Vector3.Lerp(main,next,Branch)*Power*Power*Ease(.03f,1,t);
+            }
+
             public Vector3 Bend(float t,float phase)
             {
                 if(Stage==0)return Vector3.zero;

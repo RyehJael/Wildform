@@ -58,15 +58,14 @@ namespace Wildform
             float width=genes.Scale(Modifier.BackWidth);
             float sweep=genes[Modifier.BackSweep]*.049f;
             if(height==1 && width==1 && sweep==0)return;
-            bool shell=part==Trait.Shell && genes.AspectOf(part) is not (Aspect.Bloom or Aspect.Moon);
             Vector3 Map(Vector3 p)
             {
                 var d=p-seat;
-                float rise=shell?Max(0,p.y-Surface(Clamp(p.z,.015f,rear-.02f),PI*.5f).y+.108f):d.y;
+                float rise=d.y;
                 float blend=Ease(-.03f,.15f,Abs(rise));
                 p.y+=(height-1)*rise*blend;
                 p.x+=(width-1)*d.x*blend;
-                if(!shell)p.z+=(width-1)*d.z*blend;
+                p.z+=(width-1)*d.z*blend;
                 p.z+=sweep*rise*blend*Sqrt(height);
                 return p;
             }

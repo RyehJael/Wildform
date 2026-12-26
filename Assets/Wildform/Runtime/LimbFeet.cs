@@ -249,8 +249,18 @@ namespace Wildform
                         if(lowRuff && f<.5f) elevation=Min(elevation,-.346f);
                         if(HasSlot(Slot.Sides) && (Has(Trait.Plates)||Has(Trait.DorsalFin)||Has(Trait.Shell)))
                             elevation=Min(elevation,-.164f);
-                        start.y=center.y+h*elevation;
+                        // A full carapace carries the shoulder and hip under
+                        // its rim, on either side of the ventral plates.
                         width=Max((column?.56f:.614f)*localWidth,Max(footSize*breadth+.047f,thick*1.29f));
+                        if(Has(Trait.Shell) && !HasSlot(Slot.Sides))
+                        {
+                            float armor=Ease(2,5,genes[Trait.Shell]);
+                            float pillarSpread=column?Ease(2,4,genes[Trait.Shell]):0;
+                            elevation=Min(elevation,Lerp(.63f,.014f,armor));
+                            start.x+=side*localWidth*(.195f*armor+.144f*pillarSpread);
+                            width+=localWidth*.094f*pillarSpread;
+                        }
+                        start.y=center.y+h*elevation;
                         float baseZ=f>.5f?z+.118f:z-.075f;
                         contactZ=Lerp(contactZ,baseZ,Ease(.61f,1.49f,spacing));
                         if(f>.5f && leg==Trait.Haunches)contactZ+=.123f;

@@ -22,8 +22,8 @@ namespace Wildform
                 float r=.082f+.036f*rank;
                 if(genes.AspectRank(Trait.Horn)>0)
                 {
-                    AspectQuill(Trait.Horn,t=>Curve(seat-Vector3.up*.081f,bend,tip,t),_=>head,
-                        Vector3.right,r,r,side);
+                    CarveHorn(HornForm.Velvet,t=>Curve(seat-Vector3.up*.081f,bend,tip,t),
+                        r,(tip-seat).magnitude,side);
                     Bud(Trait.Horn,first,seat);
                     continue;
                 }

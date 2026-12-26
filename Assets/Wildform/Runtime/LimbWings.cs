@@ -12,6 +12,9 @@ namespace Wildform
 
         float ShoulderZ => .131f+stretch*(Has(Trait.BladeFins)?.082f:.26f)+(Has(Trait.FanEars)?.244f:0)+(Has(Trait.Mane) && !neckType.HasValue?.17f:0);
 
+        bool TurtleFins=>genes[Modifier.ShellProfile]==1 && !HasLegs && !Has(Branch.Rorqual) &&
+            genes.AspectRank(Trait.BladeFins)==0;
+
         // Each design starts on the same lateral arc. The leading edge is kept
         // behind the widest sweep of the outer ears, including the folded pose.
         void Flanks(bool fitted=false)
@@ -26,6 +29,7 @@ namespace Wildform
             }
             float angle=Has(Trait.Shell) || Has(Trait.Mane) ? .168f :
                 Has(Trait.BladeFins) && !HasLegs ? -.327f : Has(Trait.GillFrills) ? .124f : .306f;
+            if(part==Trait.BladeFins && TurtleFins)angle=-.351f;
             if(part==Trait.Fins && !HasLegs)
                 angle=Lerp(angle,-.142f,Max(L(Trait.PuffBody),L(Trait.DiscBody)));
             if(Has(Trait.BladeFins) && Has(Trait.Haunches) && !Has(Trait.Shell))
@@ -244,6 +248,11 @@ namespace Wildform
 
         void BladeFin(Vector3 p,int s,float rank,int joint,int tip)
         {
+            if(TurtleFins)
+            {
+                TurtlePaddle(p,s,rank,false,t=>new Skin(joint,tip,Ease(.32f,.85f,t)));
+                return;
+            }
             float size=.79f+1.114f*rank;
             int stage=genes[Trait.BladeFins];
             float age=Ease(.2f,1,rank);
@@ -300,6 +309,24 @@ namespace Wildform
             }
         }
 
+        // The front flipper sweeps from a thick wrist into a long, curved
+        // blade. The much shorter steering paddle points back past the rim.
+        void TurtlePaddle(Vector3 seat,int side,float rank,bool hind,Func<float,Skin> bind)
+        {
+            float size=.48f+.52f*rank;
+            Vector3 Path(float t)=>seat+size*(hind?
+                new Vector3(side*(-.117f+.676f*t),-.064f*t,.951f*t*t):
+                new Vector3(side*(-.167f+2.34f*t-.48f*t*t),-.174f*Sin(PI*t),1.24f*t*t-.27f*t));
+            Vector2 Chord(float t)
+            {
+                float fan=.61f+.53f*Sin(PI*t);
+                float round=Pow(Clamp01(1-t*t),.43f);
+                return size*round*new Vector2((hind?.319f:.424f)*fan,.038f+.097f*(1-t));
+            }
+            mesh.Tube(Path,Chord,_=>Colors.Base,bind,Finish.Foot,42,22,Vector3.forward,0,
+                (t,a)=>Mix(Colors.Base,Colors.Belly,.78f*Ease(-.16f,.27f,side*Sin(a))));
+        }
+
         // Each auxiliary foil has its own socket. A long trailing edge on the
         // primary fin must never pull the pelvic pair off the back of the fish.
         void Finlets(int s,float rank,float mount,bool fitted)
@@ -307,11 +334,13 @@ namespace Wildform
             int count=genes[Modifier.FinPairs]-1;
             for(int i=0;i<count;i++)
             {
-                float z=Lerp(mount,rump+.119f,(i+1f)/count);
-                var at=Surface(z,s>0?-.674f:PI+.674f);
+                float z=Lerp(mount,TurtleFins?rear*.823f:rump+.119f,(i+1f)/count);
+                float angle=TurtleFins?-.41f:-.674f;
+                var at=Surface(z,s>0?angle:PI-angle);
                 if(fitted)at=Reshape(at);
                 int first=mesh.Count;
-                mesh.Tube(t=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t),
+                if(TurtleFins)TurtlePaddle(at,s,rank,true,_=>Backbone(z));
+                else mesh.Tube(t=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t),
                     t=>new Vector2(.238f,.063f)*Pow(1-t,.653f)*rank,
                     t=>Mix(Colors.Belly,Colors.Ink,t*.463f),_=>Backbone(z),Finish.Enamel,20,14,Vector3.forward);
                 Bud(Trait.BladeFins,first,at);
@@ -381,7 +410,7 @@ namespace Wildform
                 int s=i*2-1;
                 float flap=amplitude*Sin(stroke);
                 float lag=amplitude*.51f*Sin(stroke-.816f);
-                if(blade)
+                if(blade && !TurtleFins)
                 {
                     // Pectoral hydrofoils steer and trim while the tail drives.
                     float bank=Sin(age*1.456f+s*.723f);

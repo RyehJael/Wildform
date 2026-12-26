@@ -60,8 +60,7 @@ namespace Wildform
         void Shelves()
         {
             float rank=L(Branch.FungalPlates);
-            var element=genes.AspectOf(Trait.Plates);
-            float power=Power(Trait.Plates);
+            var art=new BackArt(genes,Trait.Plates);
             bool narrow=HasSlot(Slot.Sides);
             float span=Max(.41f,TailJoin()-.315f);
             // Grow the shelf as well as the row count on very long trunks.
@@ -82,6 +81,12 @@ namespace Wildform
                 var top=socket+new Vector3(sign*.34f*w,h,0);
                 int first=mesh.Count;
                 var skin=Backbone(z);
+                if(art.Strength>0)
+                {
+                    FungalBracket(art,socket,skin,sign,row,u,h,w,step,size,gills,rings);
+                    Bud(Trait.Plates,first,socket);
+                    continue;
+                }
                 Color cream=Mix(Colors.Belly,Hex(0xffcf87),.68f);
                 Color rust=Mix(Hex(0xa7223c),Colors.Ink,.196f);
                 mesh.Tube(t=>Vector3.Lerp(socket-Vector3.up*.094f,top,t),
@@ -102,15 +107,6 @@ namespace Wildform
                         float y=underside?-.094f*Cos(PI*t)-.036f*gill*r:
                             .171f*Pow(Clamp01(-Cos(PI*t)),.818f);
                         y+=r*(.036f*Sin(4*a+row)+.088f*sign*Cos(a));
-                        if(element!=Aspect.None)
-                        {
-                            flute+=power*Fluting(element,t,a);
-                            y+=power*(element switch {
-                                Aspect.Fire=>.31f*(1-r),Aspect.Frost=>.16f*r*Abs(Cos(3*a)),
-                                Aspect.Bloom=>.22f*Sin(5*a)*r,Aspect.Storm=>.12f*r*Sin(3*a),
-                                Aspect.Moon=>.32f*r*Cos(a),_=>.15f*r*Cos(11*a)
-                            });
-                        }
                         var p=top+new Vector3(w*r*flute*Cos(a),y*size,step*.622f*r*flute*Sin(a));
                         float band=.5f+.5f*Cos(23*r+.59f*Sin(5*a));
                         Color c=underside?Mix(Hex(0xa05039),cream,.31f+.661f*gill):

@@ -26,12 +26,12 @@ namespace Wildform
             // Their stalks move with the nearest guard's shorter set of joints.
             bool display=!brush && Has(Branch.EyeFan);
             float reach=covert?.674f:1;
-            Vector3 arc=brush?SpiritArc(art,t,side,lane):PlumeArc(art,t,side,lane);
+            Vector3 arc=brush?SpiritArc(art,t,side,lane):
+                display?EyeFanArc(art,t,side,lane,covert):
+                Has(Branch.FlameTrain)?FlameTrainArc(art,t,side,lane):PlumeArc(art,t,side,lane);
             if(display)
             {
                 float gap=HasSlot(Slot.Sides)?1.046f:0;
-                float stem=Max(.2f*t,.57f*arc.z-.33f*arc.y);
-                arc=new Vector3(1.19f*arc.x,.75f*arc.z+.67f*arc.y,stem);
                 arc.z+=gap*t*(2-t)/length;
                 // Tilt the second course toward the outer face.
                 if(covert)arc.z+=.24f*t;
@@ -227,7 +227,7 @@ namespace Wildform
 
         // Model the section of the lock along the whole curve. The old
         // cross-section remains under the paint until the wave reaches it.
-        static Vector2 TrainSection(TailArt art,bool brush,bool display,float t,float side,float phase,float width,Vector2 natural)
+        Vector2 TrainSection(TailArt art,bool brush,bool display,float t,float side,float phase,float width,Vector2 natural)
         {
             float bell=Clamp01(Sin(PI*t));
             float point=1-t;
@@ -265,11 +265,10 @@ namespace Wildform
             };
             var section=Vector2.Lerp(envelope,target,art.At(t));
             float span=section.x*width;
-            if(display)
+            if(display || !brush && Has(Branch.FlameTrain))
             {
-                // Transport the iridescent eye and its covering barbs too.
-                span*=.88f+.51f*Ease(.53f,.7f,t)*(1-Ease(.84f,.96f,t));
-                span=Max(span,natural.x*.74f);
+                span*=TrainBarbs(art,display,t,side,phase);
+                if(display)span=Max(span,natural.x*.65f);
             }
             float depth=span*section.y*(brush?1:.247f);
             return Vector2.Lerp(natural,new Vector2(span,depth),TrainGrowth(art,t));
@@ -281,6 +280,28 @@ namespace Wildform
         void PoseTrain(float time,float travel,float offset,float u,ref float pitch,ref float wag,ref float roll)
         {
             bool brush=Has(Trait.SpiritTails);
+            float k=tailArt.Strength;
+            float change=tailArt.At(u);
+            var response=Has(Branch.EyeFan)?EyeFanMotion(tailArt,time,u,offset):
+                Has(Branch.FlameTrain)?FlameTrainMotion(tailArt,time,u,offset):
+                TrainMotion(brush,time,offset,u,change);
+            // A stiff formation banks from the hip. Avoid transmitting
+            // the normal animal wag all the way down every prismatic spike.
+            float rigid=tailArt.Path switch {
+                AspectBranch.Glacier=>1,AspectBranch.Caldera=>.83f,AspectBranch.Briar=>.57f,
+                _=>0f
+            };
+            float resistance=Lerp(tailArt.Family==Aspect.Frost?.81f:.2f,rigid,change);
+            wag*=1-resistance*k*(1-.72f*travel);
+            pitch*=1-.71f*resistance*k*(1-travel);
+            float weight=k*(.35f+.65f*u)*(1-.43f*travel);
+            pitch+=response.x*weight*(brush?.64f:1);
+            wag+=response.y*weight*(brush?1:.65f);
+            roll+=response.z*weight;
+        }
+
+        Vector3 TrainMotion(bool brush,float time,float offset,float u,float change)
+        {
             float s=offset,e=Abs(s);
             float delay=u*(brush?4.2f:5.3f);
             float gap=brush?e*4.71f:s*2.8f;
@@ -317,22 +338,7 @@ namespace Wildform
                 AspectBranch.Starfall=>new Vector3(3.64f*Sin(phase*1.38f+gap),2.33f*open,1.8f*drift),
                 _=>parent
             };
-            float k=tailArt.Strength;
-            float change=tailArt.At(u);
-            var response=Vector3.Lerp(parent,specialized,change);
-            // A stiff formation banks from the hip. Avoid transmitting
-            // the normal animal wag all the way down every prismatic spike.
-            float rigid=tailArt.Path switch {
-                AspectBranch.Glacier=>1,AspectBranch.Caldera=>.83f,AspectBranch.Briar=>.57f,
-                _=>0f
-            };
-            float resistance=Lerp(tailArt.Family==Aspect.Frost?.81f:.2f,rigid,change);
-            wag*=1-resistance*k*(1-.72f*travel);
-            pitch*=1-.71f*resistance*k*(1-travel);
-            float weight=k*(.35f+.65f*u)*(1-.43f*travel);
-            pitch+=response.x*weight*(brush?.64f:1);
-            wag+=response.y*weight*(brush?1:.65f);
-            roll+=response.z*weight;
+            return Vector3.Lerp(parent,specialized,change);
         }
     }
 }

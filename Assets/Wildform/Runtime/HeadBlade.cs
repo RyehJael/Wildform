@@ -84,8 +84,12 @@ namespace Wildform
             // A flattened back-swept keel. The front of its high, convex
             // leading edge rises directly out of the occipital surface.
             if(genes.AspectRank(Trait.CranialBlade)>0)
-                AspectQuill(Trait.CranialBlade,Spine,_=>head,Vector3.up,thickness,.159f*width);
-            else mesh.Tube(Spine,t=>new Vector2(.171f*width,thickness*(1+.317f*Sin(PI*t)))*
+            {
+                CrownKeel(Spine,charge,span,rise,thickness,ridge);
+                Bud(Trait.CranialBlade,first,seat);
+                return;
+            }
+            mesh.Tube(Spine,t=>new Vector2(.171f*width,thickness*(1+.317f*Sin(PI*t)))*
                     (Pow(1-t,.816f)*Sqrt(Ease(0,.227f,t))),t=>Mix(baseColor,tip,t),_=>head,Finish.Leg,48,38,Vector3.right,0,
                 (t,a)=>{
                     float bar=Ease(-.191f,.616f,Sin(a));

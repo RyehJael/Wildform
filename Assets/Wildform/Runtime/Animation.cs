@@ -382,6 +382,7 @@ namespace Wildform
                 }
             }
             AnimateHead(breath,stride,bite,look);
+            PoseCrown();
         }
 
         void AnimateTrunk(float breath,float sweep,float alert)

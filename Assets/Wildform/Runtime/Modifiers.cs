@@ -40,10 +40,11 @@ namespace Wildform
         VerdantHue, VerdantSaturation, VerdantLightness,
         MelaninHue, MelaninSaturation, MelaninLightness,
         AmberHue, AmberSaturation, AmberLightness,
-        HeadTurn, BeamReach, BrushLength, HairSilver, HairTrail, FurLength, MarkBorder, IrisGlow, LeadStep, EyeOpening
+        HeadTurn, BeamReach, BrushLength, HairSilver, HairTrail, FurLength, MarkBorder, IrisGlow, LeadStep, EyeOpening,
+        ShellProfile
     }
 
-    public enum ModifierUnit { Scale, Offset, Count, Angle, Stroke }
+    public enum ModifierUnit { Scale, Offset, Count, Angle, Stroke, ShellProfile }
 
     /// <summary>Integer steps. Count, angle and stroke controls report their actual
     /// setting. Scale and offset controls are relative to the selected form.</summary>
@@ -93,6 +94,7 @@ namespace Wildform
             Modifier.WingTaper=>"Narrow both pairs into long pointed wings",
             Modifier.TailPlane=>"Turn an upright tail fin into horizontal flukes",
             Modifier.SwimStroke=>"Choose a side-to-side or up-and-down stroke",
+            Modifier.ShellProfile=>"Choose a high dome or a low, tapered shell",
             Modifier.FinSweep or Modifier.WingSweep or Modifier.BackSweep=>"Sweep the tips toward the tail",
             Modifier.HairCoverage=>"Extend the roots along the neck",
             Modifier.HairFlow=>"Change how far the locks stream behind",
@@ -120,6 +122,7 @@ namespace Wildform
                 ModifierUnit.Count=>value.ToString(invariant),
                 ModifierUnit.Angle=>(5*value).ToString(invariant)+"°",
                 ModifierUnit.Stroke=>value==0?"Lateral":"Vertical",
+                ModifierUnit.ShellProfile=>value==0?"Tortoise":"Sea turtle",
                 _=>value.ToString("+0;-0;0",invariant)
             };
         }
@@ -323,6 +326,7 @@ namespace Wildform
             Add(Modifier.IrisGlow,"Eye shine",0,20);
             Add(Modifier.LeadStep,"Lead step");
             Size(Modifier.EyeOpening,"Openness",-22,14);
+            Add(Modifier.ShellProfile,"Profile",0,1,ModifierUnit.ShellProfile);
             return result;
         }
 
@@ -381,6 +385,7 @@ namespace Wildform
                     Slot.Back=>part switch {
                         Trait.Mane or Trait.FlowMane=>Offer(HairCoverage,HairSilver),
                         Trait.DorsalFin=>Offer(BackHeight,Dorsals,BackPosition,BackSweep),
+                        Trait.Shell=>Offer(ShellProfile,BackHeight,BackWidth,BackPosition),
                         _=>Offer(BackHeight,BackWidth,BackPosition)
                     },
                     Slot.Marking=>part is Trait.Spots or Trait.Stripes or Trait.Rosettes?
@@ -487,6 +492,7 @@ namespace Wildform
                                 Modifier.HairSilver,Modifier.HairTrail);
                         else Offer(Modifier.BackHeight,Modifier.BackWidth,Modifier.BackPosition,Modifier.BackSweep);
                         if(part==Trait.DorsalFin)Offer(Modifier.Dorsals);
+                        if(part==Trait.Shell)Offer(Modifier.ShellProfile);
                         break;
                     case Slot.Marking:
                         Offer(Modifier.PatternScale,Modifier.PatternShift,Modifier.PatternContrast,Modifier.PatternHue);

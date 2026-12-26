@@ -127,12 +127,23 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     }
     if (kind == 6)
     {
-        float d = HexEdge(p.xz*2.85);
-        float h = 1-smoothstep(.31,.51,d);
-        normalWS = Relief(normalWS,world,.034*h);
-        color = lerp(color,_Glow.rgb,.14+.13*h);
-        color = lerp(color,_Ink.rgb,smoothstep(.42,.46,d));
-        color = lerp(color,_Glow.rgb,smoothstep(.474,.497,d)*.85);
+        // Radius follows each polygon's actual perimeter, including the
+        // vertical marginal scutes and the paired plates under the animal.
+        float r=uv.x, age=abs(uv.w);
+        float speckle=Grain(p*37)-.5;
+        float band=r+.049*noise+.014*speckle;
+        float rings=cos(34*band+1.6*sin(4*band));
+        float wear=(1-smoothstep(.027,.126,fwidth(r)))*age;
+        float seam=smoothstep(.915,.994,r)*uv.y;
+        float lip=smoothstep(.76,.913,band)*(1-seam)*uv.y;
+        float3 ochre=float3(.93,.696,.359);
+        float flecks=Grain(17*p+.75*noise);
+        float grain=uv.w<0 ? .41*smoothstep(.49,.85,flecks+.23*noise) :
+            .098*(1+rings)*wear+.071*speckle;
+        color*=.91+.26*noise+.113*speckle+.13*(1-r);
+        color=lerp(color,ochre,saturate(grain+.18*lip+.138*age*(1-smoothstep(.08,.42,band))));
+        color=lerp(color,color*.32,seam);
+        normalWS=Relief(normalWS,world,.0016*wear*rings-.006*seam+.001*speckle);
     }
 
     float3 original = color;

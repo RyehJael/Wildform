@@ -116,7 +116,8 @@ namespace Wildform
                     sweep*=genes.Scale(Modifier.BackWidth);
                     return Seat(u)+new Vector3(fold*t,sign*(t*h-.041f),sweep*t+.057f*genes[Modifier.BackSweep]*t*t);
                 }
-                RayFin(part,Ray,(u,t)=>Chain(joints,u),.59f+.41f*rank);
+                if(k>0)FlowingVeil(Ray,u=>Chain(joints,u),sign,depth,reach,rank);
+                else RayFin(part,Ray,(u,t)=>Chain(joints,u),.59f+.41f*rank);
                 Bud(part,first,Seat(.412f));
             }
             if(!free)return;
@@ -136,7 +137,7 @@ namespace Wildform
                     chain[j]=Joint("Pelvic thread "+s+"."+j,Silk(j*.249f),j==0?body:chain[j-1]);
                 Skin Bind(float t)=>Chain(chain,t);
                 if(k>0)
-                    AspectQuill(part,Silk,Bind,Vector3.forward,.044f,.028f,s);
+                    PelvicSilk(Silk,Bind,s,drop);
                 else
                     mesh.Tube(Silk,t=>new Vector2(.024f,.048f)*(.6f+.4f*rank)*Pow(1-t,.629f),
                         t=>Mix(Colors.Glow,Colors.Belly,Ease(.04f,.56f,t)),Bind,Finish.Enamel,36,10);
@@ -147,6 +148,10 @@ namespace Wildform
 
         void DriftVeils(float spread)
         {
+            const Trait part=Trait.VeilFins;
+            float strength=Power(part);
+            var path=genes.AspectBranchOf(part);
+            float branch=genes.AspectBranchRank(part)/(float)AspectBranches.MaxRank;
             for(int i=0;i<veilRays.Length;i++)
             {
                 bool thread=i>=2;
@@ -156,6 +161,38 @@ namespace Wildform
                     float wave=Tau*motion.fin-j*.77f-i*.82f;
                     float flutter=Sin(wave)*(2.57f+2.16f*walk);
                     float trail=thread?-3.72f*walk:(i==0?1:-1)*(5.3f*walk-6.7f*spread);
+                    if(strength>0)
+                    {
+                        // The fin stroke travels down the web independently
+                        // of the surface ripples. A frozen ray flexes very
+                        // little, while a streamer continues to undulate.
+                        float u=j/(rays.Length-1f),delay=i*.74f+(thread?1.32f:0);
+                        float s=age-delay-.63f*u;
+                        float flex=genes.AspectOf(part) switch {
+                            Aspect.Fire=>Sin(4.74f*s+wave),
+                            Aspect.Frost=>-.81f*Sin(wave),
+                            Aspect.Bloom=>Sin(1.06f*s)*Cos(PI*u),
+                            Aspect.Storm=>1.32f*Sin(3.2f*s+2*u)*(.67f+.33f*Cos(age)),
+                            Aspect.Moon=>Cos(1.12f*s-3*u),
+                            _=>.62f*Sin(1.71f*s-4*u)
+                        };
+                        float current=path switch {
+                            AspectBranch.Phoenix=>1.48f*Sin(2.48f*s),
+                            AspectBranch.Caldera=>-.57f*Sin(wave)+.24f*Sin(1.74f*s),
+                            AspectBranch.Glacier=>-1.23f*Sin(wave),
+                            AspectBranch.Snowfall=>.78f*Sin(1.25f*s-5*u)*Cos(2*s),
+                            AspectBranch.Orchard=>1.14f*Sin(.94f*s)*Sin(PI*u*4),
+                            AspectBranch.Briar=>-.45f*Sin(wave)+.59f*Cos(s-3*u),
+                            AspectBranch.Tempest=>1.23f*Cos(1.95f*s-4*u),
+                            AspectBranch.Lightning=>2*Pow(Max(0,Cos(3.17f*s)),18)-.59f*Sin(wave),
+                            AspectBranch.Aurora=>1.57f*Sin(1.43f*s-2.38f*u),
+                            AspectBranch.Eclipse=>1.38f*Sin(.88f*s-3*u+Sin(s)),
+                            AspectBranch.Daybreak=>Cos(1.51f*s+u)*Cos(PI*u),
+                            AspectBranch.Starfall=>Sin(2.17f*s-5*u)*(.46f+u),
+                            _=>flex
+                        };
+                        flutter+=strength*Lerp(flex,current,branch)*(thread?.84f:1.67f)*(1+.34f*walk);
+                    }
                     bones[rays[j]].localRotation=Quaternion.Euler(trail+.73f*Cos(wave),flutter*.61f,flutter);
                 }
             }
@@ -166,14 +203,19 @@ namespace Wildform
         void PufferQuills()
         {
             const Trait part=Trait.Quills;
-            float rank=L(part), k=Power(part);
-            var a=genes.AspectOf(part);
+            float rank=L(part);
+            var art=new BackArt(genes,part);
             bool crowded=HasLegs || genes.CanFly;
             // A swept crest reaches over the nape. Behind a broad wing
             // hinge the rows close into a single midline ridge.
             float firstRow=Has(Trait.CranialBlade)?Min(.547f,.38f*rear):.105f;
             bool ridge=Has(Trait.BatWings) || Has(Trait.Wings);
-            float last=TailJoin()-(HasSlot(Slot.Tail)?.117f:.243f);
+            bool tailed=HasSlot(Slot.Tail);
+            float last=TailJoin()-(tailed?.117f:.243f);
+            // Draw the last ranks up the curved flank before the longer
+            // streamers turn aft. Leave room for the fan's lateral beat.
+            float train=tailed && art.Path is AspectBranch.Starfall or AspectBranch.Aurora?art.Power:0;
+            last-=Min(.21f,.24f*(last-firstRow))*train;
             // An inflated flank carries the rows forward over the cheek and
             // forehead. Leave the sockets of a fitted crown or ears free.
             bool cap=Has(Trait.PuffBody) && !crowded && !HasSlot(Slot.Crown) && !HasSlot(Slot.Ears)
@@ -207,33 +249,24 @@ namespace Wildform
                     float h=(.05f+.229f*rank)*size*genes.Scale(Modifier.BackHeight);
                     h*=1+Ease(.2f,1,rank)*(.591f*Max(0,y)+.189f*Sin(phase));
                     float r=(.04f+.054f*rank)*size*genes.Scale(Modifier.BackWidth);
-                    Vector3 Point(float t)=>seat+normal*((h+.034f)*t-.034f)+
-                        Vector3.forward*(h*t*t*(.072f+.336f*u+.044f*genes[Modifier.BackSweep]));
-                    if(a==Aspect.None)
+                    float sweep=.044f*genes[Modifier.BackSweep];
+                    if(art.Strength==0)
                     {
+                        Vector3 Point(float t)=>seat+normal*((h+.034f)*t-.034f)+
+                            Vector3.forward*(h*t*t*(.072f+.336f*u+sweep));
                         var baseColor=Mix(Colors.Ink,Colors.Base,.287f+.29f*u);
                         mesh.Tube(Point,t=>Vector2.one*r*Pow(1-t,.79f),
                             t=>Mix(baseColor,Bone,Ease(.195f,.771f,t)),_=>skin,Finish.Enamel,9,9,side);
                     }
                     else
                     {
-                        // Many small quills share one low-resolution profile,
-                        // with a different curvature and section per element.
-                        Vector3 Tip(float t)
-                        {
-                            float bend=a switch {
-                                Aspect.Fire=>.38f*Sin(8*t+phase)*t,
-                                Aspect.Frost=>-.31f*t*t,
-                                Aspect.Bloom=>.42f*Sin(PI*t),
-                                Aspect.Storm=>.276f*Sin(3*PI*t),
-                                Aspect.Moon=>1.04f*t*t-.299f*Sin(PI*t),
-                                _=>.34f*t*Sin(phase)
-                            };
-                            return Point(t)+k*h*(normal*.32f*t+side*bend);
-                        }
-                        Vane(a,Tip,_=>skin,side,r,r*.812f,k,phase,0,a==Aspect.Moon,null,12,8);
-                        if(a==Aspect.Moon)Jewel(Tip(.83f),Vector3.one*r*(.24f+.16f*k),skin,a);
-                        if(a==Aspect.Storm)Thread(Tip,_=>skin,.31f*r,Mid(a),Light(a),Detail.Bolt,12,.95f,phase);
+                        // Roll the lengthwise axis with the flank. The forward
+                        // rows remain short around the eyes and gill openings.
+                        float free=row<0?.24f:crowded?.58f:1;
+                        float sweepRoom=1-.62f*train*Ease(.57f,1,u);
+                        SpineBlade(art,SpineKind.Puffer,skin,seat,normal,side*free,
+                            Vector3.Cross(normal,side)*(free*sweepRoom),u,lane,phase,h,r,r,
+                            new Vector3(0,h+.034f,h*(.072f+.336f*u)),sweep);
                     }
                     Bud(part,first,seat);
                 }

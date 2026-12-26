@@ -127,7 +127,21 @@ namespace Wildform
                 .With(HairSilver,19)
                 .WithAspect(Mane,Aspect.Moon,5).WithAspectBranch(Mane,AspectBranch.Aurora,5)
                 .WithAspectBranch(Antlers,AspectBranch.Starfall,5).With(CoatHue,-34).With(Saturation,-5)
-                .With(Lightness,-12).With(MarkBorder,20))
+                .With(Lightness,-12).With(MarkBorder,20)),
+
+            Make("Ancient Tortoise",null,54,21,g=>g
+                .With(Length,2).With(FineHead,4).With(NarrowNeck,4).With(BeadEyes,2).With(Beak,1)
+                .With(Pillars,4).With(WideFeet,4).With(Shell,5).With(Pebbled,3).With(Amber,1).With(Melanism,2)
+                .With(BodyLength,29).With(BodyThickness,2).With(HeadWidth,-2).With(HeadLength,1)
+                .With(NeckWidth,-2).With(NeckRise,6).With(EyeSize,6).With(EyeSpacing,5).With(LegHeight,-8)
+                .With(LegThickness,1).With(Stance,4).With(BackWidth,2).With(Saturation,-9).With(Lightness,-5)),
+
+            Make("Sea Turtle",null,48,37,g=>g
+                .With(Length,2).With(Streamlined,1).With(FineHead,4).With(NarrowNeck,3).With(BeadEyes,2).With(Beak,1)
+                .With(BladeFins,5).With(Shell,5).With(Scales,4).With(Verdant,3).With(ShellProfile,1)
+                .With(BodyLength,26).With(Flattening,10).With(HeadWidth,-1).With(HeadLength,1)
+                .With(NeckWidth,-2).With(NeckLength,-2).With(NeckRise,2).With(EyeSize,6).With(EyeSpacing,5)
+                .With(CoatHue,-6).With(Saturation,-6).With(Lightness,-6))
         };
     }
 }

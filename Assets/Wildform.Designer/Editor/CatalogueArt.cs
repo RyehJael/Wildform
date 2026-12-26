@@ -16,12 +16,21 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
         public static void RenderForms()=>RenderCatalogue(Selection.Forms);
         public static void RenderManePaths()=>RenderCatalogue(Selection.ManePaths);
+
+        [MenuItem("Wildform/Render crown portraits")]
+        public static void RenderCrownPaths()=>RenderCatalogue(Selection.CrownPaths);
+
+        [MenuItem("Wildform/Render shell portraits")]
+        public static void RenderShellPaths()=>RenderCatalogue(Selection.ShellPaths);
+
+        [MenuItem("Wildform/Render back portraits")]
+        public static void RenderBackPaths()=>RenderCatalogue(Selection.BackPaths);
 
         [MenuItem("Wildform/Render tail portraits")]
         public static void RenderTailPaths()=>RenderCatalogue(Selection.TailPaths);
@@ -55,8 +64,26 @@ namespace Wildform.EditorTools
                 {
                     RenderSheet(camera,parent.transform,output,false);
                     RenderSheet(camera,parent.transform,output,false,true);
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Horn);
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Antlers);
+                }
+                if(selection is Selection.All or Selection.CrownPaths)
+                {
+                    foreach(var page in Catalogue.Groups)
+                    foreach(var part in page)
+                    {
+                        if(Catalogue.Get(part).Slot!=Slot.Crown)continue;
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:part);
+                        foreach(var option in Branches.For(part))
+                            RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:option.Id);
+                    }
+                }
+                if(selection is Selection.All or Selection.ShellPaths)
+                {
+                    for(int profile=0;profile<2;profile++)
+                    {
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Shell,profile:profile);
+                        foreach(var option in Branches.For(Trait.Shell))
+                            RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Shell,variant:option.Id,profile:profile);
+                    }
                 }
                 if(selection is Selection.All or Selection.TailPaths)
                 {
@@ -64,12 +91,20 @@ namespace Wildform.EditorTools
                     foreach(var part in page)
                         if(Catalogue.Get(part).Slot==Slot.Tail)
                             RenderSheet(camera,parent.transform,output,false,aspectPart:part);
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.CrescentTail,fluke:true);
+                    foreach(var variant in Branches.All)
+                        if(Catalogue.Get(variant.Parent).Slot==Slot.Tail)
+                            RenderSheet(camera,parent.transform,output,false,aspectPart:variant.Parent,variant:variant.Id);
                 }
+                if(selection is Selection.All or Selection.BackPaths)
+                    foreach(var (part,variant) in BackAspectValidation.Styles())
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:variant);
                 if(selection is Selection.All or Selection.ManePaths)
                 {
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Mane);
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.FlowMane);
+                    if(selection==Selection.ManePaths)
+                    {
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Mane);
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.FlowMane);
+                    }
                     foreach(var part in new[]{Trait.Wings,Trait.BatWings,Trait.MothWings})
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part);
                 }
@@ -131,11 +166,14 @@ namespace Wildform.EditorTools
             Trait.Wings=>62,Trait.BatWings=>72,_=>62
         };
 
-        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,Trait? aspectPart=null,bool fluke=false)
+        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,Trait? aspectPart=null,Branch? variant=null,int profile=0)
         {
             bool aspects=aspectPart.HasValue;
+            bool shell=aspectPart==Trait.Shell;
+            bool crown=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Crown;
             bool tail=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Tail;
             bool mane=aspectPart is Trait.Mane or Trait.FlowMane;
+            bool back=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Back && !mane && !shell;
             bool wing=aspectPart is Trait.Wings or Trait.BatWings or Trait.MothWings;
             var examples=variations?Variations.All:Form.All;
             int count=aspects?AspectBranches.All.Length:paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
@@ -163,9 +201,11 @@ namespace Wildform.EditorTools
                     {
                         // Give the bib room to fall and the long parting
                         // a neck to lie on before isolating the hair.
-                        if(fluke)g=g.With(Branch.FlukeTail,Catalogue.MaxRank);
-                        else if(tail && part is not (Trait.CrescentTail or Trait.FanTail))g=g.With(Trait.Striders,4);
-                        if(mane)g=g.With(Trait.Striders,4);
+                        if(shell)g=g.With(Modifier.ShellProfile,profile).With(Modifier.BodyLength,14);
+                        if(variant.HasValue)g=g.With(variant.Value,Catalogue.MaxRank);
+                        if(back)g=BackAspectValidation.Basis(part,variant);
+                        if(tail && part is not (Trait.CrescentTail or Trait.FanTail))g=g.With(Trait.Striders,4);
+                        if(mane || crown)g=g.With(Trait.Striders,4);
                         if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,4);
                         var path=AspectBranches.All[i];
                         g=g.WithAspect(part,path.Parent,AspectBranches.UnlockRank)
@@ -256,8 +296,10 @@ namespace Wildform.EditorTools
                         rot=part switch {
                             Trait.Wings or Trait.BatWings=>Quaternion.Euler(94,-9,18),
                             Trait.MothWings=>Quaternion.Euler(19,6,12),
-                            Trait.Antlers=>Quaternion.Euler(8,-12,0),
-                            Trait.CrescentTail when fluke=>Quaternion.Euler(66,-127,0),
+                            Trait.Shell=>Quaternion.Euler(28,-48,0),
+                            _ when back=>BackAspectValidation.View(part,variant),
+                            _ when crown=>Quaternion.Euler(CrownAspectValidation.View(part,variant)),
+                            _ when variant.HasValue=>Quaternion.Euler(TailAspectValidation.VariantView(variant.Value)),
                             Trait.SpiritTails=>Quaternion.Euler(16,-174,0),
                             Trait.PlumeTail=>Quaternion.Euler(52,-124,0),
                             _ when tail=>Quaternion.Euler(12,-111,0),
@@ -265,14 +307,15 @@ namespace Wildform.EditorTools
                             Trait.FlowMane=>Quaternion.Euler(16,aurora?-30:-58,0),
                             _=>Quaternion.Euler(12,-51,0)
                         };
-                        if(mane || wing || tail)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
+                        bool fitted=mane || tail || crown || shell || back;
+                        if(fitted || wing)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
                         // Isolate one spread wing so fine details fill the circular tile.
                         if(wing)
                         {
                             var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==part);
                             (center,size)=IsolateAspect(c.Model,rot,true,posed,span.first,span.end);
                         }
-                        else (center,size)=IsolateAspect(c.Model,rot,tail || mane || part==Trait.Antlers,mane || tail?posed:null);
+                        else (center,size)=IsolateAspect(c.Model,rot,fitted,fitted?posed:null);
                     }
                     if(size==0)
                     {
@@ -324,9 +367,12 @@ namespace Wildform.EditorTools
                 }
                 sheet.Apply();
                 string filename=(aspectPart switch {
-                    Trait.CrescentTail when fluke=>"FlukeTailPaths",
-                    _ when tail=>aspectPart.Value+"Paths",
+                    Trait.Shell=>(profile==1?"Sea":"")+(variant?.ToString()??"Shell")+"Paths",
+                    _ when back && variant==Branch.Rorqual=>"WhaleDorsalPaths",
+                    _ when variant.HasValue=>variant.Value+"Paths",
+                    _ when tail || back=>aspectPart.Value+"Paths",
                     Trait.Antlers=>"AntlerPaths",
+                    _ when crown && aspectPart!=Trait.Horn=>aspectPart.Value+"Paths",
                     Trait.Mane=>"ManePaths",
                     Trait.FlowMane=>"FlowManePaths",
                     Trait.Wings=>"FeatherPaths",

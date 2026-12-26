@@ -69,16 +69,16 @@ A rank-one horn can carry rank-five Frost while a tail carries Fire. Each part h
 
 At **Aspect stage 5**, two paths appear below the six elements. Press **+** on one to begin at stage 1. Both paths have five steps. Picking the other path replaces the first. Choose **Clear path** or lower its stage to zero to keep its parent at 5. Lowering the parent to 4 clears the path. You can undo either change.
 
-The stage sheets below show a horn. [Manes](Documentation/Examples/README.md#mane-aspects) and [antlers](Documentation/Examples/README.md#antler-aspects) have their own interpretations of these paths.
+The Crown page has seven parts and eleven styles. Each has its own version of the six Aspects and their twelve paths. [Compare six finished crowns](Documentation/Examples/Crowns.jpg), then follow the stages below on a single horn. [Manes](Documentation/Examples/README.md#mane-aspects) and [antlers](Documentation/Examples/README.md#antler-aspects) have their own interpretations of these paths.
 
 | Compare stages | First path | Second path |
 | --- | --- | --- |
-| [Fire](Documentation/Examples/Fire-stages.jpg) | **Phoenix** grows layered red and gold feathers that shed sparks. | **Caldera** cracks open dark rock and throws arcs of lava into the air. |
-| [Frost](Documentation/Examples/Frost-stages.jpg) | **Glacier** grows faceted spires, fractures and floating shards. | **Snowfall** sends a spiral of small flakes around a six-pointed crystal. |
-| [Bloom](Documentation/Examples/Bloom-stages.jpg) | **Orchard** opens blossoms in layers and scatters petals. | **Briar** winds hooked thorns around the part and drips luminous sap. |
-| [Storm](Documentation/Examples/Storm-stages.jpg) | **Tempest** spins two currents under a bank of rain clouds. | **Lightning** links suspended stones with forks of electricity. |
-| [Moon](Documentation/Examples/Moon-stages.jpg) | **Aurora** leaves a wake of light and falling stars. | **Eclipse** sets small moons in orbit around a dark disc. |
-| [Sun](Documentation/Examples/Sun-stages.jpg) | **Daybreak** crowns the part with rays of gilded glass. | **Starfall** strings glowing beads into a garland that rains stars. |
+| [Fire](Documentation/Examples/Fire-stages.jpg) | **Phoenix** draws the core into long flames that flick back. | **Caldera** builds a short, heavy wedge of glowing basalt. |
+| [Frost](Documentation/Examples/Frost-stages.jpg) | **Glacier** locks chiseled ridges around the shaft. | **Snowfall** folds a soft white crest over the point. |
+| [Bloom](Documentation/Examples/Bloom-stages.jpg) | **Orchard** opens a cup of pink petals along the curve. | **Briar** turns the horn into a woody hook with recurved thorns. |
+| [Storm](Documentation/Examples/Storm-stages.jpg) | **Tempest** rolls two currents over the tip. | **Lightning** sends a snap through a series of sharp bends. |
+| [Moon](Documentation/Examples/Moon-stages.jpg) | **Aurora** unfolds translucent ribbons that carry waves of color. | **Eclipse** bends into a dark claw with a violet edge. |
+| [Sun](Documentation/Examples/Sun-stages.jpg) | **Daybreak** opens a broad fan of amber blades. | **Starfall** trails slender gold filaments behind a lance. |
 
 ![All twelve Aspect paths on the same horn](Documentation/Examples/Aspects.jpg)
 
@@ -99,7 +99,7 @@ Each of the 534 part and element combinations has its own geometry. Try these pa
 | [Feather wings](Documentation/Examples/FeatheredFlight.jpg) | Bloom | Watch Orchard’s rounded petals stack against the flank. Switch to Briar to see hooked tips. |
 | [Membrane wings](Documentation/Examples/MembraneFlight.jpg) | Fire | Phoenix draws flames behind the fingers. Caldera opens bright seams in dark glass. |
 | [Veined wings](Documentation/Examples/VeinedFlight.jpg) | Moon | Rotate the creature to see through the shifting film between the opaque veins. [Compare both poses](Documentation/Examples/README.md#wing-aspects). |
-| Shell | Bloom or Moon | Raise the rank to open a lotus or luminous night lily. |
+| Shell | Bloom or Fire | At Bloom 5, choose Orchard to open a flower above the leaves. At Fire 5, choose Caldera for a crater with streams of lava. |
 
 Try the **Butterfly** recipe. Leave the anatomy in place and remove **Melanism**, **Amber pigment** and **Pearl dust** to see the bare wings. Add **Moon** under Affinity for a violet variation. **Snake** gets its greens from **Leaf camouflage** over Scales and its bands from Crossbands.
 
@@ -136,7 +136,7 @@ Open **Forms** with **F** or go one category left from **Body** with **LB**. Cli
 | Giraffe | Equine head 5, Tall neck 5 → Towering neck 5 | Change Long stride and Reticulated coat independently. |
 | Crocodile | Blunt head 4, Flush neck 3 | Preview Long jaws. Try the low Rush gait with a Paddle tail. |
 | Butterfly | Petite head 4, Flush neck 3 | Step on six Thread legs or take flight with Mosaic wings. |
-| Mossbell | Domed head 2, Thick neck 2 | Open the Bloom lotus on Shell, then switch it to Moon for a night lily. |
+| Mossbell | Domed head 2, Thick neck 2 | Choose Orchard on the leafy shell to open a flower, or Briar to weave the leaves into a thorn cage. |
 | Pterodactyl | Petite head 3, Tapered neck 5 | Watch the Sail wings spread past the wrist claws. The crest and bill are inspired by Pteranodon. |
 | [Lion](Documentation/FieldGuide.md#lion) | Blunt head 4, Thick neck 3 | Compare Mane 4 with the fuller rank 5 ruff. Try the Feline muzzle and Big cat stride paths separately. |
 | [Angelfish](Documentation/FieldGuide.md#angelfish) | Reef head 5, Flush neck 5 | Lower Disc body and look at the width from the front. Turn to the side to follow the Veil fins and Fan tail. |
@@ -149,7 +149,7 @@ Open **Forms** with **F** or go one category left from **Body** with **LB**. Cli
 
 ### Try a variation
 
-Select **Variations** in Forms, press **F** again or press controller **Y**. The second sheet shows [thirteen designs with their starting forms](Documentation/Examples/README.md). They use the same catalogue as the 25 starting forms. Try **Tiger** and **Leopard** side by side. Both start from Lion. Dragonfly, Sun Moth and Crystal Centipede each begin with the segmented body.
+Select **Variations** in Forms, press **F** again or press controller **Y**. The second sheet shows [fifteen designs with their starting forms](Documentation/Examples/README.md). They use the same catalogue as the 25 starting forms. Try **Tiger** and **Leopard** side by side. Both start from Lion. Dragonfly, Sun Moth and Crystal Centipede each begin with the segmented body.
 
 Choose **Aurelith** for a snow cat with a long silver mane and cupped antlers. [Its recipe](Documentation/Examples/Aurelith.wildform) starts from Lion. Select **Mane → Aspects → Moon** and lower **Aurora** to shorten the light trail. Change **Silvering** in the part’s Details to bring back the coat color. The golden drops come from **Sun → Starfall** on the antlers.
 
@@ -159,7 +159,7 @@ Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits
 
 Press **I** or choose **Recipes**. Use **A / D** to browse designs. Use **W / S** or the wheel to read longer recipes. **Find next edit** goes to the next part or setting. Click a setting to open its editor on a fitted part. **Apply one step** or **Space** advances the design by one repeatable change. Browsing leaves your design and history intact. **Exact match** means every part, style, Aspect and adjustment matches the recipe.
 
-The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The [variations](Assets/Wildform/Runtime/Variations.cs) show how to build 13 more. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
+The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The [variations](Assets/Wildform/Runtime/Variations.cs) show how to build 15 more. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
 
 ## Try a first evolution
 
@@ -256,6 +256,8 @@ There are 122 base upgrades in 16 categories, plus the independent Aspects tab. 
 - **Eyes**, **Ears**, **Mouth** and **Crown** are independent. Each takes one choice. Ear shapes include pointed, round, fan, long, frilled and tufted.
 - **Legs** includes two-legged and four-legged choices, plus jointed and tentacled options. The Pairs control fits up to 24 limbs. Thread legs add a second pair at rank two and a third at rank four. **Feet** is a separate choice of paws, talons, hooves, broad pads, raking claws, webbed feet or a combination of front talons and rear paws. Hooves start as a single piece. Open **Styles** to choose Split hooves, Feathered fetlocks or Thunder hooves.
 - **Tails**, **Sides** and **Back** each hold one upgrade. Combine a tail with wings or fins and a shell, ruff, flowing mane, sail, plates, spines or dorsal fin. Try Fungal plates on Ridge plates, then Flaming tail or Frost tail on Tufted tail.
+- [Back Aspects](Documentation/Examples/README.md#back-aspects) follow the shape you equip. Try the same path on a dorsal sail, the whale’s small dorsal fin and a pair of veil fins to compare how they move.
+- Under **Back → Shell**, choose **Tortoise** for a high dome or **Sea turtle** for a broad, low shell. Raise **Base stage** from 1 to 5 to grow a small shield into interlocking plates, a scalloped rim, side bridges and a belly shield. The Thorn shell and Plated shell styles work with either profile. Each profile and style has [six Aspects and twelve paths](Documentation/Examples/README.md#shell-aspects). Switch profiles to see how the growth follows the arch.
 - **Skin** provides one surface such as fur, scales or geode hide. **Markings** adds one pattern. Patterns and color also respond to other traits.
 - **Affinity** determines elemental markings. Choose Fire, Frost, Bloom, Storm, Moon or Sun.
 - **Traits** can all coexist. Insulation lightens exposed surfaces, poison adds spots, nocturnal senses darken the coat and introduce bright specks, heat resistance adds copper seams, regeneration adds green veins and amphibious adaptation adds ripples.
@@ -278,7 +280,7 @@ Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specia
 | Aspect paths | [AspectBranches](Assets/Wildform/Runtime/AspectBranches.cs) lists all 12 choices and their stages. [AspectMounts](Assets/Wildform/Runtime/AspectMounts.cs) finds sockets on the fitted surfaces and [AspectOrbits](Assets/Wildform/Runtime/AspectOrbits.cs) carries moving details along with their parent. |
 | Mane effects | [Lock shapes](Assets/Wildform/Runtime/AspectMane.cs) and [outer strands](Assets/Wildform/Runtime/ManePlumes.cs) follow the ruff and the flowing mane. [Shading and motion](Assets/Wildform/Resources/Wildform/ManeSurface.hlsl) use the growth direction of each lock. |
 | Part effects | [AspectSurface](Assets/Wildform/Runtime/AspectSurface.cs) assigns the mesh regions. [AspectDetails](Assets/Wildform/Runtime/AspectDetails.cs) builds shared 3D forms for the part-specific designs in [ears](Assets/Wildform/Runtime/AspectEars.cs), [tails](Assets/Wildform/Runtime/AspectTails.cs), [wings](Assets/Wildform/Runtime/AspectWings.cs) and other anatomy. [Surface shading](Assets/Wildform/Resources/Wildform/AspectSurface.hlsl) animates each material in bind space. |
-| Plants | [Botany](Assets/Wildform/Runtime/Botany.cs) opens the flower in layers. [Garden parts](Assets/Wildform/Runtime/GardenParts.cs) shapes fungi and the flame and frost tufts. |
+| Plants | [Shell garden](Assets/Wildform/Runtime/ShellGarden.cs) shapes the leaves, flower and thorn cage. [Botany](Assets/Wildform/Runtime/Botany.cs) animates the petals. [Garden parts](Assets/Wildform/Runtime/GardenParts.cs) shapes fungi and the flame and frost tufts. |
 | Editing | [Growth](Assets/Wildform/Runtime/Growth.cs) builds transition shapes and [Animation](Assets/Wildform/Runtime/Animation.cs) drives the rig. [CatalogueArt](Assets/Wildform.Designer/Editor/CatalogueArt.cs) renders the designer's parts and form portraits from those meshes. |
 
 [Artwork and generation prompts](Documentation/Art.md) cover the scenery, wordmark and menu icons. The bundled Inter font is distributed under the [SIL Open Font License](Assets/Wildform.Designer/Resources/Wildform/Inter-LICENSE.txt). The large display type uses locally available serif fonts.
@@ -299,12 +301,13 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Validate recipe replay** takes every starting form, variation and blank design to every target. It checks the code, the selected part and the transferable edit at each step.
 - **Wildform → Check extended proportions** checks maximum dimensions, including the six together, landing, surface clearance, buoyancy, traveling bends and save compatibility.
 - **Wildform → Check serpentine flight** measures sideways and vertical movement, the delay along the spine, section lengths and the transition back to ground motion.
-- **Wildform → Check attachment clearance** tests 38 recipes, six facial adjustments at their limits, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
+- **Wildform → Check attachment clearance** tests 40 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
 - **Wildform → Check mane aspects** compares the solid locks through all 180 stages and paths on both manes and bakes 540 growth poses.
+- **Wildform → Check shell growth** checks the changing dimensions, belly coverage, growth transitions and saved profiles. **Render shell stages** recreates the [five stages](Documentation/Examples/ShellStages.png) and [adult views](Documentation/Examples/ShellViews.png) in `Builds/Aspects`.
 - **Wildform → Check part growth** checks visible pair counts, skull and neck shapes, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and geometry after manual reconstruction.
 - **Wildform → Render aspect comparisons** writes twelve sheets of rank-five designs, twelve examples of rank progression, a Frost tail comparison, a fish comparison, nine example body, head and neck paths and nine example portraits to `Builds/Aspects`. The six columns follow the Aspects menu order from Fire to Sun.
 - **Wildform → Render catalogue portraits** regenerates the four menu sheets. Use an editor with graphics enabled.
-- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on the 25 starting forms and 13 variations. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
+- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on the 25 starting forms and 15 variations. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
 
 To build from PowerShell in the project root with the editor closed for this checkout, run
 

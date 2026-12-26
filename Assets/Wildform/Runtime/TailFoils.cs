@@ -181,11 +181,11 @@ namespace Wildform
 
         // Opening angle, flutter across the face and twist along the spar.
         // On a fork, the narrow outer arm recovers first. A fan closes
-        // around the midline, a fluke cups evenly across its two halves.
-        static Vector3 FinGesture(TailArt art,float clock,float q,bool fluke)
+        // around the midline.
+        static Vector3 FinGesture(TailArt art,float clock,float q)
         {
             float edge=Abs(q);
-            float s=fluke?edge:q;
+            float s=q;
             float pulse=clock*2.4f-1.62f*edge;
             float ripple=Sin(clock*4.1f-2.4f*s);
             float swell=Sin(clock*1.52f-1.53f*edge);
@@ -237,7 +237,8 @@ namespace Wildform
             {
                 float q=2*j/(foilRays.Length-1f)-1;
                 float free=Abs(q);
-                var a=FinGesture(tailArt,clock,q,fluke)*size;
+                var a=(fluke?FlukeGesture(tailArt,clock,Tau*motion.wave,travel,free):
+                    FinGesture(tailArt,clock,q))*size;
                 if(fluke)
                 {
                     // Conserve the mean vertical travel at the midline.
@@ -461,6 +462,8 @@ namespace Wildform
                 if(i>-slices)mesh.Band(ring-sides,sides);
                 if(Abs(i)==slices)mesh.Pole(ring,sides,new Vector3(0,y,reach+bow).normalized);
             }
+            for(int j=0;j<6;j++)
+                PolarLine(first+slices*sides+j*sides/6,slices,j%2==0?sides:-sides,2.4f*j,.073f*size);
             Bud(Trait.CrescentTail,first,fork-Vector3.forward*.14f);
         }
 
@@ -542,6 +545,7 @@ namespace Wildform
                 // through both surfaces and carries its little forks.
                 float flex=size*k*(.073f+.038f*edge);
                 DetailRange(start,Detail.TailFoil,lane,flex);
+                if(j%10==0)PolarLine(start,rows,2,j*.24f,.079f*size);
                 if(j==0)continue;
                 // Adjacent spokes use the same samples on both skins.
                 for(int i=0;i<rows;i++)

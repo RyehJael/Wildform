@@ -93,6 +93,18 @@ namespace Wildform
                 y+=change*reach*height;
                 z+=change*run;
             }
+            if(!silk)
+            {
+                // The switch counterbalances its tip. A crystal pulls down
+                // on the shoulder, while a live flame lifts the final joint.
+                float fire=L(Branch.FlameTail),ice=L(Branch.FrostTail);
+                float hook=Ease(.49f,1,t);
+                float clearance=art.Path is AspectBranch.Snowfall or AspectBranch.Eclipse
+                    or AspectBranch.Starfall?.39f*change:0;
+                y+=fire*(reach*(.21f*hook-.17f*arch)+clearance*hook);
+                y+=ice*(reach*(.19f*arch-.14f*s)+clearance*hook);
+                z+=ice*(.17f*t-.11f*arch)+fire*(.11f*arch-.09f*s);
+            }
             // A low-bodied animal can carry the fall just clear of the
             // ground. Retain the gait-specific posture under the new bend.
             var goal=seat+new Vector3(x,Max(.37f-seat.y,y),z*length);
@@ -145,6 +157,15 @@ namespace Wildform
                 riff=Vector3.Lerp(riff,riff2,change);
             }
             float energy=a.Strength*loose*(1-.41f*travel);
+            if(!silk)
+            {
+                float fire=L(Branch.FlameTail),ice=L(Branch.FrostTail);
+                // Transfer the impulse into the lifted brush. Leave the
+                // heavier frost crown steadier than the curve carrying it.
+                riff.x+=fire*(1.36f*lick-1.83f*lift);
+                riff.y+=fire*1.41f*curl;
+                riff=Vector3.Lerp(riff,new Vector3(.82f*turn,.75f*curl,1.08f*billow),ice*.46f);
+            }
             // The root still follows gait and ability cues. Rigid ice
             // and glass damp the free joints more strongly than hair.
             float solid=a.Family==Aspect.Frost?.57f:0;

@@ -38,6 +38,51 @@ namespace Wildform.EditorTools
             }
         }
 
+        [MenuItem("Wildform/Check tail variants")]
+        public static void Variants()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            var baked=new Mesh{indexFormat=IndexFormat.UInt32};
+            try
+            {
+                var group=new GameObject("Tail variant comparison");
+                SceneManager.MoveGameObjectToScene(group,scene);
+                var shader=Resources.Load<Shader>("Wildform/Porcelain");
+                int count=0;
+                var failures=new List<Exception>();
+                foreach(var variant in Branches.All)
+                {
+                    var part=variant.Parent;
+                    if(Catalogue.Get(part).Slot!=Slot.Tail)continue;
+                    // Test under real pelvis motion, wing tuck and swimming.
+                    Genome FormOf(string name)=>Form.All.First(f=>f.Name==name).Genome;
+                    var body=part switch {
+                        Trait.PlumeTail=>FormOf("Phoenix").With(Branch.FlameTrain,0),
+                        Trait.TuftTail=>FormOf("Lion"),
+                        Trait.CrescentTail=>FormOf("Blue Whale"),
+                        _=>FormOf("Kitsune").With(Trait.SpiritTails,0).With(Trait.Fur,0)
+                    };
+                    var basis=body.With(part,Catalogue.MaxRank).With(variant.Id,Catalogue.MaxRank)
+                        .WithAspect(part,Aspect.None,0);
+                    if(basis[variant.Id]!=Catalogue.MaxRank)throw new InvalidOperationException("Missing "+variant.Id);
+                    try { Study(basis,part,group.transform,shader,baked,variant.Id); }
+                    catch(InvalidOperationException e)
+                    {
+                        failures.Add(e);
+                        Debug.LogError(e.Message);
+                    }
+                    count++;
+                }
+                if(failures.Count>0)throw new AggregateException(failures);
+                Debug.Log($"Wildform {count} tail variants passed.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         // A high resting brush may roll under the feet many beats into a
         // gallop. Use the full Kitsune fan and follow the return to rest.
         static void CheckSpiritClearance(Transform parent,Shader shader,Mesh baked)
@@ -83,15 +128,31 @@ namespace Wildform.EditorTools
             Debug.Log($"Wildform Spirit tail clearance passed. {frames} frames, minimum height {minimum:F4}.");
         }
 
-        static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked)
+        internal static Vector3 VariantView(Branch variant)=>variant switch {
+            Branch.SpikedTail=>new Vector3(35,-126),
+            Branch.ElongatedTail=>new Vector3(19,-110),
+            Branch.ClubTail=>new Vector3(29,-112),
+            Branch.SpearTail=>new Vector3(37,-124),
+            Branch.PaddleTail=>new Vector3(17,-108),
+            Branch.Stinger=>new Vector3(16,-106),
+            Branch.Rattle=>new Vector3(23,-108),
+            Branch.EyeFan=>new Vector3(10,-179),
+            Branch.FlameTrain=>new Vector3(46,-140),
+            Branch.FlukeTail=>new Vector3(65,-110),
+            _=>new Vector3(16,-103)
+        };
+
+        static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked,Branch? variant=null)
         {
             const int dock=53,scale=61; // TailDock through TailScale in AspectDetails
             var points=new List<Vector3>();
             var marks=new List<Vector4>();
             var owners=new List<Vector4>();
             var shapes=new HashSet<(int pose,int section,ulong shape)>();
-            string label=basis[Branch.FlukeTail]>0?"Flukes":part.ToString();
+            string label=variant?.ToString()??(basis[Branch.FlukeTail]>0?"Flukes":part.ToString());
 
+            bool tuft=variant is Branch.FlameTail or Branch.FrostTail;
+            var locks=new HashSet<(int pose,ulong shape)>();
             var outlines=new List<(string name,bool[] rest,bool[] travel,Quaternion[] motion)>();
             float closest=0;
             // View the spread of a fan, the face of the blade, or the
@@ -102,6 +163,8 @@ namespace Wildform.EditorTools
                 Trait.CrescentTail or Trait.FanTail=>new Vector3(9,-109),
                 _=>new Vector3(18,-109)
             };
+
+            if(variant!=null)view=VariantView(variant.Value);
 
             void Inspect(Creature c)
             {
@@ -128,6 +191,26 @@ namespace Wildform.EditorTools
                 Require(count>0,"no fitted surfaces");
 
                 var renderer=c.Root.GetComponent<SkinnedMeshRenderer>();
+                // The Aurora tail must really transmit the background.
+                // Changing RGB on a depth-writing mesh cannot do that.
+                if(g.AspectBranchOf(part)==AspectBranch.Aurora)
+                {
+                    Require(model.subMeshCount==2,"missing translucent tail");
+                    var film=renderer.sharedMaterials[1];
+                    Require(film.GetFloat("_WriteDepth")==0 &&
+                        film.GetFloat("_Source")==(int)BlendMode.One &&
+                        film.GetFloat("_Destination")==(int)BlendMode.OneMinusSrcAlpha &&
+                        !film.GetShaderPassEnabled("ShadowCaster"),"opaque veil material");
+                    var layer=model.GetTriangles(1);
+                    Require(Array.Exists(layer,j=>marks[j].x>=dock && marks[j].x<=scale),"missing tail on film");
+                    Require(Array.Exists(model.GetTriangles(0),j=>marks[j].x==dock),"missing solid dock");
+                    if(g.AspectBranchRank(part)==AspectBranches.MaxRank)
+                    {
+                        const int veil=16,dust=62;
+                        Require(Array.Exists(layer,j=>marks[j].x==veil),"missing woven light");
+                        Require(Array.Exists(layer,j=>marks[j].x==dust),"missing drifting dust");
+                    }
+                }
                 bool mature=g.AspectBranchOf(part)==AspectBranch.None?
                     g.AspectRank(part)==Catalogue.MaxRank:g.AspectBranchRank(part)==AspectBranches.MaxRank;
                 int[] triangles=mature?model.triangles:null;
@@ -136,7 +219,8 @@ namespace Wildform.EditorTools
                 // and of any fixed difference in the bind pose.
                 var joints=mature?renderer.bones.Where(b=>b.name.StartsWith("Tail ") ||
                     b.name.StartsWith("Fin ray ") || b.name.StartsWith("Brush ") ||
-                    b.name.StartsWith("Streamer ")).ToArray():null;
+                    b.name.StartsWith("Streamer ") || b.name.StartsWith("Display ") ||
+                    b.name.StartsWith("Flame ") || b.name.StartsWith("Rime ") || b.name.StartsWith("Barb ")).ToArray():null;
                 var motion=mature?new Quaternion[3*joints.Length]:null;
                 for(int tick=0;tick<=28;tick++)
                 {
@@ -155,8 +239,8 @@ namespace Wildform.EditorTools
                     baked.GetVertices(points);
                     // Examine each section separately. Pigment changes and
                     // trailing extras must never substitute for a new shape.
-                    ulong root=14695981039346656037UL,span=root;
-                    int near=0,far=0;
+                    ulong root=14695981039346656037UL,span=root,tuftShape=root;
+                    int near=0,far=0,fibers=0;
                     for(int j=0;j<points.Count;j++)
                     {
                         var d=marks[j];
@@ -173,7 +257,15 @@ namespace Wildform.EditorTools
                                 root=(root^(uint)q.GetHashCode())*1099511628211UL;
                                 near++;
                             }
-                            if(d.x!=dock && d.y>=.23f && d.y<=.83f)
+                            // These two tufts leave the switch bare up to
+                            // .914. Check its middle AND the locks separately.
+                            if(tuft && d.x==56 && d.y>=.93f && d.y<=.986f)
+                            {
+                                tuftShape=(tuftShape^(uint)q.GetHashCode())*1099511628211UL;
+                                fibers++;
+                            }
+                            if(tuft?d.x==dock && d.y>=.52f && d.y<=.83f:
+                                d.x!=dock && d.y>=.23f && d.y<=.83f)
                             {
                                 span=(span^(uint)q.GetHashCode())*1099511628211UL;
                                 far++;
@@ -183,6 +275,7 @@ namespace Wildform.EditorTools
                     if(tick==2)continue;
                     Require(near>0 && shapes.Add((tick,0,root)),"unchanged dock at tick "+tick);
                     Require(far>0 && shapes.Add((tick,1,span)),"unchanged span at tick "+tick);
+                    if(tuft)Require(fibers>0 && locks.Add((tick,tuftShape)),"unchanged locks at tick "+tick);
                     if(!mature)continue;
                     var mask=TailOutline.Project(points,owners,triangles,part,
                         Quaternion.Euler(view+Vector3.up*(tick==6?0:12)));

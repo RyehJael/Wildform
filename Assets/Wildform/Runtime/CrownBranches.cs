@@ -9,6 +9,7 @@ namespace Wildform
         void ForeheadHorn()
         {
             int first=mesh.Count;
+            int firstJoint=pivots.Count;
             float spiral=L(Branch.SpiralHorn), fork=L(Branch.ForkedHorn);
             float level=L(Trait.Horn);
             float h=.194f+.646f*level+.42f*spiral+.404f*fork;
@@ -31,7 +32,9 @@ namespace Wildform
                 var root=Shaft(split);
                 float spread=(.186f+.257f*fork)*(HasSlot(Slot.Ears)?.788f:1);
                 float radius=w*(.718f+.079f*fork);
-                mesh.Tube(t=>Shaft(t*(split+.149f)),
+                if(genes.AspectRank(Trait.Horn)>0)
+                    HornStock(Shaft,split,w);
+                else mesh.Tube(t=>Shaft(t*(split+.149f)),
                     t=>Vector2.one*w*(1-.286f*t+.093f*Sin(PI*t*3)*t)*(1-Ease(.692f,1,t)),
                     t=>Mix(baseTint,Bone,.754f*t),_=>head,Finish.Enamel,30,26);
                 for(int side=-1;side<=1;side+=2)
@@ -41,7 +44,7 @@ namespace Wildform
                         Shaft(split+.118f)+Vector3.right*(s*spread*.094f),
                         Shaft(.709f)+Vector3.right*(s*spread*1.133f),
                         Shaft(1)+new Vector3(s*spread,0,-.071f*fork),t);
-                    if(genes.AspectRank(Trait.Horn)>0)AspectQuill(Trait.Horn,Prong,_=>head,Vector3.right,radius,radius,s);
+                    if(genes.AspectRank(Trait.Horn)>0)CarveHorn(HornForm.Fork,Prong,radius,h*(1-split),s);
                     else mesh.Tube(Prong,t=>new Vector2(1,1.094f)*radius*Pow(1-t,.704f)*Lerp(.44f,1,Ease(0,.16f,t)),
                         t=>Mix(Bone,tip,t),_=>head,Finish.Enamel,32,22,Vector3.right,0,
                         (t,a)=>Mix(Mix(baseTint,Bone,.565f+.435f*t),Gold,
@@ -49,7 +52,7 @@ namespace Wildform
                 }
             }
             else if(genes.AspectRank(Trait.Horn)>0)
-                AspectQuill(Trait.Horn,Shaft,_=>head,Vector3.forward,w*1.27f,w);
+                CarveHorn(spiral>0?HornForm.Spiral:HornForm.Lance,Shaft,w,h,1);
             else
             {
                 float twist=spiral>0?.071f+.048f*spiral:0;
@@ -90,7 +93,7 @@ namespace Wildform
             // Mount the entire fork in one frame to preserve the two prongs
             // even when the nose below it is very long and narrow.
             float scale=Lerp(1,skullHeight,.537f);
-            Mount(first,seat,Quaternion.Euler(-10,0,0),new Vector3(skullWidth,scale,scale));
+            Mount(first,seat,Quaternion.Euler(-10,0,0),new Vector3(skullWidth,scale,scale),firstJoint);
             Bud(Trait.Horn,first,seat);
         }
 

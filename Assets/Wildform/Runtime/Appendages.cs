@@ -30,115 +30,40 @@ namespace Wildform
 
         void Mantle()
         {
-            if (genes.AspectOf(Trait.Shell) is Aspect.Bloom or Aspect.Moon) Blossom();
-            else if (Has(Trait.Shell))
-            {
-                int from=mesh.Count;
-                float rank = L(Trait.Shell);
-                float maturity=Ease(.2f,1,rank);
-                int flutes=2+genes[Trait.Shell];
-                float startZ = Slide(.144f,Modifier.BackPosition);
-                float endZ = Slide(rear-.24f-SlotRank(Slot.Tail)*.155f,Modifier.BackPosition);
-                float arc = HasSlot(Slot.Sides) ? .688f : 1.24f;
-                Vector3 Dome(float t, float a)
-                {
-                    float f = Sin(PI*t);
-                    float z = Lerp(startZ,endZ,t);
-                    float theta = PI*.5f + a*arc*Sqrt(Max(.0001f,f));
-                    float h = .067f+(.153f+.205f*rank)*f*(1-.78f*a*a);
-                    // A rounded carapace develops a central keel and two
-                    // flanking ridges. The scutes lift along the rim.
-                    float ridge=Rounded(a/.167f)+.67f*Rounded((Abs(a)-.58f)/.17f);
-                    h+=maturity*f*(.141f*ridge+(.023f+.031f*a*a)*Cos(t*PI*2*flutes+.96f*a*a));
-                    return Surface(z,theta)+new Vector3(Cos(theta)*h,Sin(theta)*h,0);
-                }
-                Color shell = Mix(Colors.Accent,Colors.Ink,.46f);
-                for (int i = 0; i <= 50; i++)
-                {
-                    float t = .5f-.5f*Cos(PI*i/50);
-                    int start = mesh.Count;
-                    for (int j = 0; j <= 44; j++)
-                    {
-                        float a = j/22f-1;
-                        Vector3 p = Dome(t,a);
-                        mesh.Point(p,shell,Backbone(p.z),Finish.Shell,p.x,p.z);
-                    }
-                    if (i > 0) mesh.Band(start-45,45,false,false);
-                }
-                for (int s = -1; s <= 1; s+=2)
-                {
-                    int sign = s;
-                    float Ridge(float t)=>Ease(.319f,.917f,Cos(t*PI*2*flutes+.96f));
-                    mesh.Tube(t=>Dome(t,sign)-Vector3.up*.036f,
-                        t=>Vector2.one*(.06f+rank*.049f)*(1+.248f*maturity*Ridge(t)),
-                        t=>Mix(Gold,Colors.Ink,.619f*maturity*Ridge(t)),t=>Backbone(Lerp(startZ,endZ,t)),Finish.Enamel,92,14);
-                    // The fine seams share their topology with the raised
-                    // adult ridges, so they can grow and recede in place.
-                    float lane=.58f*sign;
-                    mesh.Tube(t=>Dome(t,lane),t=>Vector2.one*((.003f+.044f*maturity)*Sin(PI*t)),
-                        t=>Mix(shell,Gold,maturity*(.459f+.235f*Ridge(t))),
-                        t=>Backbone(Lerp(startZ,endZ,t)),Finish.Enamel,66,10);
-                }
-                if(Has(Branch.ThornShell))
-                {
-                    float strength=L(Branch.ThornShell);
-                    int rows=2+genes[Branch.ThornShell];
-                    for(int row=0;row<rows;row++)
-                    for(int col=-1;col<=1;col++)
-                    {
-                        float u=(row+1f)/(rows+1);
-                        float lateral=col*.48f;
-                        var socket=Dome(u,lateral);
-                        var outward=new Vector3(-lateral,.979f,.184f).normalized;
-                        float extent=(.194f+.364f*strength)*(1-.215f*Abs(col))*(.78f+.26f*Sin(PI*u));
-                        Vector3 point=socket+outward*extent;
-                        float r=Min(.136f,(endZ-startZ)/(rows+1)*.393f);
-                        mesh.Oval(socket,Vector3.one*(r*1.13f),Colors.Ink,Backbone(socket.z),Finish.Enamel);
-                        mesh.Stem(socket,socket+outward*extent*.63f,point+Vector3.forward*.112f,
-                            r,0,Mix(Colors.Ink,Gold,.37f),Bone,Backbone(socket.z),Finish.Enamel,11,11);
-                    }
-                }
-                if(Has(Branch.ScuteShell))
-                {
-                    float strength=L(Branch.ScuteShell);
-                    int rows=3+genes[Branch.ScuteShell];
-                    for(int row=0;row<rows;row++)
-                    {
-                        float f=(row+.5f)/rows;
-                        float spread=.462f+.42f*strength;
-                        Color edge=Mix(Colors.Belly,Gold,.67f);
-                        mesh.Tube(t=>{
-                            float a=2*t-1;
-                            float u=f+(.257f-.47f*Abs(a))/rows;
-                            var center=Dome(u,a*spread);
-                            return center+Vector3.up*(.021f+.033f*strength)*(1-a*a);
-                        },t=>new Vector2((endZ-startZ)*.549f/rows,.058f+.108f*strength)*
-                            Pow(Clamp01(Sin(t*PI)),.41f),_=>shell,_=>Backbone(Dome(f,0).z),Finish.Enamel,
-                            32,18,Vector3.forward,0,(t,a)=>Mix(shell,edge,.72f*Ease(.45f,.98f,Cos(a))));
-                    }
-                }
-                if(genes.AspectRank(Trait.Shell)>0)ShellCrown(Dome,startZ,endZ);
-                Bud(Trait.Shell,from,Surface((startZ+endZ)*.5f,PI*.5f)-Vector3.up*.13f);
-            }
+            if (Has(Trait.Shell)) Carapace();
             if (Has(Trait.Spines))
             {
                 float rank = L(Trait.Spines);
-                if(neckType.HasValue && reach>.53f) NeckSpines(rank);
+                var art=new BackArt(genes,Trait.Spines);
+                if(neckType.HasValue && reach>.53f) NeckSpines(rank,art);
                 int count = 3 + genes[Trait.Spines]+RoundToInt(DetailSpan*2);
+                float startZ=.147f;
+                float endZ=rear-.299f-SlotRank(Slot.Tail)*.136f;
+                bool fitTail=art.Strength>0 && HasSlot(Slot.Tail);
+                float join=TailJoin();
+                if(fitTail)
+                {
+                    // Leave space for the heel of the last crystal or fan.
+                    // Short backs give up only a fraction of the usable span.
+                    float margin=Has(Branch.CrystalSpines)?.39f:Has(Branch.QuillRows)?.32f:.26f;
+                    endZ=Min(endZ,join-Min(margin,(join-startZ)*.23f));
+                }
                 for (int i = 0; i < count; i++)
                 {
                     float t = (float)i/(count-1);
-                    float startZ = .147f;
-                    float endZ = rear-.299f-SlotRank(Slot.Tail)*.136f;
                     float z = Slide(Lerp(startZ,endZ,t),Modifier.BackPosition);
                     Vector3 seat = Surface(z,PI*.5f);
                     float h = (.211f+.418f*rank)*(.639f+.4f*Sin(PI*t))*(1-.48f*t);
                     float w = Min(.127f,(endZ-startZ)/(count-1)*.332f);
                     int first=mesh.Count;
-                    if(genes.AspectRank(Trait.Spines)>0)
-                        AspectQuill(Trait.Spines,f=>seat+new Vector3(0,h*f-.039f,h*(.354f+.193f*t)*f*f),
-                            _=>Backbone(z),Vector3.forward,w*1.47f,w*1.34f,i+1);
-                    else mesh.Tube(f=>seat+new Vector3(0,h*f-.039f,h*(.354f+.193f*t)*f*f),
+                    if(art.Strength>0)
+                    {
+                        SpineCrest(art,seat,Backbone(z),t,i,h,w);
+                        Bud(Trait.Spines,first,seat);
+                        if(fitTail)FitSpineSweep(first,z,join);
+                        continue;
+                    }
+                    mesh.Tube(f=>seat+new Vector3(0,h*f-.039f,h*(.354f+.193f*t)*f*f),
                         f=>new Vector2(w*1.32f,w)*Pow(1-f,.68f),
                         f=>Mix(Colors.Ink,Colors.Glow,f),_=>Backbone(z),Finish.Enamel,12,7);
                     if(Has(Branch.CrystalSpines))
@@ -181,7 +106,7 @@ namespace Wildform
 
         // Grow the crest down the new cervical span. Space the roots by fitted
         // distance, shortening the spikes near horns and ears.
-        void NeckSpines(float rank)
+        void NeckSpines(float rank,BackArt art)
         {
             float span=reach+.13f;
             float clear=HasSlot(Slot.Crown) || HasSlot(Slot.Ears)?.393f:.259f;
@@ -194,9 +119,8 @@ namespace Wildform
                 var seat=Surface(z,PI*.5f);
                 float h=(.246f+.347f*rank)*(.785f+.185f*u);
                 int first=mesh.Count;
-                if(genes.AspectRank(Trait.Spines)>0)
-                    AspectQuill(Trait.Spines,t=>seat+new Vector3(0,h*t-.036f,length*1.137f*t*t),
-                        _=>Backbone(z),Vector3.forward,length,.086f,j+1);
+                if(art.Strength>0)
+                    SpineCrest(art,seat,Backbone(z),u-1,j,h,length,true);
                 else mesh.Tube(t=>seat+new Vector3(0,h*t-.036f,length*1.137f*t*t),
                     t=>new Vector2(.084f,length*.934f)*Pow(1-t,.71f),
                     t=>Mix(Colors.Ink,Colors.Glow,t),_=>Backbone(z),Finish.Enamel,13,8);
@@ -217,7 +141,7 @@ namespace Wildform
             Vector3 Center(float t)=>start+new Vector3(0,-.122f+t*heightFin,
                 (.515f*rank+.083f)*t*t+mature*(.178f*t*t*t-.116f*Sin(PI*t)));
             if(genes.AspectRank(Trait.DorsalFin)>0)
-                AspectQuill(Trait.DorsalFin,Center,_=>Backbone(at),Vector3.forward,depth,.167f);
+                CarveDorsal(at,start,heightFin,depth*2,.122f);
             else mesh.Tube(Center,t=>new Vector2(.102f,depth*(1-.222f*mature*Sin(PI*t)))*
                     Pow(1-t,.791f-.264f*mature),t=>Colors.Base,_=>Backbone(at),Finish.Satin,42,24,Vector3.right,0,
                 (t,a)=>Mix(Mix(Colors.Base,Colors.Ink,.158f+.84f*Ease(.72f,.953f,t)),Colors.Accent,
@@ -238,9 +162,11 @@ namespace Wildform
                 float z=i==count-1?end:Lerp(at,end,(i+1f)/count);
                 var seat=Surface(z,PI*.5f);
                 int first=mesh.Count;
-                mesh.Tube(t=>seat+new Vector3(0,.356f*t-.067f,.141f*t*t),
-                    t=>new Vector2(.062f,.193f)*rank*Pow(1-t,.751f),
-                    _=>Colors.Ink,_=>Backbone(z),Finish.Satin,20,14);
+                if(genes.AspectRank(Trait.DorsalFin)>0)
+                    CarveDorsal(z,seat,.356f,.386f*rank,.067f,small:true);
+                else mesh.Tube(t=>seat+new Vector3(0,.356f*t-.067f,.141f*t*t),
+                        t=>new Vector2(.062f,.193f)*rank*Pow(1-t,.751f),
+                        _=>Colors.Ink,_=>Backbone(z),Finish.Satin,20,14);
                 Bud(Trait.DorsalFin,first,seat);
             }
         }
@@ -258,6 +184,7 @@ namespace Wildform
                 return;
             }
             float rank=L(Trait.Plates);
+            var art=new BackArt(genes,Trait.Plates);
             int count=2+RoundToInt(DetailSpan*3)+(genes[Trait.Plates]+1)/2;
             float age=Ease(.2f,1,rank);
             float span=rear-.436f-SlotRank(Slot.Tail)*.141f;
@@ -270,9 +197,8 @@ namespace Wildform
                 int first=mesh.Count;
                 float w=(.147f+.253f*rank)*(.75f+.25f*Sin(PI*(i+.5f)/count));
                 float high=(.092f+.193f*rank)*(1+age*1.279f*Sin(PI*(i+.5f)/count));
-                if(genes.AspectRank(Trait.Plates)>0)
-                    AspectQuill(Trait.Plates,t=>outer+new Vector3(0,high*(1+.522f*Power(Trait.Plates))*t-.055f,(.073f+.06f*Power(Trait.Plates))*t*t),
-                        _=>Backbone(z),Vector3.right,w,step*.562f,i+1);
+                if(art.Strength>0)
+                    DisplayPlate(art,outer,Backbone(z),side,i,(i+.5f)/count,high,w,step,age,false);
                 else mesh.Tube(t=>outer+new Vector3(side*age*.146f*t,high*t-.055f,(.073f+.142f*age)*t*t),
                     t=>new Vector2(w*(1-.573f*age),step*(.459f+age*.331f*Sin(PI*t)))*
                         Pow(Clamp01(1-t*t),.684f),
@@ -301,7 +227,7 @@ namespace Wildform
             }
             if(genes.AspectRank(Trait.Sail)>0)
             {
-                AspectSail(Trait.Sail,Rib,(u,t)=>Backbone(Z(u)),count);
+                RibbedSail(Rib,u=>Backbone(Z(u)),count,rank);
                 Bud(Trait.Sail,first,Surface((start+end)*.5f,PI*.5f));
                 return;
             }

@@ -11,11 +11,34 @@ namespace Wildform
         // even when a short section of the reference body becomes a long neck.
         void DorsalArmor()
         {
+            var art=new BackArt(genes,Trait.Plates);
             float kite=L(Branch.KitePlates), ridge=L(Branch.RidgeArmor);
             float end=HasSlot(Slot.Tail)?TailJoin():rear-.206f;
             bool poll=hasProfile && !HasSlot(Slot.Ears) && !HasSlot(Slot.Crown);
             float start=poll?Occiput:.121f;
             float span=end-start+(poll?reach:0);
+            // Tail plates have already been fitted to the dock. Their
+            // leading edges can reach in front of the last body ring.
+            // Reserve that overlap and the rear margin of any raised eye.
+            bool fitted=art.Strength>0;
+            bool dock=fitted && HasSlot(Slot.Tail);
+            bool brow=fitted && poll && ridge>0 && HasSlot(Slot.Eyes);
+            float headLimit=start,tailLimit=end;
+            if(dock || brow)
+            {
+                foreach(var b in buds)
+                {
+                    var slot=Catalogue.Get(b.part).Slot;
+                    if(dock && slot==Slot.Tail)
+                        for(int j=b.first;j<b.last;j++)tailLimit=Min(tailLimit,mesh.Position(j).z);
+                    if(brow && slot==Slot.Eyes)
+                        for(int j=b.first;j<b.last;j++)headLimit=Max(headLimit,mesh.Position(j).z);
+                }
+                if(brow)headLimit=Min(NeckBase,headLimit+.052f);
+                if(dock)tailLimit=Max(end-.21f*span,tailLimit-(kite>0?.082f:.039f));
+            }
+            float throat=brow?Min(.2f*span,SpineZ(headLimit)-SpineZ(start)+.058f):0;
+            float dockGap=dock?Min(.28f*span,end-tailLimit+(kite>0?.195f:.048f)):0;
             int rows=Max(3,RoundToInt((span-stretch+DetailSpan)/(kite>0?.414f:.281f)));
             float step=span/rows;
             float Station(float d)=>poll && start+d<NeckBase+reach
@@ -28,6 +51,7 @@ namespace Wildform
                 float placement=.046f*genes[Modifier.BackPosition];
                 d=Lerp(d,placement>0?span:0,Abs(placement));
                 float u=d/span;
+                d+=throat*Ease(.47f,0,u)-dockGap*Ease(.53f,1,u);
                 int first=mesh.Count;
                 if(kite>0)
                 {
@@ -36,24 +60,53 @@ namespace Wildform
                     float heightPlate=(.428f+.994f*kite)*mass*(.886f+.132f*width);
                     float half=(Station(d+.455f*step)-Station(d-.455f*step))*(.534f+.554f*mass);
                     var socket=At(d,side*(.086f+.075f*mass));
-                    if(genes.AspectRank(Trait.Plates)>0)
-                        AspectQuill(Trait.Plates,t=>socket+new Vector3(side*heightPlate*.156f*t,
-                            heightPlate*t-.051f,half*t*t*.39f),_=>Bind(d),Vector3.forward,half,.106f,side*(row+1));
+                    if(art.Strength>0)
+                        DisplayPlate(art,socket,Bind(d),side,row,u,heightPlate,Min(.114f,.052f+.067f*heightPlate),half,kite,true);
                     else Kite(socket,Vector3.up,Bind(d),side,heightPlate,half,kite);
                 }
                 else
                 {
                     int columns=HasSlot(Slot.Sides)?4:6;
                     float spacing=columns==4?.214f:.311f;
+                    if(brow)spacing*=Lerp(.56f,1,Ease(0,.23f,u));
                     float h=(.066f+.129f*ridge)*(.46f+.54f*Ease(0,.348f,u));
                     for(int i=0;i<columns;i++)
                     {
                         float lane=i-(columns-1)*.5f;
-                        KeeledScute(At,Bind,d,lane*spacing,step*.489f,spacing*.472f,
-                            h*(1-.216f*Abs(lane)),ridge,genes.AspectOf(Trait.Plates));
+                        float high=h*(1-.216f*Abs(lane));
+                        if(art.Strength>0)
+                            PlatedRidge(art,At,Bind,d,lane,step*.489f,spacing,high,u,row);
+                        else KeeledScute(At,Bind,d,lane*spacing,step*.489f,spacing*.472f,high,ridge);
                     }
                 }
-                Bud(Trait.Plates,first,At(d,0));
+                var socketCenter=At(d,0);
+                Bud(Trait.Plates,first,socketCenter);
+                if(dock || brow)
+                    FitPlateEnds(first,socketCenter.z,brow?headLimit:float.NegativeInfinity,
+                        dock?tailLimit:float.PositiveInfinity);
+            }
+        }
+
+        // Shorten the swept dimension of an overhanging blade uniformly
+        // about its own socket. Clipping individual tips would flatten the
+        // curled margins of the last two or three rows.
+        void FitPlateEnds(int first,float z,float front,float back)
+        {
+            float lo=z,hi=z;
+            for(int j=first;j<mesh.Count;j++)
+            {
+                float station=mesh.Position(j).z;
+                lo=Min(lo,station);
+                hi=Max(hi,station);
+            }
+            if(lo>=front && hi<=back)return;
+            float fore=lo<front?Clamp01((z-front)/Max(.001f,z-lo)):1;
+            float aft=hi>back?Clamp01((back-z)/Max(.001f,hi-z)):1;
+            for(int j=first;j<mesh.Count;j++)
+            {
+                var p=mesh.Position(j);
+                p.z=z+(p.z-z)*(p.z<z?fore:aft);
+                mesh.SetPosition(j,p);
             }
         }
 
@@ -169,7 +222,7 @@ namespace Wildform
         // A domed tile with a peaked longitudinal keel. The corners and crown
         // are sampled independently so the armor wraps the flank during flexion.
         void KeeledScute(Func<float,float,Vector3> at,Func<float,Skin> bind,float station,
-            float lane,float half,float breadth,float heightScute,float rank,Aspect aspect=Aspect.None)
+            float lane,float half,float breadth,float heightScute,float rank)
         {
             const int rings=10,sides=16;
             Color dark=Mix(Colors.Base,Colors.Ink,.721f);
@@ -190,12 +243,6 @@ namespace Wildform
                     float a=lane+breadth*x*rim;
                     float ridge=Pow(Max(0,Sin(phi)),11);
                     float arch=roll*Max(0,Sin(phi))*(.39f+.721f*ridge)*(.645f+.68f*t);
-                    if(aspect!=Aspect.None)
-                    {
-                        float k=Power(Trait.Plates);
-                        a+=k*breadth*Fluting(aspect,t,phi);
-                        arch*=1+k*(.68f+Fluting(aspect,arch,phi)*2);
-                    }
                     var p=at(y,a)+axis*(heightScute*arch-.022f);
                     Color color=Mix(dark,light,Clamp01(arch+.081f*ridge));
                     mesh.Point(p,color,skin,Finish.Satin,x,t,arch);

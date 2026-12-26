@@ -17,7 +17,7 @@ Shader "Wildform/Porcelain"
         float4 _PatternEdit, _SurfaceEdit, _TintEdit, _Trim;
         float4 _AffinityEdit, _FrostingEdit, _WarningEdit, _StarEdit, _SeamEdit, _VeinEdit, _RippleEdit;
         float4 _Vision, _Coat, _Marks, _Pigments, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
-        float4 _AspectCue, _AspectChange, _BasePigment;
+        float4 _AspectCue, _AspectChange, _BasePigment, _BackStyle;
         float _Pulse, _WriteDepth, _Source, _Destination;
         float4 _BendRange, _SkinScale;
         float _FeatherFold, _Feline, _SceneLighting, _Silver;
@@ -31,11 +31,33 @@ Shader "Wildform/Porcelain"
     float4 _WildformLight, _WildformMist, _WildformWeather;
     #include "ManeSurface.hlsl"
     #include "WingSurface.hlsl"
+    float Sparkle(float2 q,float time);
     #include "TailSurface.hlsl"
+    #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+    #include "ShellSurface.hlsl"
+    #include "BackSurface.hlsl"
 
     void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        if(detail.x>=69)
+        {
+            BackBend(p,detail,element,path);
+            return;
+        }
+        if(detail.x==64 || detail.x==65)
+        {
+            ShellBend(p,detail,element,path);
+            return;
+        }
+        if(detail.x==62)
+        {
+            float phase=detail.z;
+            float drift=frac(.31*_AspectCue.z+phase);
+            float angle=phase+drift*2.47;
+            p+=detail.w*drift*float3(.68*sin(angle),.52+.46*cos(phase),1.13+.43*cos(angle));
+            return;
+        }
         if(detail.x>=53 && detail.x<=61)
         {
             TailBend(p,detail,element,path);
@@ -284,7 +306,9 @@ Shader "Wildform/Porcelain"
             float2 d=path.zw*(cs-1)+sweep.xy*sn;
             p+=normal*d.x+axis*d.y+cross(normal,axis)*(sn*sweep.z);
         }
-        AspectFlutter(p,detail,element,_AspectCue.w>2.5?path.x:0,across);
+        if(detail.x==68)
+            p+=normalize(n)*detail.w*detail.y*CloudRoll(across,detail.z,_AspectCue.z);
+        else AspectFlutter(p,detail,element,_AspectCue.w>2.5?path.x:0,across);
         BendBody(p,n,station,mount);
         p *= scale;
         n = normalize(n / scale);
@@ -465,6 +489,39 @@ Shader "Wildform/Porcelain"
                     return half4(SRGBToLinear(saturate(horn)),1);
                 }
                 int mode=(int)round(i.detail.x);
+                [branch] if(mode>=69)return BackSurface(c,n,v,i.bind.xyz,i.param.xy,i.detail,i.element.xy,i.path);
+                [branch] if(mode>=64)return ShellSurface(c,n,v,i.bind.xyz,i.param,i.detail,i.element.xy,i.path);
+                [branch] if(mode==63)
+                {
+                    // The grooves follow the actual winding and growth
+                    // coordinates of each tooth, vane, comb or horn.
+                    float4 groove=float4(14,i.detail.y,0,0);
+                    float3 glaze=AntlerSurface(c,i.bind.xyz,n,v,i.element,i.param.xy,groove,i.path);
+                    float edge=1-saturate(abs(dot(n,v)));
+                    float keyLight=saturate(dot(n,normalize(float3(-.32,.83,-.47))));
+                    float3 color=lerp(glaze,c*(.68+.43*keyLight),.32+.14*edge);
+                    if(_WriteDepth<.5 && abs(i.path.x-9)<.5)
+                    {
+                        float phase=9*i.detail.y+2.1*i.param.x+4*i.detail.z-1.72*_AspectCue.z;
+                        float stream=.5+.5*sin(phase+.89*sin(phase*1.2+i.param.y));
+                        float film=smoothstep(.19,.89,i.detail.y)*i.path.y;
+                        float3 silk=lerp(float3(.73,.59,.94),float3(.52,.91,.92),stream);
+                        float alpha=1-film*(.78-.29*edge-.15*stream);
+                        color=lerp(color,silk,film*.68);
+                        return half4(SRGBToLinear(saturate(color))*(alpha+.086*film*edge),alpha);
+                    }
+                    return half4(SRGBToLinear(saturate(color)),1);
+                }
+                if(mode==62)
+                {
+                    // Tiny, diffuse motes. Extinguish before cycling back to
+                    // the surface and keep the premultiplied light additive.
+                    float cycle=frac(.31*_AspectCue.z+i.detail.z);
+                    float pulse=sin(3.141593*cycle);
+                    float face=saturate(dot(n,v));
+                    float intensity=pulse*pulse*face*face;
+                    return half4(SRGBToLinear(lerp(c,1,.42))*intensity,0);
+                }
                 bool mane=mode>=40 && mode<=46;
                 bool wing=mode>=47 && mode<=52;
                 bool tail=mode>=53 && mode<=61;
@@ -565,6 +622,15 @@ Shader "Wildform/Porcelain"
                     if(hair)c=EnchantedHair(c,i.param,i.path,glow);
                     c=Inlay(c,i.bind.xyz,n,v,i.element,i.path,glow,hair?(kind==19?.24:.46):.89);
                 }
+                float alpha=1, diffuse=0;
+                [branch] if(tail && _WriteDepth<.5 && abs(i.path.x-9)<.5)
+                {
+                    float4 veil=TailAurora(c,n,v,i.param,i.detail,i.path.y);
+                    diffuse=i.path.y*(mode==53?smoothstep(.17,.42,i.detail.y):1);
+                    alpha=veil.a;
+                    c=veil.rgb;
+                    glow*=1-diffuse;
+                }
                 float3 l = _SceneLighting>.5 ? GetMainLight().direction : normalize(float3(-.263,.817,-.503));
                 float key = saturate(.43+.54*dot(n,l));
                 float shadow = 1;
@@ -618,7 +684,8 @@ Shader "Wildform/Porcelain"
                     float3 hot=max(0,radiance-.72);
                     radiance=min(radiance,.72)+.37*hot/(.37+hot);
                     radiance+=pigment*glow*.81+SRGBToLinear(_Glow.rgb)*_Pulse*(fresnel+.51);
-                    return half4(WorldFinish(radiance,i.world),1);
+                    radiance=lerp(radiance,pigment,diffuse);
+                    return half4(WorldFinish(radiance,i.world)*alpha,alpha);
                 }
                 float fill=saturate(dot(n,normalize(float3(.87,.341,-.423))));
                 float3 finalColor = (c*shade+bounce*sqrt(max(0,c)))*ao*shadow;
@@ -629,7 +696,8 @@ Shader "Wildform/Porcelain"
                 finalColor += float3(1,.826,.569)*pow(edge,7)*.272*shadow;
                 finalColor += lerp(float3(.092,.123,.159),float3(.27,.235,.17),facing)*fresnel;
                 finalColor += c*glow*.465+_Glow.rgb*_Pulse*(fresnel+.39);
-                return half4(SRGBToLinear(saturate(finalColor)),1);
+                finalColor=lerp(finalColor,c,diffuse);
+                return half4(SRGBToLinear(saturate(finalColor))*alpha,alpha);
             }
             ENDHLSL
         }

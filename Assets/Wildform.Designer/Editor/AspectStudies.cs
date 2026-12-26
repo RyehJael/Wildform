@@ -27,6 +27,9 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render whale aspects")]
         public static void Whale()=>RenderRank(Catalogue.MaxRank,selection:"whale");
 
+        [MenuItem("Wildform/Render shell stages")]
+        public static void Shells()=>RenderRank(Catalogue.MaxRank,selection:"shells");
+
         public static void RenderRank(int rank,string folder=null,string selection=null)
         {
             if(rank<1 || rank>Catalogue.MaxRank)throw new ArgumentOutOfRangeException(nameof(rank));
@@ -111,6 +114,28 @@ namespace Wildform.EditorTools
                 }
                 foreach(string entry in pages)
                 {
+                    if(entry=="shells")
+                    {
+                        const int width=560,height=420;
+                        var names=new[]{"Ancient Tortoise","Sea Turtle"};
+                        // Keep the head pointing the same way in the side, top and belly views.
+                        var views=new (float yaw,float pitch)[]{(0,0),(90,0),(180,0),(90,90),(90,-90)};
+                        var stages=new Texture2D(width*Catalogue.MaxRank,height*names.Length,TextureFormat.RGB24,false);
+                        var angles=new Texture2D(width*views.Length,height*names.Length,TextureFormat.RGB24,false);
+                        for(int row=0;row<names.Length;row++)
+                        {
+                            var form=Variations.All.Single(f=>f.Name==names[row]);
+                            for(int stage=1;stage<=Catalogue.MaxRank;stage++)
+                                Draw(form.Genome.With(Trait.Shell,stage),null,form.Angle,form.Elevation,
+                                    stages,stage-1,row,width,height);
+                            var adult=form.Genome.With(Trait.Shell,Catalogue.MaxRank);
+                            for(int col=0;col<views.Length;col++)
+                                Draw(adult,null,views[col].yaw,views[col].pitch,angles,col,row,width,height);
+                        }
+                        Save(stages,"ShellStages");
+                        Save(angles,"ShellViews");
+                        continue;
+                    }
                     if(entry=="surfaces")
                     {
                         // The shape check covers anatomy. Compare the actual

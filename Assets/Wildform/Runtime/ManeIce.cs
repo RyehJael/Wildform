@@ -217,6 +217,9 @@ namespace Wildform
             float k=style.Branch;
             float scale=.4f+.6f*L(Trait.FlowMane);
             float breadth=ice.Thickness;
+            // The central facets extrapolate beyond the last lock sample.
+            // Turn that overhang up before it meets a raised, swaying tail.
+            float stop=HasSlot(Slot.Tail)?TailJoin()-.58f:float.PositiveInfinity;
             (Vector3,Skin) Curtain(float x,float t,float h)
             {
                 float f=Abs(x);
@@ -234,6 +237,13 @@ namespace Wildform
                 p.y+=scale*bow*(.53f-1.14f*f)+Cos(turn)*h*radius;
                 p.y-=scale*roll*.47f*f*f;
                 p.z+=scale*(k*t*t*(.43f-.64f*f)-.36f*f*bow);
+                if(p.z>stop)
+                {
+                    float past=p.z-stop;
+                    float turnUp=past*past/(.15f+past)*Ease(.16f,.82f,t);
+                    p.z-=turnUp;
+                    p.y+=.64f*turnUp;
+                }
                 p.y=Max(.42f,p.y);
                 return (p,ice.Joint(f<.46f?2:row,along));
             }

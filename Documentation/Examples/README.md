@@ -21,6 +21,51 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 | [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [81](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Choose Moon on the crest to see the orbiting moons of Eclipse. |
 | [Solar Mare](Solar%20Mare.wildform) | Unicorn | [55](Steps/Solar%20Mare.txt) | Lower the mane stage. Switch Daybreak to Starfall while keeping the tail golden. |
 | [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
+| [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
+| [Sea Turtle](Sea%20Turtle.wildform) | Blank | [104](Steps/Sea%20Turtle.txt) | Turn the turtle over to see how the belly plates meet the rim. Try changing the width. |
+
+## Back Aspects
+
+![Nine Back shapes with fully grown Aspects](BackAspects.jpg)
+
+Choose a part in **Back** and open its **Aspects**. Raise one of the six Aspects to 5 to unlock its two paths. Each path grows through five more steps. Select a different style on the same part to see the same choice grow from a new shape.
+
+| Start with | Try | Watch for |
+| --- | --- | --- |
+| Spines | Fire, then Phoenix | The central crest sweeps back. Crystal spines split in pairs and Quill rows fan out to the sides. |
+| Pufferfish | Sun, then Daybreak | Rows of short rays spread around the flanks and leave the face clear. |
+| Ridge plates | Bloom, then Orchard | Compare the paired scales with tall Kite plates, low Ridge armor and the fluted cups of Fungal plates. |
+| Shark or Blue Whale | Storm, then Lightning | The shark's deep fin and the whale's curved sickle carry different forks. |
+| Dorsal sail | Storm, then Tempest | The ribs roll into low crests and carry a swell across the sail. |
+| Angelfish | Moon, then Aurora | Light ripples down both veils and their trailing threads. |
+| Lion or Unicorn | Moon, then Eclipse | The ruff draws down around the cheeks. The long mane curls around the shoulders. |
+
+For a closer look at the two hair shapes, see [Mane Aspects](#mane-aspects). Shells have [their own growth sequence](#shell-aspects).
+
+## Shell growth
+
+![Ancient Tortoise above and Sea Turtle below, each at shell stages 1 to 5](ShellStages.png)
+
+In **Back → Shell**, switch **Profile** between **Tortoise** and **Sea turtle**. Raise **Base stage** to grow the plates around the body. Try **Thorn shell** or **Plated shell** with either profile. At high stages the shell leaves space for the neck, tail and moving limbs. Combining legs with wings or fins leaves the underside open for movement.
+
+For the Sea Turtle's long front flippers and short rear paddles, choose **Sea turtle**, leave the legs off and set **Sides → Blade fins → Pairs** to **2**.
+
+[Compare the front, side, rear, top and underside of both adults](ShellViews.png).
+
+## Shell Aspects
+
+![Caldera, Glacier, Orchard, Tempest, Aurora and Daybreak on six different shells](ShellAspects.jpg)
+
+Choose **Back → Shell** on Ancient Tortoise or Sea Turtle. Keep the base shell, or choose **Thorn shell** or **Plated shell**. In **Aspects**, select the shell and raise an Aspect to level 5. Pick either path and grow it through another five steps. The shell profile stays active throughout.
+
+| Aspect | First path | Second path |
+| --- | --- | --- |
+| Fire raises tongues of flame from the seams. | Phoenix sweeps them out into two fans. | Caldera opens a lava lake. Streams divide around basalt teeth or flow over plated shelves. |
+| Frost lifts a mantle of cut ice. | Glacier raises columns of turquoise ice. | Snowfall rolls drifts over the icicles. |
+| Bloom opens a leafy rosette. | Orchard grows a flower above the leaves. Try a lily on Thorn shell or a peony on Plated shell. | Briar draws woody hooks into a cage. |
+| Storm banks the shields in a gust. | Tempest wraps the shell in low storm clouds that circle a calm eye. | Lightning splits each ridge into flashing forks. |
+| Moon rolls pale, pearly scrolls along the back. | Aurora unwinds fine curtains of light. | Eclipse draws the coils into grasping tendrils. |
+| Sun raises a ribbed golden vault. | Daybreak opens the ribs like a fan. | Starfall trails quills of amber light. |
 
 ## Aurelith
 
@@ -70,6 +115,12 @@ Each row shows an Aspect at stage 5 and the two paths that grow from it. Open a 
 
 Try **Moon 5 → Eclipse** on the Flowering Stag. Turn the creature to see how the hooks frame the gaps between its tines. Switch to **Aurora** and follow the ridges back into the longer, iridescent strands. On the wider palms of the Moose, compare the jagged forks of **Lightning** with the backward sweep of **Tempest**.
 
+## Crown shapes
+
+![Six crowns, including the Aurelith’s Starfall Palmate antlers](Crowns.jpg)
+
+Choose a Crown part, then open **Styles** to try a variant. Open **Aspects** and compare the path previews. Try the same path on a single horn and on a pair of swept horns. Watch the difference between the turn of the shaft and the spread of the pair. For a closer look at softer motion, compare Bloom on Fan feelers with Bloom on a Plume crest.
+
 ## Try both paths
 
 ![The twelve paths on the same horn at their final stage](Aspects.jpg)
@@ -80,12 +131,12 @@ Compare all five stages on the same horn. Each sheet shows the original Aspect o
 
 | Aspect | First path | Second path |
 | --- | --- | --- |
-| [Fire](Fire-stages.jpg) | Phoenix grows a fan of burning feathers. | Caldera throws molten rock through a split in black glass. |
-| [Frost](Frost-stages.jpg) | Glacier grows a crown of faceted spires. | Snowfall sends tiny snowflakes around a six-pointed star. |
-| [Bloom](Bloom-stages.jpg) | Orchard flowers, then sheds petals. | Briar curls into thorny vines that drip luminous sap. |
-| [Storm](Storm-stages.jpg) | Tempest builds a rain cloud over a spinning funnel. | Lightning draws forked arcs between floating stones. |
-| [Moon](Moon-stages.jpg) | Aurora trails ribbons of light and falling stars. | Eclipse sets small moons in orbit around a dark disc. |
-| [Sun](Sun-stages.jpg) | Daybreak opens a fan of rays around a rising sun. | Starfall hangs stars from chains of gold. |
+| [Fire](Fire-stages.jpg) | **Phoenix** draws the core into long flames that flick back. | **Caldera** builds a short, heavy wedge of glowing basalt. |
+| [Frost](Frost-stages.jpg) | **Glacier** locks chiseled ridges around the shaft. | **Snowfall** folds a soft white crest over the point. |
+| [Bloom](Bloom-stages.jpg) | **Orchard** opens a cup of pink petals along the curve. | **Briar** turns the horn into a woody hook with recurved thorns. |
+| [Storm](Storm-stages.jpg) | **Tempest** rolls two currents over the tip. | **Lightning** sends a snap through a series of sharp bends. |
+| [Moon](Moon-stages.jpg) | **Aurora** unfolds translucent ribbons that carry waves of color. | **Eclipse** bends into a dark claw with a violet edge. |
+| [Sun](Sun-stages.jpg) | **Daybreak** opens a broad fan of amber blades. | **Starfall** trails slender gold filaments behind a lance. |
 
 ## Shape a body
 

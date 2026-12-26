@@ -49,7 +49,7 @@ namespace Wildform
             Color baseTint=Mix(Colors.Ink,Mouth,.463f);
             Color ridges=Mix(Bone,Gold,.245f);
             if(genes.AspectRank(Trait.SweptHorns)>0)
-                AspectQuill(Trait.SweptHorns,Tip,_=>head,Vector3.right,thickness,thickness,s);
+                CarveHorn(HornForm.Swept,Tip,thickness,h,s);
             else mesh.Tube(Tip,t=>Vector2.one*(thickness*Pow(1-t,.695f)*(1+(.044f+.132f*age)*Sin(t*growthRings)*Ease(.89f,.49f,t))),
                 t=>Mix(baseTint,ridges,Ease(.07f,.934f,t)),_=>head,Finish.Enamel,49,28,Vector3.right,.043f,
                 (t,a)=>Mix(Mix(baseTint,ridges,Ease(.04f,.912f,t)),Colors.Glow,
@@ -104,8 +104,7 @@ namespace Wildform
                 float w=width*(.082f+.058f*strength)*(1-.28f*f)*(second?.699f:1)*(HasSlot(Slot.Ears)?.721f:1);
                 Color fire=Mix(Hex(0xff612b),Colors.Accent,second?.759f:.361f);
                 if(genes.AspectRank(Trait.PlumeCrest)>0)
-                    AspectQuill(Trait.PlumeCrest,Feather,t=>new Skin(head,joint,Ease(.064f,.271f,t)),
-                        Vector3.right,w*1.28f,w*.63f,d);
+                    PlumeVane(Feather,joint,j,d,length,w,dorsal,fire,age);
                 else
                 {
                     // Arching pennants with a cut vane and a contrasting eye.
@@ -132,11 +131,15 @@ namespace Wildform
         {
             float strength=L(Trait.Feelers);
             int first=mesh.Count;
-            var seat=Surface(-.566f*nose,PI*.5f-s*.232f);
+            // A coiled mouth pushes compound lenses up over the brow.
+            // Let the growing antennae emerge behind their rear rim.
+            float clearance=Has(Trait.Coil) && Has(Trait.FacetEyes)
+                ? L(Trait.FacetEyes)*Ease(0,2,genes.AspectRank(Trait.Feelers)):0;
+            var seat=Surface(-(.566f-.197f*clearance)*nose,PI*.5f-s*(.232f-.063f*clearance));
             var start=seat-new Vector3(.029f*s,.043f,0);
             int joint=crownJoints[i]=Joint("Antenna "+i,seat,head);
             float h=height*(.517f+.579f*strength);
-            if(genes.AspectRank(Trait.Feelers)>0)AspectFeeler(s,joint,start,h);
+            if(genes.AspectRank(Trait.Feelers)>0)SensoryCrown(s,i,joint,start,h,clearance);
             else if(Has(Branch.ClubFeelers)) ClubAntenna(s,i,joint,start,h,L(Branch.ClubFeelers));
             else if(Has(Branch.FanFeelers)) CombFeeler(s,joint,start,h,L(Branch.FanFeelers));
             else if(Has(Branch.BeaconFeelers)) BeaconFeeler(s,i,joint,start,h,L(Branch.BeaconFeelers));
@@ -213,13 +216,13 @@ namespace Wildform
             Color Tooth(float t)=>Mix(rootTint,ivory,Ease(.01f,.431f,t)*
                 (1-.496f*mature*Ease(.419f,.22f,t)*Ease(.272f,.88f,Cos(t*44))));
             if(genes.AspectRank(Trait.Tusks)>0)
-                AspectQuill(Trait.Tusks,t=>Curve(a,c,d,p,t),_=>head,Vector3.right,thick*1.27f,thick*(1+blade),s);
+                CarveTusk(s,t=>Curve(a,c,d,p,t),len,thick,curl,blade,Tooth);
             else mesh.Tube(t=>Curve(a,c,d,p,t),
                 t=>new Vector2(1-.47f*blade,1+.657f*blade*Ease(0,.38f,t))*thick*Pow(1-t,.628f)*
                     (1+.149f*mature*Sin(43*t)*Ease(.489f,.217f,t)),
                 Tooth,_=>head,Finish.Enamel,43,24,Vector3.right,0,
                 (t,angle)=>Mix(Tooth(t),Gold,blade*Ease(.789f,.997f,Abs(Sin(angle)))*.61f));
-            if(mature>.5f)
+            if(mature>.5f && genes.AspectRank(Trait.Tusks)==0)
             {
                 var baseTooth=Curve(a,c,d,p,.126f);
                 var reach=new Vector3(s*.267f,.083f,-.313f)*(mature*len);

@@ -4,7 +4,7 @@ namespace Wildform
 {
     // Kept together by anatomy so the preview, current rank, next step and
     // undo notices all describe the same change to the selected tail.
-    static class TailHints
+    static partial class TailHints
     {
         static int Material(Trait part)=>part switch {
             Trait.Tail or Trait.TaperTail or Trait.SpadeTail=>0,
@@ -33,11 +33,46 @@ namespace Wildform
                 };
                 int n=Aspects.All.Length;
                 int index=row<n?3*row:3*((row-n)/2)+1+(row-n)%2;
-                return silhouettes[type][index];
+                var labels=AspectHints.Variant(g,part) switch {
+                    Branch.SpikedTail=>ArmedLabels[0],
+                    Branch.ElongatedTail=>sailLabels[0],
+                    Branch.ClubTail=>ArmedLabels[1],
+                    Branch.SpearTail=>ArmedLabels[2],
+                    Branch.PaddleTail=>sailLabels[1],
+                    Branch.Stinger=>SentinelLabels[0],
+                    Branch.Rattle=>SentinelLabels[1],
+                    Branch.EyeFan=>DisplayLabels[0],
+                    Branch.FlameTrain=>DisplayLabels[1],
+                    Branch.FlameTail=>DisplayLabels[2],
+                    Branch.FrostTail=>DisplayLabels[3],
+                    _=>silhouettes[type]
+                };
+                return labels[index];
             }
             var text=entries[group][row];
             return text[Mathf.Clamp(rank,0,text.Length-1)];
         }
+
+        static readonly string[][] sailLabels={
+            // Elongated
+            new[]{
+                "Heat races up a rising whip","Three long flames surge upward","Heavy crust rolls over a low arch",
+                "Frost stiffens the narrow spine","Blue plates brace a rising lance","Soft banks drift over a slow fold",
+                "A frond curls back on itself","Blossoms bow under their weight","Thorns tighten around the bend",
+                "A double wave whips the air","A twisting crest rolls outwards","A fine zigzag lashes sideways",
+                "A silver arc floats up and over","A pale wake follows a loose weave","A long hook coils inward slowly",
+                "A gold sail rises from the curve","A high arch banks in the light","Lower rays stream into a dive"
+            },
+            // Paddle
+            new[]{
+                "A hot keel flicks upward","Two crests lift the cutting edge","A broad slab swings from the hip",
+                "The deep ice blade turns as one","Rigid chevrons tilt on the stroke","Twin drifts rock in a slow wave",
+                "A curved leaf turns on its side","Rounded petals cup the stroke","Three spurs catch on the return",
+                "Offset fins send a wave aft","A cupped blade rolls and scoops","Staggered points snap sideways",
+                "A deep silver belly glides low","Light flows over two soft bends","A hooked blade draws inward",
+                "A high scalloped sail tilts open","A round blade turns to the light","Lower fins dip on the return"
+            }
+        };
 
         // One row per anatomy. Each triple is the parent and its two paths.
         static readonly string[][] silhouettes={
@@ -124,12 +159,12 @@ namespace Wildform
             },
             // FlukeTail
             new[]{
-                "Flames sweep back from both lobes","A deep fork bends on the stroke","Ember plates line the trailing edge",
-                "Broad ice flukes beat together","Deep slots split the ice","Soft banks round out both lobes",
+                "Flames sweep back from both lobes","Paired flames rise on the stroke","Ember plates line the trailing edge",
+                "Broad ice flukes beat together","Deep slots split the ice","Twin drifts ripple on each lobe",
                 "Leaf lobes cup on the downstroke","Petals open along the back edge","Barbs rake the edge of each fluke",
                 "Uneven crests follow the stroke","Waves roll out along the span","Ragged edges snap on the return",
                 "Thin curved blades skim the water","Silk rolls across the trailing edge","The fork closes into hooks",
-                "The whole span opens in scallops","Broad folds rise from the center","Long golden points trail the stroke"
+                "The whole span opens in scallops","Broad folds rise from the center","Inner points dive on the stroke"
             }
         };
 

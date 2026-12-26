@@ -485,6 +485,8 @@ namespace Wildform
             material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));
             material.SetVector("_Reef",new Vector4(L(Trait.DiscBody),L(Trait.PuffBody),L(Trait.ReefHead),mantleRank));
             material.SetVector("_Whale",new Vector4(rorqual,baleen,0,0));
+            var back=BackStyle();
+            material.SetVector("_BackStyle",back);
             // Mesh streams that do not exist are undefined on some graphics
             // backends. Only read channels supplied by this particular mesh.
             if(aspectOwners!=null)
@@ -510,6 +512,7 @@ namespace Wildform
                 // Shader-only uniforms are not serialized material properties.
                 // Initialize the film even for previews which never tick.
                 veil.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
+                veil.SetVector("_BackStyle",back);
                 veil.SetFloat("_WriteDepth",0);
                 // Premultiplied glass and additive flame light share the
                 // transparent pass without dimming the scene behind a flame.

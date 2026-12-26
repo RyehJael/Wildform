@@ -147,14 +147,7 @@ float3 TailSurface(float3 paint,float3 n,float3 v,float4 data,float4 uv,float4 d
         float satin=.5+.5*cos(drift);
         c+=float3(.18,.21,.31)*(.51*satin+rim+glint*.56);
         light=.14+.21*rim;
-        if(id==9)
-        {
-            float band=.5+.5*sin(drift+sin(5*across+u*7+.31*age));
-            float3 silk=lerp(float3(.22,.097,.73),float3(.028,.96,.83),smoothstep(.03,.69,band));
-            silk=lerp(silk,float3(1,.53,.98),smoothstep(.67,1,band));
-            c=lerp(c,.42*paint+.63*silk+float3(.22,.32,.39)*(.78*edge+.46*glint),mixPath);
-            light+=mixPath*(.12+.22*band+.18*edge);
-        }
+
         if(id==10)
         {
             float fringe=pow(lip,3)+rim*1.23+.35*glint+.12*vein;
@@ -184,4 +177,49 @@ float3 TailSurface(float3 paint,float3 n,float3 v,float4 data,float4 uv,float4 d
     }
     glow+=reveal*light;
     return lerp(natural,c,reveal);
+}
+
+// Like the mane's polar veil, the light is carried by fine strands inside
+// a wave. Use material coordinates so it follows a moving lock or fin.
+float4 TailAurora(float3 pigment,float3 n,float3 v,float4 uv,float4 detail,float stage)
+{
+    int mode=(int)round(detail.x);
+    bool dock=mode==53;
+    bool web=mode==57 || mode==58;
+    bool hair=mode==54 || mode==55 || mode==56;
+    // Tuft fibres may start very near the last joint. Fade over the
+    // length of the fibre itself, independent of its station on the stem.
+    float t=mode==56?abs(uv.w):detail.y;
+    float lane=detail.z, age=_AspectCue.z;
+    bool bridge=dock && lane>.25;
+    float phase=lane*6.283;
+    float across=uv.x;
+    float face=saturate(abs(dot(n,v)));
+    float path=stage*(.48+.52*smoothstep(.71-stage,1.34-stage,t));
+    float veil=dock?smoothstep(.17,.42,t):1;
+    float fade=smoothstep(.72,1,t);
+
+    // On a foil the filaments radiate from the stock. Each brush or
+    // plume has a separate slip of light with its own travelling crest.
+    float flow=(web?6.5:12.0)*t-1.35*age+phase;
+    float strand=across+(web?.053:.19)*(sin(flow)+.36*sin(1.8*flow+.69*age+phase));
+    float ribbon=strand*(web?3:1);
+    float core=pow(saturate(1-abs(ribbon+.18)),5);
+    float coarse=42*ribbon+1.7*uv.y;
+    float fine=101*ribbon+8*t-.84*age;
+    float silk=lerp(.24,pow(.5+.5*cos(coarse),5),1-smoothstep(.65,3,fwidth(coarse)));
+    float fibre=lerp(.19,pow(.5+.5*sin(fine),8),1-smoothstep(.65,3,fwidth(fine)));
+    float dust=Sparkle(float2(49*t-age*.93,4*ribbon+phase),age);
+    float aurora=.5+.5*sin(4.8*t+phase+.78*strand-.58*age+.35*cos(flow));
+    float3 polar=lerp(float3(.77,.55,.97),float3(.36,.96,.87),aurora);
+    float gleam=.26*core+.13*silk+.19*fibre+.06*sin(flow);
+    float3 mist=lerp(polar,float3(.95,.94,1),.095+gleam+.61*dust);
+    float body=hair?(mode==56?.108:.23):web?.34:dock?.39:.19;
+    float coverage=(body+gleam*.82+.83*dust)*pow(face,.83);
+    coverage*=1-(web?.76:.92)*fade;
+    if(dock)coverage=max(coverage,bridge?.39:.47*(1-smoothstep(.36,.82,t)));
+    if(web)coverage=max(coverage,.4*(1-smoothstep(.04,.24,t)));
+    float dissolve=path*veil;
+    float alpha=lerp(1,saturate(coverage),dissolve);
+    return float4(lerp(pigment,mist,veil*saturate(1.29*path)),alpha);
 }

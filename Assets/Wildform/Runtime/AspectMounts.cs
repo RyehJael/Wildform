@@ -53,6 +53,7 @@ namespace Wildform
 
         void GrowAspects()
         {
+            AuroraTail();
             // Do not place a new shoot on a loose spark or in a billow of
             // transparent mist. Prefer the solid stem under either layer.
             var suspended=new bool[mesh.Count];
@@ -63,9 +64,9 @@ namespace Wildform
             for(int i=0;i<aspectOwners.Length;i++)
             {
                 if(suspended[i] || aspectCoverage[i]<.2f || aspectOwners[i] is not Trait owner ||
-                    // Antlers, hair, tails and wings grow their own branches from the original surface.
-                    owner is Trait.Antlers or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings ||
-                    Catalogue.Get(owner).Slot==Slot.Tail || genes.AspectRank(owner)<2)continue;
+                    // These parts branch directly from their own fitted anatomy.
+                    owner is Trait.Wings or Trait.BatWings or Trait.MothWings ||
+                    Catalogue.Get(owner).Slot is Slot.Back or Slot.Tail or Slot.Crown || genes.AspectRank(owner)<2)continue;
                 (vertices[(int)owner]??=new List<int>()).Add(i);
             }
             for(int t=0;t<vertices.Length;t++)
@@ -93,7 +94,7 @@ namespace Wildform
                 }
                 bool paired=slot is Slot.Ears or Slot.Sides or Slot.Head or Slot.Build or Slot.Neck ||
                     part is Trait.SweptHorns or Trait.Feelers or Trait.Tusks or Trait.Fangs or
-                        Trait.ArmCrown or Trait.VeilFins;
+                        Trait.ArmCrown;
                 Place(0,indices.Count,paired?1:0);
                 if(paired)Place(0,indices.Count,-1);
 

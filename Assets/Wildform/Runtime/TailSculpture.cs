@@ -380,6 +380,8 @@ namespace Wildform
                     mesh.Tube(Stem,Section,_=>art.Body,u=>Chain(tail,Lerp(joint,to,u*u)),
                         Finish.Enamel,24,family==Aspect.Frost?6:12,
                         Vector3.Slerp(across,axis,open*.41f),0,Pigment);
+                    if(art.Path==AspectBranch.Aurora)
+                        PolarLine(first+3,24,12,2.4f*j+hand*PI,brush?.106f:.064f);
                     // Fitted armor already owns its scale rows. Keep the
                     // projecting blades separate from those scute sockets.
                     DetailRange(first,family==Aspect.Frost && !armored?Detail.TailScale:Detail.TailBlade,

@@ -17,13 +17,13 @@ namespace Wildform
             float notch=FoilPoint(v,0,.18f);
             float cup=FoilBay(v,.55f,.44f);
             var baseCut=art.Family switch {
-                Aspect.Fire=>new Vector3(1.16f,.95f*p,
-                    1.16f-.48f*notch+.87f*FoilStream(v,.42f,.32f)+.28f*FoilPoint(v,.79f,.23f)),
-                Aspect.Frost=>new Vector3(.96f,.63f*Max(0,2*v-1),
-                    1.3f+.57f*FoilPoint(v,.55f,.37f)-.36f*notch),
-                Aspect.Bloom=>new Vector3(.89f,-.38f*Sin(PI*v),
+                Aspect.Fire=>new Vector3(1.18f,1.07f*p,
+                    1.16f-.48f*notch+.94f*FoilStream(v,.39f,.31f)+.47f*FoilPoint(v,.79f,.19f)),
+                Aspect.Frost=>new Vector3(.99f,.46f*Max(0,2*v-1),
+                    1.25f+.82f*FoilPoint(v,.52f,.4f)-.36f*notch),
+                Aspect.Bloom=>new Vector3(.93f,-.45f*Sin(PI*v),
                     1.11f+1.17f*cup-.41f*notch),
-                Aspect.Storm=>new Vector3(1.32f,.52f*Sin(6*v)*v+.46f*p,
+                Aspect.Storm=>new Vector3(1.39f,.62f*Sin(7*v)*v+.42f*p,
                     1.04f+.26f*Sin(11*v)+.44f*FoilBay(v,.29f,.22f)-.34f*notch),
                 Aspect.Moon=>new Vector3(1.49f,1.44f*tip,
                     1.07f-.28f*v-.44f*notch),
@@ -32,32 +32,74 @@ namespace Wildform
             };
             if(art.Path==AspectBranch.None)return baseCut;
             var cut=art.Path switch {
-                AspectBranch.Phoenix=>new Vector3(1.23f,1.34f*p,
-                    .86f+1.04f*FoilStream(v,.32f,.31f)+.88f*FoilStream(v,.71f,.32f)-.31f*notch),
-                AspectBranch.Caldera=>new Vector3(.91f,.19f*p,
-                    1.7f-.65f*FoilPoint(v,.41f,.16f)-.42f*FoilPoint(v,.74f,.11f)-.72f*notch),
+                AspectBranch.Phoenix=>new Vector3(1.31f,1.84f*p,
+                    .85f+1.29f*FoilStream(v,.3f,.29f)+1.12f*FoilStream(v,.69f,.255f)-.31f*notch),
+                AspectBranch.Caldera=>new Vector3(.79f,.41f*p,
+                    1.92f-.87f*FoilPoint(v,.41f,.16f)-.42f*FoilPoint(v,.74f,.11f)-.72f*notch),
                 AspectBranch.Glacier=>new Vector3(1.21f,.69f*Max(0,1.81f*v-.81f),
                     .99f+.93f*FoilPoint(v,.28f,.26f)+.84f*FoilPoint(v,.78f,.25f)-.37f*notch),
-                AspectBranch.Snowfall=>new Vector3(.96f,-.25f*Sin(PI*v),
-                    1.46f+.57f*FoilBay(v,.36f,.53f)-.38f*notch),
+                AspectBranch.Snowfall=>new Vector3(1.19f,-.07f*Sin(PI*v),
+                    1.13f+.71f*FoilBay(v,.28f,.31f)+.63f*FoilBay(v,.811f,.233f)-.37f*notch),
                 AspectBranch.Orchard=>new Vector3(1.04f,-.23f*Sin(PI*v),
                     1.12f+1.03f*FoilBay(v,.32f,.28f)+.91f*FoilBay(v,.79f,.2f)-.39f*notch-.21f*FoilPoint(v,.32f,.09f)),
                 AspectBranch.Briar=>new Vector3(1.34f,.83f*p,
                     .95f+.87f*FoilStream(v,.21f,.19f)+.94f*FoilStream(v,.52f,.23f)+.86f*FoilStream(v,.85f,.17f)-.36f*notch),
-                AspectBranch.Tempest=>new Vector3(1.33f,(.85f*Sin(5.4f*v)+.64f)*v,
-                    1.31f+.35f*Cos(8*v)-.82f*notch),
+                AspectBranch.Tempest=>new Vector3(1.23f,(1.27f*Sin(5.2f*v)+.89f)*v,
+                    1.33f+.39f*Cos(8*v)-.95f*notch),
                 AspectBranch.Lightning=>new Vector3(1.13f,1.21f*tip-.37f*FoilPoint(v,.58f,.19f),
                     1.11f+.98f*FoilPoint(v,.36f,.17f)+.62f*FoilPoint(v,.74f,.13f)-.39f*notch),
                 AspectBranch.Aurora=>new Vector3(1.38f,.81f*p+.42f*Sin(9*v)*v,
                     1.14f+.56f*FoilBay(v,.54f,.42f)-.51f*notch),
-                AspectBranch.Eclipse=>new Vector3(1.43f,1.98f*tip,
-                    .93f-.33f*notch+1.1f*FoilStream(v,.52f,.33f)-.41f*p),
-                AspectBranch.Daybreak=>new Vector3(.89f,-.27f*p,
-                    1.43f+.74f*(1-p)+.13f*Cos(10*v)-.38f*notch),
-                _=>new Vector3(1.16f,.73f*tip,
-                    .91f+.83f*FoilStream(v,.18f,.28f)+.61f*FoilStream(v,.6f,.31f)-.44f*notch)
+                AspectBranch.Eclipse=>new Vector3(1.52f,2.34f*tip,
+                    .93f-.33f*notch+1.26f*FoilStream(v,.456f,.33f)-.41f*p),
+                AspectBranch.Daybreak=>new Vector3(.942f,-.196f*p,
+                    1.43f+.86f*(1-p)+.22f*Cos(11*v)-.69f*notch),
+                _=>new Vector3(1.34f,.57f*tip,
+                    .85f+1.33f*FoilStream(v,.164f,.213f)+.56f*FoilStream(v,.67f,.264f)-.44f*notch)
             };
             return Vector3.Lerp(baseCut,cut,art.At(.89f));
+        }
+
+        // A whale drives a horizontal pair of wings. Let pressure travel out
+        // from the stock and keep both tips in phase, even as the free edge
+        // changes its timing. x = opening, y = heave, z = trailing flex.
+        static Vector3 FlukeGesture(TailArt art,float t,float stroke,float travel,float v)
+        {
+            float Wave(float speed,float lag,float offset=0)
+            {
+                float phase=offset-v*lag;
+                return Lerp(Sin(t*speed+phase),Sin(stroke+phase),.82f*travel);
+            }
+            float load=Wave(1.71f,1.52f);
+            float curl=Wave(1.23f,3.71f);
+            float rush=Wave(2.93f,2.63f);
+            float press=Pow(.5f+.5f*Wave(2.34f,1.42f),5);
+            float flick=Sin(4*t-6.61f*v);
+            float tip=v*v;
+            var from=art.Family switch {
+                Aspect.Fire=>new Vector3(4*rush,7*rush+2*flick,3*Wave(2.93f,3.61f)),
+                Aspect.Frost=>new Vector3(-load,3*Wave(1.25f,.5f),.6f*load),
+                Aspect.Bloom=>new Vector3(7*load,4*curl,4*Wave(1.71f,1.52f,1.57f)),
+                Aspect.Storm=>new Vector3(-4*flick,9*rush+1.3f*flick,4*curl),
+                Aspect.Moon=>new Vector3(3*curl,7*Wave(1.08f,2.21f),-4*load),
+                _=>new Vector3(6*press,4*load,-2*rush)
+            };
+            var to=art.Path switch {
+                AspectBranch.Phoenix=>new Vector3(7*press-1,11*press-4*load,6*flick*tip),
+                AspectBranch.Caldera=>new Vector3(-2*load,3*load-2*press,1.7f*Wave(1.12f,.91f)),
+                AspectBranch.Glacier=>new Vector3(.6f*load,1.8f*Wave(.99f,.29f),.7f*rush*tip),
+                AspectBranch.Snowfall=>new Vector3(3*curl,4*Wave(1.14f,2.74f),4*curl+2*tip*flick),
+                AspectBranch.Orchard=>new Vector3(8*Wave(1.42f,2.19f),6*curl,4*Wave(1.23f,4.3f,1.5f)),
+                AspectBranch.Briar=>new Vector3(-4*press,5*load+4*press,4*press-1),
+                AspectBranch.Tempest=>new Vector3(6*rush,11*Wave(2.51f,3.44f),7*Wave(2.51f,3.44f,1.26f)),
+                AspectBranch.Lightning=>new Vector3(-7*press,2*rush+13*press,6*tip*flick*press),
+                AspectBranch.Aurora=>new Vector3(4*curl,8*Wave(1.76f,4.37f),5*Wave(1.76f,5.11f)),
+                AspectBranch.Eclipse=>new Vector3(-7*Wave(.97f,1.44f),-8*tip*curl,4*Wave(.97f,3.7f)),
+                AspectBranch.Daybreak=>new Vector3(8*Wave(1.38f,.74f),3*load,2*Wave(1.38f,1.81f)),
+                AspectBranch.Starfall=>new Vector3(-3*load,6*Wave(2.1f,2.73f)-5*tip*press,-5*rush),
+                _=>from
+            };
+            return Vector3.Lerp(from,to,art.At(v))*art.Strength;
         }
 
         // Continue the torso meridians all the way through both flukes.
@@ -181,7 +223,9 @@ namespace Wildform
                             // notches on the thinner, flexible trailing side.
                             float sweep=Pow(InverseLerp(waist,span,Abs(x)),2.32f);
                             float lead=Min(u,shoulder)*.69f+(tip.y+tip.z-.715f)*sweep;
-                            float hem=cut.z+cut.y*Ease(waist/span,.64f,v);
+                            // Leave enough chord for the two faces to turn at a
+                            // deep cleft, even halfway through an upgrade.
+                            float hem=Max(lead+.112f,cut.z+cut.y*Ease(waist/span,.64f,v));
                             z=Lerp(z,scale*Lerp(lead,hem,InverseLerp(shoulder,1,u)),coverage);
                             if(u>.42f)skin=FoilWeight(across*Ease(.42f,.8f,u));
                             camber+=scale*u*(.095f+.905f*outer)*(.86f*foil.Fold+.335f*spar.Sweep);
@@ -199,6 +243,9 @@ namespace Wildform
                 if(designed)
                     DetailRange(start,ring<=shaft?Detail.TailDock:Detail.TailFoil,.5f,.056f*scale*power*u);
             }
+            if(art.Path==AspectBranch.Aurora)
+                for(int j=0;j<12;j++)
+                    PolarLine(tailStart+shaft*sides+j*sides/12,blade-1,sides,j*2.4f,.088f*scale);
             // Pair the dorsal and ventral vertices into a fine trailing edge.
             int end=mesh.Count-sides;
             for(int j=0;j<sides/2;j++)

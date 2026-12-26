@@ -177,9 +177,17 @@ namespace Wildform.EditorTools
                     var pelvis=Array.Find(bones,b=>b.name=="Pelvis");
                     var spine=Array.Find(bones,b=>b.name=="Spine");
                     int head=Array.FindIndex(bones,b=>b.name=="Head");
-                    var headBind=c.Model.bindposes[head];
+                    var bindFrames=c.Model.bindposes;
+                    var headBind=bindFrames[head];
                     var rack=c.AttachmentRanges().Where(b=>b.part is Trait.Antlers or Trait.SweptHorns).ToArray();
                     var original=rack.Length>0?c.Model.vertices:null;
+                    // Keep the rigid skull check on every socket. Only
+                    // infused shafts can also follow their own flexors.
+                    var rackWeights=rack.Length>0?c.Model.boneWeights:null;
+                    var rackPoses=new Dictionary<int,Matrix4x4>();
+                    bool RackJoint(int id)=>id==head || bones[id].IsChildOf(bones[head]) &&
+                        (g.AspectRank(Trait.SweptHorns)>0 && bones[id].name.StartsWith("Horn ") ||
+                         g.AspectRank(Trait.Antlers)>0 && bones[id].name.StartsWith("Rack "));
                     if(g.Has(Trait.Antlers) || g.Has(Trait.SweptHorns))
                     {
                         // Fitting each tine to the resting S also pulls the
@@ -187,10 +195,19 @@ namespace Wildform.EditorTools
                         double offset=0;
                         int count=0;
                         foreach(var range in rack)
-                        for(int j=range.first;j<range.end;j++)
                         {
-                            offset+=headBind.MultiplyPoint3x4(original[j]).x;
-                            count++;
+                            bool anchored=false;
+                            for(int j=range.first;j<range.end;j++)
+                            {
+                                var w=rackWeights[j];
+                                if(!RackJoint(w.boneIndex0) || w.weight1>0 && !RackJoint(w.boneIndex1) ||
+                                    w.weight2>0 || w.weight3>0)
+                                    throw new InvalidOperationException($"{label}, invalid crown binding at {j}.");
+                                anchored|=w.boneIndex0==head && w.weight0>.9999f;
+                                offset+=headBind.MultiplyPoint3x4(original[j]).x;
+                                count++;
+                            }
+                            if(!anchored)throw new InvalidOperationException(label+" missing fixed crown root.");
                         }
                         if(rack.Length!=2 || count==0 || Math.Abs(offset/count)>.001)
                             throw new InvalidOperationException(label+" missing or off-center crown.");
@@ -253,11 +270,23 @@ namespace Wildform.EditorTools
                                 baked.GetVertices(points);
                                 if(rack.Length>0)
                                 {
-                                    var pose=c.Root.worldToLocalMatrix*bones[head].localToWorldMatrix*headBind;
+                                    rackPoses.Clear();
+                                    Matrix4x4 RackPose(int id)
+                                    {
+                                        if(!rackPoses.TryGetValue(id,out var pose))
+                                            rackPoses[id]=pose=c.Root.worldToLocalMatrix*bones[id].localToWorldMatrix*bindFrames[id];
+                                        return pose;
+                                    }
                                     foreach(var range in rack)
                                     for(int j=range.first;j<range.end;j++)
-                                        if((pose.MultiplyPoint3x4(original[j])-points[j]).sqrMagnitude>.000004f)
-                                            throw new InvalidOperationException($"{label}, {speed}, frame {i}, crown vertex {j} moved relative to the skull.");
+                                    {
+                                        var w=rackWeights[j];
+                                        var expected=RackPose(w.boneIndex0).MultiplyPoint3x4(original[j]);
+                                        if(w.weight1>0)
+                                            expected=Vector3.Lerp(expected,RackPose(w.boneIndex1).MultiplyPoint3x4(original[j]),w.weight1);
+                                        if((expected-points[j]).sqrMagnitude>.000004f)
+                                            throw new InvalidOperationException($"{label}, {speed}, frame {i}, crown vertex {j} lost its attachment.");
+                                    }
                                 }
                                 // Use the actual tips, including secondary feathers and
                                 // hindwings. A rotated shoulder alone need not close a wing.

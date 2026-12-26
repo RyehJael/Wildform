@@ -83,6 +83,7 @@ namespace Wildform
         public Vector3 Position(int vertex) => positions[vertex];
         public void SetPosition(int vertex,Vector3 p) => positions[vertex]=p;
         public BoneWeight WeightAt(int vertex) => weights[vertex];
+        public void Rebind(int vertex,Skin skin) => weights[vertex]=skin.Weight;
         public int Point(Vector3 p, Color color, Skin skin, Finish finish, float u = 0, float v = 0, float detail = 0)
         {
             int index = Count;

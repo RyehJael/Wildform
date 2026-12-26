@@ -189,3 +189,30 @@ Tufted tail 5    Length 3× | Thickness 2.4× | Tip curl +36 | Brush length +20
 Mane 5 + Moon 5 > Aurora 5    Silvering +19
 Fur 4    Coat hue -170° | Saturation -5 | Lightness -12 | Fur length +18
 Rosettes 4    Edging +20
+
+Ancient Tortoise  /  Blank  /  114 steps
+WF1:00001002000000000500000000000000000020000000000000000400000040000000000000000300000000040000004000000000000000000000210000000~00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000~~MKB0CAPgAAAH-AAAA_gAGBgUAAAAAAAABBAAAAAAAAAACAAAAAAAA9_s
+Long body 2    Length 3.9× | Thickness 1.2×
+Petite head 4    Length 1.1× | Width 0.833×
+Slender neck 4    Thickness 0.833× | Rise +6
+Beady eyes 2    Size 1.6× | Spacing +5
+Beak 1
+Pillar legs 4    Length 0.556× | Thickness 1.1× | Stance 1.4×
+Broad pads 4
+Shell 5    Width 1.2×
+Pebbled skin 3    Saturation -9 | Lightness -5
+Melanism 2
+Amber pigment 1
+
+Sea Turtle  /  Blank  /  104 steps
+WF1:00001002000004000500000000000000010020000000000000000000000000000000050000000000000000040000003000000000000000000003000000000~00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000~~MLRoA_gAACgAB_wAAAP4AAgYFAAAAAAAAAAAAAAAAAAAAAAAA-vr6AAAAAAAAAQ
+Long body 2    Length 3.6×
+Streamlined 1    Flattening +10
+Petite head 4    Length 1.1× | Width 0.909×
+Slender neck 3    Length 0.833× | Thickness 0.833× | Rise +2
+Beady eyes 2    Size 1.6× | Spacing +5
+Beak 1
+Blade fins 5
+Shell 5    Profile Sea turtle
+Scales 4    Coat hue -30° | Saturation -6 | Lightness -6
+Leaf camouflage 3

@@ -1,6 +1,6 @@
 # Wildform field guide
 
-Press **F** to choose a form. Press it again for the [thirteen variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
+Press **F** to choose a form. Press it again for the [fifteen variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
 Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 

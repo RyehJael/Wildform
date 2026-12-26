@@ -305,7 +305,8 @@ namespace Wildform
         void FitSkeleton()
         {
             for (int i=0;i<pivots.Count;i++)
-                pivots[i]=hasProfile && waveRoots[i]==head ? Skull(pivots[i]) : FitToSpine(pivots[i],waveRoots[i],1);
+                pivots[i]=mountedJoints!=null && mountedJoints.TryGetValue(i,out var frame) ?
+                    frame.MultiplyPoint3x4(pivots[i]) : hasProfile && waveRoots[i]==head ? Skull(pivots[i]) : FitToSpine(pivots[i],waveRoots[i],1);
             for(int i=0;i<buds.Count;i++)
             {
                 var b=buds[i];

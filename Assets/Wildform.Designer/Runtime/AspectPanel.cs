@@ -17,27 +17,48 @@ namespace Wildform
             Illustration((Trait)((int)Trait.Fire+(int)a-1),x,y,size);
         }
 
-        readonly System.Collections.Generic.Dictionary<Trait,Texture2D> tailIcons=new();
-        Texture2D flukeIcons;
-        Texture2D TailIcon(Trait part)
+        readonly System.Collections.Generic.Dictionary<Trait,Texture2D> anatomyIcons=new();
+        readonly System.Collections.Generic.Dictionary<Branch,Texture2D> variantIcons=new();
+        readonly Texture2D[,] shellIcons=new Texture2D[2,3];
+        Texture2D whaleDorsalIcons;
+        Texture2D ShellIcon()
         {
-            if(part==Trait.CrescentTail && game.Displayed[Branch.FlukeTail]>0)
-                return flukeIcons??=Resources.Load<Texture2D>("Wildform/FlukeTailPaths");
-            if(!tailIcons.TryGetValue(part,out var sheet))
-                tailIcons.Add(part,sheet=Resources.Load<Texture2D>("Wildform/"+part+"Paths"));
+            var g=game.Displayed;
+            int profile=g[Modifier.ShellProfile];
+            int style=g[Branch.ThornShell]>0?1:g[Branch.ScuteShell]>0?2:0;
+            string name=style==0?"Shell":style==1?"ThornShell":"ScuteShell";
+            return shellIcons[profile,style]??=Resources.Load<Texture2D>("Wildform/"+(profile==1?"Sea":"")+name+"Paths");
+        }
+
+        Texture2D AnatomyIcon(Trait part)
+        {
+            Branch? selected=AspectHints.Variant(game.Displayed,part);
+            if(part==Trait.Antlers && game.Displayed[Modifier.Palmation]>0)selected=Branch.PalmateAntlers;
+            if(selected is Branch variant)
+            {
+                if(!variantIcons.TryGetValue(variant,out var icons))
+                    variantIcons.Add(variant,icons=Resources.Load<Texture2D>("Wildform/"+variant+"Paths"));
+                if(icons!=null)return icons;
+            }
+            if(part==Trait.Antlers)return AntlerIcons;
+            if(part==Trait.Horn)return AspectIcons;
+            if(!anatomyIcons.TryGetValue(part,out var sheet))
+                anatomyIcons.Add(part,sheet=Resources.Load<Texture2D>("Wildform/"+part+"Paths"));
             return sheet;
         }
 
         void PathIcon(Trait part,AspectBranchInfo path,float x,float y,float size)
         {
             var sheet=part switch {
-                Trait.Antlers=>AntlerIcons,
+                Trait.Shell=>ShellIcon(),
                 Trait.Mane=>ManeIcons,
                 Trait.FlowMane=>FlowManeIcons,
                 Trait.Wings=>FeatherIcons,
                 Trait.BatWings=>MembraneIcons,
                 Trait.MothWings=>LobeIcons,
-                _ when Catalogue.Get(part).Slot==Slot.Tail=>TailIcon(part),
+                Trait.DorsalFin when game.Displayed[Branch.Rorqual]>0=>
+                    whaleDorsalIcons??=Resources.Load<Texture2D>("Wildform/WhaleDorsalPaths"),
+                _ when Catalogue.Get(part).Slot is Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
                 _=>AspectIcons
             };
             if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
@@ -113,7 +134,7 @@ namespace Wildform
                 var card=Box(x+22,paths?286+i*49:290+i*58,w-44,paths?45:53);
                 bool focus=game.Row==i;
                 bool hover=Target(card,Command.Select,i,
-                    Catalogue.Get(part).Slot==Slot.Tail || part is Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(g,part,a,rank):null);
+                    Catalogue.Get(part).Slot==Slot.Tail || part is Trait.Shell or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(g,part,a,rank):null);
                 Frame(card,focus?Hex(0x245346):hover?Hex(0x1d463d):rank>0?Hex(0x153c35):Hex(0x113330),
                     focus?Gold:rank>0?tint:hover?Edge:Hex(0x254e43),10,focus?1.75f:1.2f);
                 float y=card.center.y;
@@ -176,8 +197,6 @@ namespace Wildform
             string design=(part,choice) switch {
                 (Trait.FanEars,Aspect.Bloom)=>"Unfurl two broad leaves with golden veins.",
                 (Trait.LongEars,Aspect.Bloom)=>"Bend tall grass blades in the breeze.",
-                (Trait.Shell,Aspect.Bloom)=>"Open a lotus from a tightly folded bud.",
-                (Trait.Shell,Aspect.Moon)=>"Unfold the petals of a luminous night lily.",
                 (Trait.MothWings,Aspect.Moon)=>"Stretch starlit silk between silver veins.",
                 _=>AspectHints.Stage(g,part,choice,0)
             };

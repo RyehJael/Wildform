@@ -232,6 +232,7 @@ namespace Wildform
                     float beard=Ease(2.08f,PI,Abs(angle));
                     float length=layer switch {0=>.942f,1=>1,2=>.762f,3=>.97f+.169f*Sin(seed),_=>.63f+.197f*Sin(seed)};
                     length*=loft*(.942f+.107f*Sin(3.9f*seed)+.104f*cheek+.173f*beard);
+                    if(style.Stage>0)length*=style.RuffLine(angle);
                     if(style.Path==AspectBranch.Eclipse)
                         length*=1-.42f*style.Branch*(1-.46f*cheek);
                     float sweep=Sin(angle)*(.272f+.127f*Sin(seed)+.124f*full)*rank;

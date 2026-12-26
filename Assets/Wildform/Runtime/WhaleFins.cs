@@ -260,164 +260,36 @@ namespace Wildform
         void WhaleDorsal()
         {
             float rank=L(Trait.DorsalFin);
-            var aspect=genes.AspectOf(Trait.DorsalFin);
-            float power=Power(Trait.DorsalFin);
             float size=(.788f+1.06f*rank)*(.83f+.17f*L(Branch.Rorqual));
             float at=Slide(Min(rear*.91f,TailJoin()-.318f*size),Modifier.BackPosition);
             var seat=Surface(at,PI*.5f);
-            Vector3 Section(float t,float u)
-            {
-                float leading=-.411f+.701f*(.743f*t+.257f*Sqrt(t));
-                float chord=.484f*(1-t)*(1-t)+.172f*Pow(1-t,.64f);
-                float z=at+size*(leading+chord*u);
-                float baseY=Surface(z,PI*.5f).y;
-                float y=Lerp(baseY,seat.y,Ease(.1f,.92f,t))+size*(.317f*t-.057f);
-                // Morph the sickle from a fixed waterline. The transformed
-                // profile keeps a continuous connection to the back.
-                if(aspect!=Aspect.None)
-                {
-                    float growth=size*power;
-                    float bend=aspect switch {
-                        Aspect.Fire=>.113f*Sin(2*PI*t)+.193f*t,
-                        Aspect.Frost=>-.411f*t,
-                        Aspect.Bloom=>-.204f*t,
-                        Aspect.Storm=>.25f*PingPong(3*t,1)-.167f*t,
-                        Aspect.Moon=>-.582f*Sin(PI*t)+.068f*t,
-                        _=>-.234f*t
-                    };
-                    float lift=aspect switch {
-                        Aspect.Fire=>.258f,
-                        Aspect.Frost=>.644f,
-                        Aspect.Bloom=>.314f,
-                        Aspect.Storm=>.597f,
-                        Aspect.Moon=>.487f,
-                        _=>.042f
-                    };
-                    // Gain height before turning. This keeps the crescent
-                    // clear of a steep rump on short, tailless builds.
-                    z+=growth*Ease(.2f,.76f,t)*bend;
-                    y+=growth*Ease(.02f,.65f,t)*lift*t;
-                }
-                return new Vector3(0,y,z);
-            }
             int first=mesh.Count;
-            const int rings=32,sides=26;
-            for(int j=0;j<=rings;j++)
-            {
-                float t=j/(float)rings;
-                float width=size*(.058f+.045f*Exp(-15*t))*Pow(1-t,.68f);
-                int start=mesh.Count;
-                for(int k=0;k<sides;k++)
-                {
-                    float a=k*Tau/sides;
-                    var p=Section(t,.5f+.5f*Cos(a));
-                    p.x=width*Sin(a)*(1-.36f*Cos(a));
-                    var color=Mix(Colors.Base,Colors.Ink,.224f*t);
-                    if(aspect!=Aspect.None)
-                    {
-                        var shine=Mix(Deep(aspect),Mid(aspect),t);
-                        shine=Mix(shine,Light(aspect),.68f*Ease(.68f,1,Abs(Cos(a)))+.32f*t);
-                        color=Mix(color,shine,Ease(.57f-.53f*power,1-.57f*power,t));
-                    }
-                    mesh.Point(p,color,Backbone(p.z),Finish.Coat,Cos(a),Sin(a),t);
-                }
-                if(j>0)mesh.Band(start-sides,sides);
-            }
-            BlendSocket(first,.083f);
-            if(aspect!=Aspect.None)
-            {
-                DetailRange(first,SurfaceOf(aspect));
-                WhaleKeelTrim(aspect,power,size,Section);
-            }
-            Bud(Trait.DorsalFin,first,seat);
-        }
-
-        void WhaleKeelTrim(Aspect a,float k,float size,Func<float,float,Vector3> section)
-        {
-            float scale=size*(.16f+.84f*k);
-            var up=Vector3.up*scale;
-            var aft=Vector3.forward*scale;
-            var side=Vector3.right*scale;
-            Skin Bind(float t)=>Backbone(section(t,.5f).z);
-            if(a==Aspect.Fire)
-            {
-                var p=section(.46f,.41f);
-                Blaze(t=>p+up*(.83f*t-.26f*t*t)+aft*(.79f*t*t+.114f*Sin(PI*2*t)),
-                    _=>Bind(.46f),Vector3.forward,.155f*scale,k,0,4);
-                Blaze(t=>section(.29f,.32f)+up*(.573f*t)+aft*(.249f*t*t-.083f*Sin(t*PI)),
-                    _=>Bind(.29f),Vector3.forward,.094f*scale,k,1,1,false);
-            }
-            else if(a==Aspect.Frost)
-            {
-                for(int i=-1;i<=1;i+=2)
-                {
-                    var root=section(.28f,.5f+i*.29f);
-                    Vane(a,t=>root+t*(up*(.392f+.113f*i)+aft*(.108f+i*.335f)),
-                        _=>Bind(.28f),Vector3.forward,.132f*scale,.114f*scale,k,i,rings:10,sides:6);
-                    if(k>=.6f)
-                        Vane(a,t=>root+t*(.339f*up+.317f*i*side+.221f*aft),
-                            _=>Bind(.28f),Vector3.forward,.098f*scale,.071f*scale,k,i,rings:10,sides:6);
-                }
-            }
-            else if(a==Aspect.Bloom)
-            {
-                var p=section(.55f,.5f);
-                int petals=3+RoundToInt(5*k);
-                for(int i=0;i<petals;i++)
-                {
-                    float phase=Tau*i/petals;
-                    var ray=side*Sin(phase)+aft*Cos(phase);
-                    Vane(a,t=>p+.439f*t*ray+up*(.3f*t*t-.093f*t),_=>Bind(.55f),
-                        Vector3.Cross(Vector3.up,ray),.151f*scale,.031f*scale,k,phase,.037f*scale);
-                }
-                Daisy(section(.95f,.5f),new Vector3(0,1,-.54f),.27f*scale,Bind(.95f),0,8);
-            }
-            else if(a==Aspect.Storm)
-            {
-                for(int i=-1;i<=1;i+=2)
-                {
-                    Cloud(section(.298f,.5f+.31f*i)+side*(.071f*i),
-                        new Vector3(.187f,.135f,.267f)*scale,Bind(.298f),i,k);
-                    Cloud(section(.41f,.29f)+side*(.108f*i),
-                        new Vector3(.138f,.165f,.192f)*scale,Bind(.41f),i+4,k);
-                    if(k>=.4f)
-                    {
-                        Cloud(section(.298f,.03f)+side*(.091f*i)-.211f*aft,
-                            new Vector3(.116f,.102f,.143f)*scale,Bind(.298f),i+7,k);
-                        // An arc jumps out of each flank of the cloud bank.
-                        Vector3 Fork(float u)=>section(.44f,.69f)+i*side*(.11f+.125f*u)+
-                            (.589f*u-.131f*PingPong(u*4,1))*aft+(.239f*u+.132f*PingPong(u*3,1))*up;
-                        Thread(Fork,_=>Bind(.44f),.029f*scale,Mid(a),Light(a),Detail.Bolt,24,.93f,i);
-                    }
-                }
-                Thread(t=>section(t,.95f),Bind,.042f*scale,Mid(a),Light(a),Detail.Bolt,30,.5f);
-                var root=section(.643f,.151f);
-                Thread(t=>root+up*(.443f*t)-aft*(.349f*t+.112f*PingPong(3*t,1)),
-                    _=>Bind(.643f),.045f*scale,Mid(a),Light(a),Detail.Bolt,15);
-            }
-            else if(a==Aspect.Moon)
-            {
-                // A luminous pearl sits inside the crescent, framed by
-                // the inner rim from the very same dorsal cross sections.
-                Thread(t=>section(t,1),Bind,.037f*scale,Mid(a),Light(a),Detail.Inlay,32);
-                var center=section(.56f,1)+.319f*aft;
-                Jewel(center,Vector3.one*(.179f*scale),Bind(.56f),a);
-                if(k>=.6f)
-                    Jewel(center+.291f*aft+.163f*up,Vector3.one*(.061f*scale),Bind(.56f),a);
-            }
+            if(genes.AspectRank(Trait.DorsalFin)>0)
+                CarveDorsal(at,seat,size*.317f,size*.656f,size*.057f,whale:true);
             else
             {
-                var center=section(.78f,.5f);
-                int count=4+RoundToInt(5*k);
-                for(int j=0;j<count;j++)
+                const int rings=32,sides=26;
+                for(int j=0;j<=rings;j++)
                 {
-                    float angle=Lerp(-1.684f,1.684f,j/(float)(count-1));
-                    var ray=up*Cos(angle)+aft*Sin(angle);
-                    Vane(a,t=>center+ray*(.149f+(j%2==0?.506f:.36f)*t),_=>Bind(.78f),
-                        Vector3.Cross(ray,Vector3.right),.084f*scale,.029f*scale,k,j);
+                    float t=j/(float)rings;
+                    float leading=-.411f+.701f*(.743f*t+.257f*Sqrt(t));
+                    float chord=.484f*(1-t)*(1-t)+.172f*Pow(1-t,.64f);
+                    float width=size*(.058f+.045f*Exp(-15*t))*Pow(1-t,.68f);
+                    int start=mesh.Count;
+                    for(int k=0;k<sides;k++)
+                    {
+                        float a=k*Tau/sides;
+                        float z=at+size*(leading+chord*(.5f+.5f*Cos(a)));
+                        float y=Lerp(Surface(z,PI*.5f).y,seat.y,Ease(.1f,.92f,t))+size*(.317f*t-.057f);
+                        var p=new Vector3(width*Sin(a)*(1-.36f*Cos(a)),y,z);
+                        var color=Mix(Colors.Base,Colors.Ink,.224f*t);
+                        mesh.Point(p,color,Backbone(z),Finish.Coat,Cos(a),Sin(a),t);
+                    }
+                    if(j>0)mesh.Band(start-sides,sides);
                 }
-                Jewel(center,new Vector3(.093f,.224f,.224f)*scale,Bind(.78f),a);
             }
+            BlendSocket(first,.083f);
+            Bud(Trait.DorsalFin,first,seat);
         }
     }
 }

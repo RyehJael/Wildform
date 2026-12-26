@@ -126,7 +126,7 @@ namespace Wildform
             int rings=tuft?32:46;
             var strokes=new Vector4[rings+1];
             float curl=genes[Modifier.TipCurl]*.112f;
-            if(flame>0)flameJoints=new int[count];
+            if(magic>0)flameJoints=new int[count];
             var leaving=(shaft(1)-shaft(.972f)).normalized;
             var root=shaft(.965f);
             for(int j=0;j<count;j++)
@@ -142,7 +142,9 @@ namespace Wildform
                 for(int i=0;i<=rings;i++)
                 {
                     float v=i/(float)rings;
-                    strokes[i]=tuft?TuftStroke(art,v,j,angle,phase):SilkStroke(art,v,j,angle,phase);
+                    strokes[i]=flame>0?FlameLock(art,v,j,angle,phase,layer):
+                        rime>0?RimeShard(art,v,j,angle,phase,layer):
+                        tuft?TuftStroke(art,v,j,angle,phase):SilkStroke(art,v,j,angle,phase);
                 }
                 float Influence(float t)=>strength*(.22f+.78f*Ease(.73f-.71f*strength,1.14f-.78f*strength,t));
                 if(magic>0)
@@ -150,12 +152,12 @@ namespace Wildform
                     width=Lerp(width,.185f*height*full,magic)*(1.21f-.57f*layer);
                     from=Lerp(from,.914f,magic*(1-brush));
                 }
-                int bone=flame>0?flameJoints[j]=Joint("Flame "+j,root,tail[^1]):tail[^1];
+                int bone=magic>0?flameJoints[j]=Joint((rime>0?"Rime ":"Flame ")+j,root,tail[^1]):tail[^1];
                 float U(float t)=>Lerp(from,to,t);
                 Skin Binding(float t)
                 {
                     float u=U(t);
-                    return flame>0 && u>=.948f?new Skin(tail[^1],bone,Ease(.948f,1,u)):
+                    return magic>0 && u>=.948f?new Skin(tail[^1],bone,Ease(.948f,1,u)):
                         Chain(tail,Ease(0,.29f,u)*u);
                 }
                 Vector3 Path(float t)
@@ -199,7 +201,7 @@ namespace Wildform
                     shape+=outward*(atRoot*(.42f+.33f*layer)*Lerp(1,.22f,amount));
                     if(curl!=0)shape=Quaternion.AngleAxis(-curl*Rad2Deg*Ease(.55f,1,u),Vector3.right)*shape;
                     float reveal=Influence(t)*Ease(0,.19f,t);
-                    p+=Vector3.Lerp(natural,shape,reveal*(1-.21f*magic));
+                    p+=Vector3.Lerp(natural,shape,reveal);
                     // Settle the hanging hair along a shallow outward arc.
                     // Leave the root on the dock even on very short bodies.
                     const float bend=.181f;
@@ -231,6 +233,14 @@ namespace Wildform
                     };
                     float amount=Influence(t);
                     taper=Lerp(taper,Lerp(end,close,art.At(t)),amount);
+                    if(rime>0)
+                    {
+                        // A prism keeps its breadth up to the bevel. Its
+                        // shoulder and the point must still share one seam.
+                        float bevel=Lerp(.21f,.42f,.5f+.5f*phase);
+                        taper=Lerp(taper,Clamp01((1-t)/bevel),.84f*amount);
+                        swell=Lerp(swell,Min(1,6*t)*(.89f+.27f*t),amount);
+                    }
                     float form=strokes[RoundToInt(t*rings)].w;
                     float breadth=Lerp(1,form*(tuft?1.33f:1.14f),amount);
                     return new Vector2(1,.555f+.221f*magic+.116f*amount)*(width*taper*swell*breadth);
@@ -240,6 +250,7 @@ namespace Wildform
                     if(magic>0)return Mix(Colors.Accent,flame>0?Gold:Hex(0x96edff),Ease(.136f,.811f,t));
                     return tuft?Mix(Colors.Ink,Colors.Base,.22f+.19f*phase):HairTone(t,.5f+.5f*phase);
                 }
+                if(j%4==0)PolarLine(mesh.Count,rings,10,angle,tuft?.069f:.091f);
                 TailRibbon(art,Detail.TailFiber,Path,Section,Binding,Pigment,Vector3.right,
                     width*(1-.76f*strength),phase,angle,rings,10,0,from,to);
             }
@@ -309,6 +320,7 @@ namespace Wildform
         {
             bool plume=detail==Detail.TailPlume;
             bool brush=detail==Detail.TailLock;
+            bool prism=detail==Detail.TailFiber && Has(Branch.FrostTail);
             var finish=plume?Finish.Feather:brush?Finish.Satin:Finish.Hair;
             int first=mesh.Count;
             float polish=art.At(.78f);
@@ -515,6 +527,12 @@ namespace Wildform
                         flare=Lerp(flare,contour,change);
                     }
                     float stretch=Lerp(1,flare,fan);
+                    if(prism)
+                    {
+                        shape=Lerp(shape,1.16f*ridge,.71f*fan);
+                        value+=.14f*fan*(Sign(x)*Sign(y)+keel);
+                        cup*=.38f;
+                    }
                     if(plume)
                     {
                         float comb=Pow(.5f+.5f*Cos(t*69+phase+Sign(x)),5);
@@ -529,8 +547,12 @@ namespace Wildform
                     var natural=pigment(t,brush?a:x);
                     if(display!=0)
                     {
-                        float eye=Sqrt(1.463f*x*x+Pow((t-.779f)/.083f,2));
-                        value=Lerp(value,.38f+.41f*Cos(9*eye),1-Ease(.71f,1.23f,eye));
+                        // The eye grows in the vane. Its dark heart stays
+                        // legible across the light families and the outer
+                        // ring fades into the barbs as they turn edge-on.
+                        float eye=Sqrt(1.54f*x*x+Pow((t-.766f)/.094f,2));
+                        float iris=.05f+.9f*Ease(.24f,.52f,eye)*(1-Ease(.58f,.83f,eye));
+                        value=Lerp(value,iris,1-Ease(.8f,1.11f,eye));
                     }
                     float cover=Ease(.026f,.253f,t)*(.181f*progress+.819f*fan);
                     var color=Mix(natural,art.Paint(Clamp01(value)),cover);
@@ -541,6 +563,11 @@ namespace Wildform
                 if(i==rings)mesh.Pole(row,sides,tangent);
             }
             DetailRange(first,detail,grain,sway,from,to);
+            if((brush || plume) && art.Path==AspectBranch.Aurora)
+            {
+                PolarLine(first,rings,sides,phase,brush?.154f:.098f);
+                if(display==0)PolarLine(first+sides/2,rings,sides,phase+2.1f,brush?.093f:.078f);
+            }
             if(brush)BrushGuards(art,first,rings,sides,centers,frames,binding,width,grain,sway);
         }
 

@@ -170,6 +170,11 @@ namespace Wildform.EditorTools
                 {
                     var recipe=Form.RecipeAt(index);
                     Check(recipe.Genome,recipe.Name);
+                    // The emerging bridges can sweep past a different part of
+                    // the shoulder than the completed belly shield.
+                    if(recipe.Genome.Has(Trait.Shell))
+                        for(int rank=1;rank<recipe.Genome[Trait.Shell];rank++)
+                            Check(recipe.Genome.With(Trait.Shell,rank),recipe.Name+" shell "+rank);
                 }
                 if(extras>0)
                 {
@@ -181,6 +186,16 @@ namespace Wildform.EditorTools
                         Modifier.EarWidth,Modifier.EarTilt})
                         Check(mare.With(id,Modifiers.Get(id).Max),"Solar Mare "+id);
                     Check(unicorn.With(Modifier.EarWidth,Modifiers.Get(Modifier.EarWidth).Max),"Unicorn wide ears");
+
+                    // Short shafts have to lift the entire fan or lure clear of
+                    // oversized compound eyes, even at the bottom of a sweep.
+                    var insect=Array.Find(Variations.All,v=>v.Name=="Dragonfly").Genome.With(Trait.Feelers,5);
+                    Check(insect.WithAspect(Trait.Feelers,Aspect.Bloom,5),"Dragonfly leaves");
+                    Check(insect.With(Branch.FanFeelers,5).WithAspect(Trait.Feelers,Aspect.Sun,5)
+                        .WithAspectBranch(Trait.Feelers,AspectBranch.Starfall,5),"Dragonfly combs");
+                    Check(insect.With(Branch.BeaconFeelers,5).WithAspect(Trait.Feelers,Aspect.Storm,5)
+                        .WithAspectBranch(Trait.Feelers,AspectBranch.Tempest,5),"Dragonfly lures");
+                    Check(insect.With(Branch.ClubFeelers,5).WithAspect(Trait.Feelers,Aspect.Frost,5),"Dragonfly clubs");
                 }
                 // Exercise the full sweep of the arm web and the shoulders
                 // with separate equipment at rest, during launch and in flight.

@@ -8,6 +8,13 @@ namespace Wildform
     // entries describe the same five steps in cards, tooltips and notices.
     static class AspectHints
     {
+        internal static Branch? Variant(Genome g,Trait part)
+        {
+            foreach(var option in Branches.For(part))
+                if(g[option.Id]>0)return option.Id;
+            return null;
+        }
+
         static readonly Dictionary<Aspect,string[]> antlers=new()
         {
             [Aspect.Fire]=new[]{"Kindle the grain of dark, rising tines.",
@@ -287,10 +294,16 @@ namespace Wildform
         }
 
         public static string Stage(Genome g,Trait part,Aspect aspect,int rank)=>
-            TailHints.Stage(g,part,aspect,rank)??PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
+            BackHints.Stage(g,part,aspect,AspectBranch.None,rank)??
+            ShellHints.Stage(g,part,aspect,AspectBranch.None,rank)??CrownHints.Stage(g,part,aspect,AspectBranch.None,rank)??
+            TailHints.Stage(g,part,aspect,rank)??
+            PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
 
         public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
-            TailHints.Stage(g,part,path.Id,rank)??PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
+            BackHints.Stage(g,part,path.Parent,path.Id,rank)??
+            ShellHints.Stage(g,part,path.Parent,path.Id,rank)??CrownHints.Stage(g,part,path.Parent,path.Id,rank)??
+            TailHints.Stage(g,part,path.Id,rank)??
+            PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
                 Trait.BatWings=>membranePaths,Trait.MothWings=>lobePaths,_=>featherPaths
             })??path.Stage(rank);
     }

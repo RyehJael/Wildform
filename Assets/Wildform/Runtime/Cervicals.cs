@@ -22,12 +22,18 @@ namespace Wildform
         // Attach rigid parts in the tangent frame of the fitted skull. Extending
         // the nose must never stretch an iris, kink a horn or skew a nostril.
         readonly System.Collections.Generic.List<(int first,int last,Matrix4x4 frame)> mounts=new();
-        void Mount(int first,Vector3 seat,Quaternion turn,Vector3 size)
+        // Rigid skull mounts can contain articulated sections. Their
+        // pivots need exactly the same frame as the surrounding enamel.
+        System.Collections.Generic.Dictionary<int,Matrix4x4> mountedJoints;
+        void Mount(int first,Vector3 seat,Quaternion turn,Vector3 size,int firstJoint=-1)
         {
             if(!hasProfile && !Has(Trait.Sinuous))return;
             var origin=hasProfile?Skull(seat):BodyMap(seat);
             var frame=Matrix4x4.TRS(origin,turn,size)*Matrix4x4.Translate(-seat);
             mounts.Add((first,mesh.Count,frame));
+            if(firstJoint<0 || firstJoint>=pivots.Count)return;
+            mountedJoints??=new();
+            for(int i=firstJoint;i<pivots.Count;i++)mountedJoints.Add(i,frame);
         }
 
         Quaternion SurfaceTurn(Vector3 seat,Quaternion rotation)

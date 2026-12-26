@@ -144,7 +144,7 @@ namespace Wildform
 
         // Keep the effect of the main stage visible while a player is
         // comparing details. This also works without pointer hover.
-        static string StageHint(Trait part)=>part switch {
+        string StageHint(Trait part)=>part switch {
             Trait.Length=>"Define the ribcage, waist and hips",
             Trait.Bulk=>"Build up the chest and shoulders",
             Trait.Lithe=>"Tuck the waist and fill out the hips",
@@ -180,7 +180,17 @@ namespace Wildform
             Trait.Wings=>"Layer coverts and flight feathers",
             Trait.BatWings=>"Shape the fingers and membranes",
             Trait.MothWings=>"Fan out the lobes and wing veins",
-            Trait.Shell=>"Lift the keel and define the rim plates",
+
+            Trait.Shell when game.Displayed.Equipped(Slot.Sides).HasValue &&
+                (game.Displayed.Equipped(Slot.Legs).HasValue || game.Displayed.Equipped(Slot.Feet).HasValue)=>
+                "Raise the dome above the limb sockets",
+            Trait.Shell=>game.Displayed[part] switch {
+                1=>"A small shield covers the back",
+                2=>"Ridged plates spread along the spine",
+                3=>"Marginal scutes border the dome",
+                4=>"Side bridges wrap around the flanks",
+                _=>"A belly shield completes the shell"
+            },
             Trait.Sail=>"Raise the crest and sweep its ribs back",
             Trait.Spines or Trait.Quills=>"Thicken the rows and sharpen the tips",
             Trait.Fur=>"Thicken the coat and chest ruff",
@@ -244,6 +254,7 @@ namespace Wildform
             string text=stage?value+" / "+Catalogue.MaxRank:info.Format(value);
             string range=stage?StageHint(part):info.Format(min)+" to "+info.Format(max);
             if(!stage && info.Hint(part) is string hint)range=hint+"   ·   "+range;
+
             if(!available) { text="2+ pairs";range="Add another pair to adjust spacing"; }
             bool over=Target(r,Command.PickSetting,index,range);
             Frame(r,focus?Hex(0x204c41):over?Hex(0x1d463d):Hex(0x113632),

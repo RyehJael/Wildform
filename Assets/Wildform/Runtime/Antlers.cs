@@ -9,6 +9,7 @@ namespace Wildform
         void Antler(int side)
         {
             int first=mesh.Count;
+            int firstJoint=pivots.Count;
             // Leave room for the ear bases, especially on narrow skulls.
             float bare=Clamp01(genes[Modifier.BeamReach]/18f);
             var seat=Surface(Lerp(HasSlot(Slot.Ears)?-.126f:-.272f,-.495f,bare),PI*.5f-side*.31f);
@@ -17,6 +18,8 @@ namespace Wildform
             radius*=genes.Scale(Modifier.CrownThickness);
             if(genes[Modifier.Palmation]>0) PalmateBeam(seat,side,genes[Modifier.Palmation]/20f);
             else StagBeam(seat,side,radius);
+
+            BindRack(first,seat,side);
 
             // Fit the burr to the skull. Keep the whole rack in one frame so
             // the forward tines don't follow the taper of a long muzzle.
@@ -28,7 +31,7 @@ namespace Wildform
                 head,Finish.Enamel,Quaternion.Euler(0,0,-side*18),24,12,baseTone);
             if(genes.AspectOf(Trait.Antlers)!=Aspect.None)DetailRange(burr,Detail.Antler,5);
             float scale=Lerp(1,skullHeight,.58f);
-            Mount(first,seat,Quaternion.identity,new Vector3(Lerp(1,skullWidth,.48f),scale,scale));
+            Mount(first,seat,Quaternion.identity,new Vector3(Lerp(1,skullWidth,.48f),scale,scale),firstJoint);
             Bud(Trait.Antlers,first,seat);
         }
 
@@ -54,6 +57,7 @@ namespace Wildform
             float remaining=shoots*(minimum-branching)/(float)minimum;
             float sweep=HasSlot(Slot.Back)?.66f:1;
             var art=new AntlerGrowth(genes,side);
+            var style=new CrownArt(genes,Trait.Antlers);
             var element=art.Element;
             float power=art.Power;
             var root=AntlerRoot;
@@ -74,10 +78,11 @@ namespace Wildform
             Vector3 Beam(float t)
             {
                 float bow=element==Aspect.Moon?.192f:.078f;
+                var arc=RackBeam(style,t,spike);
                 return seat+Curve(Vector3.down*.061f,Offset(.06f,.50f,.046f),
                     Offset(1.05f+.12f*spike,.17f,.63f),Offset(.66f+.13f*spike,1+.13f*spike,.25f+.28f*spike),t)
                     +new Vector3(side*(power*bow*Sin(PI*t)+bare*length*Ease(0,.36f,t)),0,.225f*ears*Ease(0,.42f,t))
-                    +art.Bend(t,0)*(.32f*length)
+                    +art.Bend(t,0)*(.32f*length)+Offset(arc.x,arc.y,arc.z)
                     +new Vector3(-side*curl*t*t*t,-curl*Sin(t*PI),curl*t*t)*length;
             }
             Vector2 Shaft(float t)
@@ -108,7 +113,13 @@ namespace Wildform
                 }
                 var start=Beam(at);
                 int first=mesh.Count;
-                float r=radius*width*Sqrt(growth);
+                // Broaden the shoulder before a crystalline or burning
+                // point narrows, keeping a clean window at the branch.
+                float shoulder=element switch {
+                    Aspect.Fire=>.38f,Aspect.Frost=>.31f,Aspect.Bloom=>.29f,
+                    Aspect.Storm=>.36f,Aspect.Moon=>.23f,_=>.24f
+                };
+                float r=radius*width*Sqrt(growth)*(1+power*(shoulder+.28f*spike));
                 float stretch=1+.28f*spike;
                 var tip=Vector3.Scale(end,new Vector3(1,stretch,stretch));
                 int index=RoundToInt(at*100);
@@ -116,12 +127,16 @@ namespace Wildform
                 Vector3 Path(float t)
                 {
                     var natural=Curve(Vector3.zero,bend,tip,t);
-                    var delta=size*art.Bend(t,index);
+                    var shape=RackPoint(style,t,at,index,spike);
+                    var delta=size*(art.Bend(t,index)+new Vector3(side*shape.x,shape.y,sweep*shape.z));
                     // Turn a deep inward hook up before it crosses its twin.
                     float room=Max(.001f,side*(start.x-seat.x+growth*natural.x));
                     float excess=Max(0,-side*delta.x*growth-.55f*room);
                     float turn=excess*excess/(.45f*room+excess);
-                    return start+growth*(natural+delta)+new Vector3(side*turn,.58f*turn,0);
+                    var point=start+growth*(natural+delta)+new Vector3(side*turn,.58f*turn,0);
+                    // Keep even the inward-curving brow spears on their
+                    // own half of the crown at minimum spread.
+                    return art.ForkTip(start,point);
                 }
                 void Point(System.Func<float,Vector3> path,float thickness,float from)
                 {
@@ -189,6 +204,7 @@ namespace Wildform
         void PalmateBeam(Vector3 seat,int side,float rank)
         {
             var art=new AntlerGrowth(genes,side);
+            var style=new CrownArt(genes,Trait.Antlers);
             var element=art.Element;
             float power=art.Power;
             var root=AntlerRoot;
@@ -379,6 +395,13 @@ namespace Wildform
                                 rise+=tine*leaf*(1.139f-.139f*leaf*leaf*leaf);
                                 float dx=ca*chord+.155f*palm+tine*leaf*(.638f*ca+.587f-reachIn);
                                 float dz=sa*(.84f*radial+.16f*Sin(PI*radial))-.11f*radial+.074f*Sin(14*f)*palm;
+                                if(power>0 && !OriginalPalm(style))
+                                {
+                                    var cut=PalmCut(style,f,v,leaf,k);
+                                    dx+=cut.x;
+                                    rise+=cut.y;
+                                    dz+=cut.z;
+                                }
                                 var surface=new Vector3(side*widthScale*dx,rise,dz);
                                 var normalOut=new Vector3(-side*ca*palm,1-.45f*palm,-sa*palm).normalized;
                                 along=center+span*surface+normalOut*(taper*(1-.78f*leaf)+.016f*ridge*Sin(PI*v));

@@ -13,6 +13,7 @@ namespace Wildform
             public Skin skin;
         }
         Underside[] underside;
+        (int start,int end) plastron;
         Matrix4x4[] ventralPose;
         const int Prints=12;
         readonly Vector4[] tracks=new Vector4[2*Modifiers.MaxPairs];
@@ -23,7 +24,9 @@ namespace Wildform
         void MeasureBelly()
         {
             const int span=9;
-            underside=new Underside[trunkRings*span];
+            // The adult belly plates, when present, sit below the skin. Let
+            // their lowest point support the creature on land and in water.
+            underside=new Underside[trunkRings*span+plastron.end-plastron.start];
             ventralPose=new Matrix4x4[pivots.Count];
             for(int ring=0;ring<trunkRings;ring++)
                 for(int i=0;i<span;i++)
@@ -31,6 +34,11 @@ namespace Wildform
                     var point=mesh.Position(ring*BodySides+(BodySides*3/4-span/2)+i);
                     underside[ring*span+i]=new Underside { p=Reshape(point),skin=Backbone(point.z) };
                 }
+            for(int i=plastron.start;i<plastron.end;i++)
+            {
+                var point=mesh.Position(i);
+                underside[trunkRings*span+i-plastron.start]=new Underside { p=WarpSkin(i,point),skin=Backbone(point.z) };
+            }
         }
 
         // Project the skinned ventral strip onto the floor without baking an

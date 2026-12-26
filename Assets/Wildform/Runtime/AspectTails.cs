@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
@@ -6,6 +7,88 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
+        // Store paths through the real rings while each tail is built.
+        // Resolve them after fitting so the veil follows the final silhouette.
+        List<(int start,int rows,int stride,float phase,float width)> polarLines;
+
+        void PolarLine(int start,int rows,int stride,float phase,float width)
+        {
+            if(tailArt.Path!=AspectBranch.Aurora || tailArt.Step<2)return;
+            polarLines??=new();
+            polarLines.Add((start,rows,stride,phase,width));
+        }
+
+        void TailVeils(Trait part)
+        {
+            if(polarLines==null)return;
+            float growth=tailArt.Power;
+            foreach(var (start,rows,stride,phase,width) in polarLines)
+            {
+                // The root stays woven into the parent. Near the end, a
+                // light current slips across it and separates from the hem.
+                float size=width*growth*Sqrt(genes.Scale(Modifier.TailThickness));
+                Vector3 At(int j)=>mesh.Position(start+j*stride);
+                Vector3 Veil(float t)
+                {
+                    float x=t*rows;
+                    int j=Min(rows-1,(int)x);
+                    var p=Vector3.Lerp(At(j),At(j+1),x-j);
+                    float roll=phase+10*t;
+                    float arc=size*Ease(.06f,.73f,t);
+                    p+=arc*new Vector3(.72f*Cos(roll*.73f),.84f*Sin(roll),.68f*Cos(roll));
+                    p.y=Max(p.y,.045f);
+                    return p;
+                }
+                Skin Bind(float t)
+                {
+                    var w=mesh.WeightAt(start+RoundToInt(rows*t)*stride);
+                    return new Skin(w.boneIndex0,w.boneIndex1,w.weight1);
+                }
+                int first=mesh.Count;
+                const int sides=7;
+                mesh.Tube(Veil,t=>new Vector2(1,.58f)*(size*Clamp01(Sin(t*PI))),
+                    t=>PolarLight(.83f*t+.37f*phase),Bind,Finish.Petal,rows,sides,Vector3.up);
+                DetailRange(first,Detail.Aurora,phase,size*.74f);
+                // A source per ring preserves the spine wave, wing tuck
+                // and growth delta of a curved strand along its full length.
+                for(int j=0;j<=rows;j++)
+                {
+                    int ring=first+j*sides;
+                    effectRanges.Add((part,start+j*stride,ring,ring+sides));
+                }
+            }
+        }
+
+        // Shed light along the actual posed hairs, cutting edges and rays.
+        // A fixed sequence keeps existing seeds in place as the path grows.
+        // Following the source vertex also gives the dust the correct morph
+        // and turn on a rolling fluke or an independently animated brush.
+        void AuroraTail()
+        {
+            if(tailArt.Path!=AspectBranch.Aurora || tailArt.Step<2)return;
+            var part=genes.Equipped(Slot.Tail).Value;
+            TailVeils(part);
+            int count=tailArt.Step switch {2=>12,3=>32,4=>59,_=>96};
+            float scale=Clamp(.24f*tailReach,.56f,1.37f);
+            for(int i=0;i<count;i++)
+            {
+                int source=tailStart+(int)((faceFirst-tailStart)*Repeat((i+1)*.618034f,1));
+                if(aspectOwners[source]!=part || aspectCoverage[source]<.99f)continue;
+                float t=Clamp01(Abs(mesh.Parameters(source).w));
+                if(t<.22f || t<.48f && i%3!=1)continue;
+                float seed=i*2.39996f;
+                var w=mesh.WeightAt(source);
+                var skin=new Skin(w.boneIndex0,w.boneIndex1,w.weight1);
+                float lift=(.24f+.21f*t)*scale*(.65f+.35f*tailArt.Power);
+                float size=(.022f+.014f*Cos(3.11f*seed))*scale;
+                var p=mesh.Position(source);
+                int first=mesh.Count;
+                mesh.Oval(p,Vector3.one*size,PolarLight(.4f*seed),skin,Finish.Petal,default,6,4);
+                DetailRange(first,Detail.TailDust,seed,lift);
+                effectRanges.Add((part,source,first,mesh.Count));
+            }
+        }
+
         // The shaft, its vanes and its secondary bones share one profile.
         // For a path, the mature parent remains underneath the new structure.
         readonly struct TailArt
@@ -40,7 +123,7 @@ namespace Wildform
                     AspectBranch.Briar=>(0x271a23,0x673030,0xbd7235,0xf0be73),
                     AspectBranch.Tempest=>(0x132346,0x22607c,0x47c8c5,0xc5ffff),
                     AspectBranch.Lightning=>(0x140f3f,0x502bab,0x8677ff,0xc2faff),
-                    AspectBranch.Aurora=>(0x20195c,0x5b48c0,0x29dfcf,0xffbffa),
+                    AspectBranch.Aurora=>(0x514783,0x9993ce,0x86d6d0,0xe8dafa),
                     AspectBranch.Eclipse=>(0x070414,0x200f32,0x641daa,0xd37bff),
                     AspectBranch.Daybreak=>(0x86254b,0xef6652,0xffbc69,0xfff4ce),
                     AspectBranch.Starfall=>(0x271736,0x904437,0xe08c32,0xfff3a1),

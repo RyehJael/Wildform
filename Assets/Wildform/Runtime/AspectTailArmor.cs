@@ -186,7 +186,9 @@ namespace Wildform
                 DetailRange(first,Detail.TailRidge,seed,0,from,to);
                 Bud(kind,first,path((from+to)*.5f));
             }
-            SculptMantle(kind,art,path,stop,armored>0 || Has(Branch.SpikedTail) || Has(Branch.SpearTail) || Has(Branch.ClubTail));
+            if(!Has(Branch.SpikedTail) && !Has(Branch.SpearTail) && !Has(Branch.ClubTail) &&
+                !Has(Branch.Stinger) && !Has(Branch.Rattle) && !Has(Branch.ElongatedTail) && !Has(Branch.PaddleTail))
+                SculptMantle(kind,art,path,stop,armored>0);
             if(BrushCoverage>0)TailBrush(path,size,BrushCoverage,(10+genes[Modifier.TuftSize])*.1f,blend);
             if(thick)
             {

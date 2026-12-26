@@ -104,7 +104,7 @@ namespace Wildform
             new("Spines", Slot.Back, "Bristle", ActionType.Guard, "Raise a line of spines in defence."),
             new("Stripes", Slot.Marking, "Ambush", ActionType.Leap, "Hide in tall grass with tapered stripes."),
             new("Spots", Slot.Marking, "Stalk", ActionType.Listen, "Dappled spots mimic light through trees."),
-            new("Shell", Slot.Back, "Fortify", ActionType.Guard, "Hunker down under a domed shell."),
+            new("Shell", Slot.Back, "Fortify", ActionType.Guard, "Grow a small back shield into a shell that protects the sides and belly."),
 
             new("Fire", Slot.Affinity, "Ember burst", ActionType.Pulse, "Release a circle of burning embers."),
             new("Frost", Slot.Affinity, "Rime nova", ActionType.Pulse, "Scatter crystals of glacial ice."),
