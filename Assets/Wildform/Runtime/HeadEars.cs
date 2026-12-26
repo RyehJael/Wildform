@@ -54,6 +54,9 @@ namespace Wildform
             {
                 z=Lerp(z,-.661f*nose,L(Branch.ApeMuzzle));
                 angle=Lerp(angle,1.423f,L(Branch.ApeMuzzle));
+                float clear=ShoulderClearance(level);
+                z-=.056f*nose*clear;
+                angle-=.302f*clear;
             }
             var socket=Surface(z,PI*.5f-s*angle);
             int joint=ears[index]=Joint("Pinna "+index,socket,head);
@@ -68,12 +71,13 @@ namespace Wildform
 
         // The conch is a continuous, closed cup. Its rolled lip projects past
         // the bowl and the two sides meet along the same scalloped perimeter.
-        void Conch(int s,Vector3 seat,int joint,float rank,bool fan)
+        void Conch(int s,Vector3 seat,int joint,float rank,bool fan,SurfaceArt art=default)
         {
             float w=width*(fan?.619f+.542f*rank:.176f+.192f*rank);
             float h=height*(fan?.597f+.503f*rank:.203f+.196f*rank);
             float ape=fan?0:L(Branch.ApeMuzzle);
-            w*=1-.266f*ape;
+            float clear=ape>0?ShoulderClearance(rank):0;
+            w*=(1-.266f*ape)*(1-.24f*clear);
             h*=1-.32f*ape;
             Vector3 center=seat+new Vector3(s*w*(fan?.42f:.399f+.32f*ape),h*(fan?-.279f:.368f),0);
             Color pink=Mix(Hex(fan?0xf7aaa1:0xfa9791),Colors.Base,fan?.78f:.23f);
@@ -82,8 +86,15 @@ namespace Wildform
             int stage=genes[fan?Trait.FanEars:Trait.RoundEars];
             float cup=Ease(.21f,.93f,rank);
             int lobes=stage+3;
-            int sides=fan?76:52;
-            const int rings=30;
+            bool grown=art.Family!=Aspect.None;
+            bool sheer=art.Path==AspectBranch.Aurora && art.Power>=.4f;
+            bool crowned=grown && CrownSpreadsEars;
+            bool shield=grown && fan && Has(Trait.Shell);
+            int sides=grown?160:fan?76:52;
+            int rings=grown?44:30;
+            float flex=Min(w,h)*(fan?.096f:.14f);
+            var ribs=grown?new ConchRib[sides]:null;
+            if(grown)for(int j=0;j<sides;j++)ribs[j]=new ConchRib(art,fan,Tau*j/sides);
             for(int i=0;i<=rings;i++)
             {
                 float a=PI*i/rings;
@@ -137,7 +148,6 @@ namespace Wildform
                     if(fan)depth+=.142f*(1-Ease(.118f,.683f,u));
                     // Leave room for the lateral eye row at the inner edge.
                     if(fan && u<0)depth+=.289f*u*u;
-                    var point=center+new Vector3(s*x,y,depth);
                     Color wall=Mix(Colors.Base,Colors.Ink,.18f*rim+.08f*(1-v));
                     if(!fan)wall=Mix(wall,Colors.Ink,felineRank*.722f*Ease(.45f,-.18f,front));
                     Color bowl=Mix(pink,Colors.Belly,.091f+.122f*r);
@@ -152,12 +162,43 @@ namespace Wildform
                         pigment=Mix(pigment,Colors.Ink,edge*(stage==5?.57f:.28f));
                         if(stage==5) pigment=Mix(pigment,Colors.Belly,.79f*Rounded((r-.936f)/.019f));
                     }
+                    if(grown)ribs[j].Shape(art,fan,ape,felineRank,crowned,w,h,u,v,r,front,
+                        ref x,ref y,ref depth,ref pigment);
+                    // On a knuckle walker the near deltoid rises beside
+                    // the cheek. Turn the free lip forwards and upwards.
+                    if(clear>0)
+                    {
+                        float reach=Max(0,.72f*w+x)*clear;
+                        depth-=.55f*reach;
+                        y+=.22f*reach;
+                    }
+                    // Roll the rear folds away from the front skirt of
+                    // a shell without flattening the face of the fan.
+                    if(shield && depth>.073f)
+                        depth=.073f+.14f*(1-Exp((.073f-depth)/.14f));
+                    var point=center+new Vector3(s*x,y,depth);
                     mesh.Point(point,pigment,new Skin(head,joint,Ease(-.71f,-.171f,u)),
-                        Finish.InnerEar,u,inside,.468f);
+                        Finish.InnerEar,u,grown?v:inside,grown?r*Ease(-.6f,.18f,u):.468f);
+                }
+                if(grown)
+                {
+                    bool lip=Abs(i-rings/2)<=(sheer?1:0);
+                    var material=lip?Detail.Helix:sheer?Detail.EarFilm:Detail.Pinna;
+                    SurfaceRange(first,material,k=>{
+                        var p=mesh.Parameters(k);
+                        return new Vector4(0,p.w,3.34f*p.y+1.79f*p.x,flex);
+                    });
                 }
                 if(i>0) mesh.Band(first-sides,sides,s<0);
                 if(i==0 || i==rings)mesh.Pole(first,sides,i==0?Vector3.back:Vector3.forward);
             }
+        }
+
+        float ShoulderClearance(float rank)
+        {
+            float aspect=Power(Trait.RoundEars);
+            return aspect>0?L(Branch.ApeMuzzle)*L(Branch.KnuckleWalk)*
+                Ease(.22f,.92f,rank)*(.57f+.43f*aspect):0;
         }
 
         void AuricularFan(int s,Vector3 seat,int joint,float rank)

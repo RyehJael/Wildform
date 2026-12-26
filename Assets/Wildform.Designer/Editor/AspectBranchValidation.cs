@@ -408,8 +408,7 @@ namespace Wildform.EditorTools
                             model.GetVertices(points);
                             Check(choices.Count==points.Count && regions.Count==points.Count,"missing channels "+label);
                             bool bound=false;
-                            bool moving=part is not (Trait.Wings or Trait.BatWings or Trait.MothWings) &&
-                                Catalogue.Get(part).Slot is not (Slot.Eyes or Slot.Crown or Slot.Tail or Slot.Back) && (path.Id switch {
+                            bool moving=Catalogue.Get(part).Slot is not (Slot.Eyes or Slot.Crown or Slot.Tail or Slot.Back or Slot.Sides or Slot.Ears) && (path.Id switch {
                                 AspectBranch.Snowfall=>r>=3, AspectBranch.Eclipse=>r>=4,
                                 AspectBranch.Daybreak=>r>=5, AspectBranch.Tempest=>true, _=>false
                             });

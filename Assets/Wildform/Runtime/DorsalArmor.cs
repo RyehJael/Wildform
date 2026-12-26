@@ -11,7 +11,7 @@ namespace Wildform
         // even when a short section of the reference body becomes a long neck.
         void DorsalArmor()
         {
-            var art=new BackArt(genes,Trait.Plates);
+            var art=new SurfaceArt(genes,Trait.Plates);
             float kite=L(Branch.KitePlates), ridge=L(Branch.RidgeArmor);
             float end=HasSlot(Slot.Tail)?TailJoin():rear-.206f;
             bool poll=hasProfile && !HasSlot(Slot.Ears) && !HasSlot(Slot.Crown);

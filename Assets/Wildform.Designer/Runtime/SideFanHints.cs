@@ -1,0 +1,66 @@
+namespace Wildform
+{
+    static partial class SideHints
+    {
+        // Stage five describes how the last fold opens on a broad web,
+        // on a round puffer flank or against the tall sides of a disc.
+        static readonly string[][] fanGrowth={
+            new[]{"Kindle the folds of the fan.",
+                "The fringe warms","Heat curls the rays","Scarlet pleats open","Fire sweeps up the leading ray",
+                "Flames dance along the fan","Fire curls around the cheek","A tall tongue of flame rises"},
+            new[]{"Stream the rays into fiery pinions.",
+                "Scarlet fills the folds","The web parts into vanes","Gold edges rise","The hot vanes lean back",
+                "A fiery train sweeps aft","Short pinions flare out","Long quills rise in a crest"},
+            new[]{"Pour lava between plates of basalt.",
+                "The folds darken","The fringe hardens","Blocky ledges rise","Molten lines run outwards",
+                "Lava wells between shelves","A cupped rim holds molten seams","Dark steps glow with lava"},
+            new[]{"Freeze the fan into angled teeth.",
+                "A chill traces the fringe","Pale facets form","The rim grows teeth","The rays cut into ice",
+                "Ice blades rake forward","Short teeth bristle in a circle","Long icicles angle down"},
+            new[]{"Thicken the frozen web into crystal.",
+                "Blue pools at the root","Prisms grow in the folds","The ridges fuse","Light runs up the facets",
+                "A crystal crest arches high","Blue prisms crowd the rim","A high spire cleaves the web"},
+            new[]{"Gather a soft fringe of rime.",
+                "Silver softens the blue","The rim curls down","Pale scallops gather","The pleats loosen",
+                "Snow drapes the lower rays","Rime gathers in rounded folds","White frills spill in a cascade"},
+            new[]{"Open the web into a leaf.",
+                "The veins turn green","The centre swells","A green border unfolds","The edge curls around the veins",
+                "A broad leaf cups the water","Three leafy lobes unfold","Long leaves part at the tips"},
+            new[]{"Turn green leaves into petals.",
+                "A blush fills the veins","The folds swell","Rose tips part","The web cups around the root",
+                "Petals spread in a wide arc","A deep cup of petals opens","Pink petals nod in layers"},
+            new[]{"Draw hooked thorns out of the web.",
+                "The roots turn woody","Barbs form at the rim","The pleats sharpen","The points curl forward",
+                "Curved hooks rake the water","Short thorns turn inwards","A tall thorny runner sweeps up"},
+            new[]{"Roll a charged wave through the fan.",
+                "Indigo edges quiver","The web buckles","Two crests part","A charge rides the folds",
+                "Twin crests surge apart","A wave rolls around the cheek","A sharp swell cuts the water"},
+            new[]{"Roll the folds into banks of cloud.",
+                "Teal gathers in the folds","The crests soften","The ribs swell","A rolling bank takes shape",
+                "Clouds tumble across the fan","A cloud curls into a cup","Rolling folds crest in tiers"},
+            new[]{"Send a charge down the ribs.",
+                "Violet lines brighten","The folds kink","The web parts into forks","Bright pulses cross the pleats",
+                "Jagged forks flash in waves","Two short forks snap apart","A tall fork flashes upwards"},
+            new[]{"Bend the web into a pearly arc.",
+                "Pearl tints the ridges","The centre recedes","The outer rays lengthen","Silver flows around the curve",
+                "A silver crescent sweeps back","Pearl tips curl around a bay","Two silver pennants arc apart"},
+            new[]{"Unfurl a curtain of polar light.",
+                "Mint touches the folds","The web turns sheer","The folds trail back","Soft colours mingle",
+                "Light ripples in a silken wake","Pastel veils float outwards","A long curtain pours down"},
+            new[]{"Pull the web into grasping shadows.",
+                "The roots darken","Violet lines the ribs","Dark fingers part","The tips turn down",
+                "Tendrils coil beneath the fin","Dark hooks grasp inwards","Shadow locks reach downwards"},
+            new[]{"Flute the rays in burnished gold.",
+                "The ribs turn bronze","Amber fills the folds","Golden ridges lift","Light races along the flutes",
+                "A fan of gold opens wide","A gold ruff surrounds the cheek","A gilded crest flares upwards"},
+            new[]{"Open the golden rays to first light.",
+                "Coral pools at the roots","Warm ridges rise","Fine points separate","Pale gold fills the tips",
+                "Lances of gold rise in an arc","Short spokes flare in a circle","Golden points climb in steps"},
+            new[]{"Draw the gold into trailing light.",
+                "Amber falls into shadow","The web slopes back","Thin rays pull free","Gold races to the ends",
+                "A golden fringe trails behind","Fine gold threads spill down","Long streaks glide from the fan"}
+        };
+
+        static string Fans(int row,int rank,int style)=>fanGrowth[row][rank>=5?5+style:rank];
+    }
+}

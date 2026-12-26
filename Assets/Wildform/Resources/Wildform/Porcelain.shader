@@ -17,7 +17,7 @@ Shader "Wildform/Porcelain"
         float4 _PatternEdit, _SurfaceEdit, _TintEdit, _Trim;
         float4 _AffinityEdit, _FrostingEdit, _WarningEdit, _StarEdit, _SeamEdit, _VeinEdit, _RippleEdit;
         float4 _Vision, _Coat, _Marks, _Pigments, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
-        float4 _AspectCue, _AspectChange, _BasePigment, _BackStyle;
+        float4 _AspectCue, _AspectChange, _BasePigment, _BackStyle, _FinStyle, _EarStyle;
         float _Pulse, _WriteDepth, _Source, _Destination;
         float4 _BendRange, _SkinScale;
         float _FeatherFold, _Feline, _SceneLighting, _Silver;
@@ -36,10 +36,22 @@ Shader "Wildform/Porcelain"
     #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
     #include "ShellSurface.hlsl"
     #include "BackSurface.hlsl"
+    #include "SideSurface.hlsl"
+    #include "EarSurface.hlsl"
 
     void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        if(detail.x>=75)
+        {
+            EarBend(p,detail,element,path);
+            return;
+        }
+        if(detail.x>=72)
+        {
+            FinBend(p,detail,element,path);
+            return;
+        }
         if(detail.x>=69)
         {
             BackBend(p,detail,element,path);
@@ -489,7 +501,12 @@ Shader "Wildform/Porcelain"
                     return half4(SRGBToLinear(saturate(horn)),1);
                 }
                 int mode=(int)round(i.detail.x);
-                [branch] if(mode>=69)return BackSurface(c,n,v,i.bind.xyz,i.param.xy,i.detail,i.element.xy,i.path);
+                [branch] if(mode>=69)
+                {
+                    if(mode>=75)EarLight(c,n,v,i.detail,i.element.xy,i.path);
+                    else if(mode>=72)FinLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
+                    return BackSurface(c,n,v,i.bind.xyz,i.param.xy,i.detail,i.element.xy,i.path);
+                }
                 [branch] if(mode>=64)return ShellSurface(c,n,v,i.bind.xyz,i.param,i.detail,i.element.xy,i.path);
                 [branch] if(mode==63)
                 {

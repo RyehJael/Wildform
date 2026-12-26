@@ -178,6 +178,15 @@ namespace Wildform
                 float amp=Lerp(7.94f,27.5f,Max(walk,glide))*(1-.733f*thrust)*motionScale;
                 float roll=amp*(Sin(angle)+.14f*Sin(2*angle+.619f));
                 float trail=thrust*(16+12*JetPressure);
+                float power=Power(Trait.MantleFins);
+                if(power>0)
+                {
+                    var wave=FinImpulse(Trait.MantleFins,t*5.13f);
+                    float hard=genes.AspectBranchOf(Trait.MantleFins) is AspectBranch.Caldera or AspectBranch.Glacier?
+                        genes.AspectBranchRank(Trait.MantleFins)/5f:0;
+                    roll=roll*(1-.69f*hard)+power*motionScale*(8.6f*wave.z+2.4f*wave.x);
+                    trail+=power*motionScale*4.1f*wave.y;
+                }
                 bones[finRays[i,j]].localRotation=Quaternion.Euler(0,-s*trail,s*roll);
             }
         }
@@ -211,10 +220,14 @@ namespace Wildform
             }
             wings[index]=finRays[index,FinRays/2];
             wingTips[index]=finRays[index,FinRays-1];
-            var aspect=genes.AspectOf(Trait.MantleFins);
+            if(Power(Trait.MantleFins)>0)
+            {
+                SculptMantle(s,rank,index,Fit,end,span,arc,fan);
+                Bud(Trait.MantleFins,first,Fit(Surface(mid,arc)));
+                return;
+            }
             float mature=Ease(.2f,1,rank);
             int ribs=genes[Trait.MantleFins]+1;
-            float power=Power(Trait.MantleFins);
             const int sides=24;
             for(int i=0;i<=52;i++)
             {
@@ -239,18 +252,9 @@ namespace Wildform
                     float a=j*2*PI/sides;
                     float u=.4999f+.5f*Cos(a);
                     float bend=.258f*Sin(t*PI*1.97f)*u+.136f*u*u;
-                    float fold=aspect switch {
-                        Aspect.Fire=>.139f*Sin(28*t+u*4),
-                        Aspect.Frost=>.28f*(Abs(Repeat(t*8,1)*2-1)-.5f),
-                        Aspect.Bloom=>.18f*Sin(PI*6*t),
-                        Aspect.Storm=>.137f*Sin(PI*10*t),
-                        Aspect.Moon=>.39f*Sin(PI*2*t+.73f),
-                        Aspect.Sun=>.263f*Cos(26*PI*t),_=>0
-                    };
-                    float r=u*(1+fold*power*u*u);
+                    float r=u;
                     r*=1+mature*(.114f*ripple+.149f*Cos(PI*2*t))*u;
                     bend+=mature*.187f*sine*u*u*Cos(t*2*PI*ribs);
-                    bend+=power*fold*u*.42f;
                     var pt=Fit(edge+new Vector3(s*(reach*r-seam),bend+thick*Sin(a),(.303f+.068f*genes[Modifier.FinSweep])*sine*r));
                     if(fan>0)pt.z+=lobe*Ease(.08f,1,u);
                     var color=Mix(Colors.Base,Colors.Belly,.546f*Ease(.409f,.976f,u));
@@ -258,18 +262,10 @@ namespace Wildform
                     color=Mix(color,Colors.Ink,mature*Ease(.92f,.998f,u)*.781f);
                     var skin=u<.09f?new Skin(body,hip,Lerp(Backbone(z).T,1,Ease(.021f,.09f,u))):
                         u<.236f?new Skin(hip,root,Ease(.09f,.236f,u)):new Skin(root,tip,ray-id);
-                    if(aspect!=Aspect.None)
-                    {
-                        float vein=Pow(Abs(Sin(t*PI*12+.416f*u)),19);
-                        color=Mix(Mix(Deep(aspect),Mid(aspect),u),Light(aspect),Max(Ease(.86f,1,u),vein));
-                        mesh.Point(pt,color,skin,Finish.Petal,2*t-1,Sin(a),u);
-                    }
-                    else mesh.Point(pt,color,skin,Finish.Satin);
+                    mesh.Point(pt,color,skin,Finish.Satin);
                 }
                 if(i>0)mesh.Band(start-sides,sides,s<0);
             }
-            if(aspect!=Aspect.None)DetailRange(first,aspect==Aspect.Moon?Detail.Veil:
-                aspect==Aspect.Storm?Detail.Blossom:SurfaceOf(aspect));
             Bud(Trait.MantleFins,first,Fit(Surface(mid,arc)));
         }
     }

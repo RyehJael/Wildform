@@ -60,7 +60,7 @@ namespace Wildform
         void Shelves()
         {
             float rank=L(Branch.FungalPlates);
-            var art=new BackArt(genes,Trait.Plates);
+            var art=new SurfaceArt(genes,Trait.Plates);
             bool narrow=HasSlot(Slot.Sides);
             float span=Max(.41f,TailJoin()-.315f);
             // Grow the shelf as well as the row count on very long trunks.

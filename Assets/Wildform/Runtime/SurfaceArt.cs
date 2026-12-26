@@ -10,14 +10,14 @@ namespace Wildform
     {
         // A coloured inner layer and an edge facing the light. Dark stops
         // stay distinct even when two ranks of blades overlap in profile.
-        readonly struct BackArt
+        readonly struct SurfaceArt
         {
             public readonly Aspect Family;
             public readonly AspectBranch Path;
             public readonly float Strength,Power;
             public readonly Color Ink,Body,Tip,Light;
 
-            public BackArt(Genome g,Trait part)
+            public SurfaceArt(Genome g,Trait part)
             {
                 Family=g.AspectOf(part);
                 Path=g.AspectBranchOf(part);
@@ -64,15 +64,15 @@ namespace Wildform
 
         // A membrane spans several independently skinned rays. Give the
         // fabric and its seams the same phase at the same position.
-        List<(int,Vector4)> backWeb;
-        void BackRange(int start,Detail type,Func<int,Vector4> values)
+        List<(int,Vector4)> surfaceSamples;
+        void SurfaceRange(int start,Detail type,Func<int,Vector4> values)
         {
-            backWeb??=new();
+            surfaceSamples??=new();
             for(int i=start;i<mesh.Count;i++)
             {
                 var d=values(i);
                 d.x=(int)type;
-                backWeb.Add((i,d));
+                surfaceSamples.Add((i,d));
             }
         }
 

@@ -204,7 +204,7 @@ namespace Wildform
         {
             const Trait part=Trait.Quills;
             float rank=L(part);
-            var art=new BackArt(genes,part);
+            var art=new SurfaceArt(genes,part);
             bool crowded=HasLegs || genes.CanFly;
             // A swept crest reaches over the nape. Behind a broad wing
             // hinge the rows close into a single midline ridge.

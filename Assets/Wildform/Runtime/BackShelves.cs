@@ -11,7 +11,7 @@ namespace Wildform
         // skin and gills together so that a petal cut or rime scallop on
         // the pileus also reappears in the underside and the rolled lip.
         // x scales radius, y offsets height, z twists the gill meridian.
-        static Vector3 BracketFold(BackArt art,float r,float a,float upper,float phase)
+        static Vector3 BracketFold(SurfaceArt art,float r,float a,float upper,float phase)
         {
             float q=r*r;
             float crest=Cos(a);
@@ -64,7 +64,7 @@ namespace Wildform
             return Vector3.Lerp(cap,lip,art.At(r));
         }
 
-        void FungalBracket(BackArt art,Vector3 socket,Skin skin,int side,int row,float u,
+        void FungalBracket(SurfaceArt art,Vector3 socket,Skin skin,int side,int row,float u,
             float h,float width,float step,float size,int gills,int rings)
         {
             float phase=u*5.4f+side*.59f;

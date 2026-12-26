@@ -29,7 +29,7 @@ namespace Wildform
         // Keep each specialist row rooted in its own patch of skin. In
         // particular, fanning the quills should never move a socket away
         // from the fitted flank. The neck shares only the central row.
-        void SpineCrest(BackArt art,Vector3 seat,Skin skin,float u,int row,float h,float w,bool neck=false)
+        void SpineCrest(SurfaceArt art,Vector3 seat,Skin skin,float u,int row,float h,float w,bool neck=false)
         {
             float sign=(row&1)==0?1:-1;
             float offset=neck?1.137f*w:h*(.354f+.193f*u);
@@ -72,7 +72,7 @@ namespace Wildform
         // Local coordinates are spread, rise and rake measured in shaft
         // lengths. The original spine is a single line of opposed blades.
         // Each family changes the rhythm along the line as well as the cut.
-        static Vector3 CrestLine(BackArt art,float t,float u,float n)
+        static Vector3 CrestLine(SurfaceArt art,float t,float u,float n)
         {
             float b=Sin(PI*t),s=Sin(2*PI*t),q=t*t,c=q*t;
             float fan=Clamp01(u)-.5f;
@@ -105,7 +105,7 @@ namespace Wildform
 
         // Side crystals cleave in pairs around the median spine. Broad
         // roots and straight planes make even the soft paths read as gems.
-        static Vector3 PrismLine(BackArt art,float t,float u,float n)
+        static Vector3 PrismLine(SurfaceArt art,float t,float u,float n)
         {
             float b=Sin(PI*t),s=Sin(2*PI*t),q=t*t,c=q*t;
             float fan=u-.5f;
@@ -137,7 +137,7 @@ namespace Wildform
 
         // Adjacent quills shear past each other. Change the cant from
         // inside to outside so their free edge draws a coherent fan.
-        static Vector3 FanLine(BackArt art,float t,float u,float lane,float n)
+        static Vector3 FanLine(SurfaceArt art,float t,float u,float lane,float n)
         {
             float b=Sin(PI*t),s=Sin(2*PI*t),q=t*t,c=q*t;
             float l=Abs(lane),f=u-.5f;
@@ -170,7 +170,7 @@ namespace Wildform
         // A puffer has hundreds of tiny sockets, not a single ridge.
         // Spread around the girth and sweep with the water. The stagger
         // of neighboring rows opens holes between the fully grown lobes.
-        static Vector3 PufferLine(BackArt art,float t,float u,float lane,float n)
+        static Vector3 PufferLine(SurfaceArt art,float t,float u,float lane,float n)
         {
             float b=Sin(PI*t),s=Sin(PI*2*t),q=t*t,c=q*t;
             float side=Sin(lane*.45f);
@@ -202,7 +202,7 @@ namespace Wildform
 
         // The two radii describe a chord and a thickness. Preserve the
         // corners of a crystal and the much thinner tips of a quill fan.
-        static Vector2 SpineSection(SpineKind kind,BackArt art,float t)
+        static Vector2 SpineSection(SpineKind kind,SurfaceArt art,float t)
         {
             bool prism=kind==SpineKind.Crystal;
             bool fan=kind==SpineKind.Fan;
@@ -243,7 +243,7 @@ namespace Wildform
             return Vector2.Lerp(Vector2.one*start,section,art.Grow(t));
         }
 
-        void SpineBlade(BackArt art,SpineKind kind,Skin skin,Vector3 seat,Vector3 normal,
+        void SpineBlade(SurfaceArt art,SpineKind kind,Skin skin,Vector3 seat,Vector3 normal,
             Vector3 side,Vector3 along,float u,float lane,float seed,float height,
             float width,float depth,Vector3 natural,float sweep=0)
         {
@@ -311,7 +311,7 @@ namespace Wildform
         // Grow from a point on the changing parent curve, with identical
         // joint, wave phase and flex at the join. The softer forms open
         // into a blade on the far side of their narrow attachment.
-        void SpineBuds(BackArt art,SpineKind kind,Skin skin,System.Func<float,Vector3> axis,
+        void SpineBuds(SurfaceArt art,SpineKind kind,Skin skin,System.Func<float,Vector3> axis,
             Vector3 up,Vector3 side,Vector3 along,float h,float w,float depth,float phase,float sway,float n)
         {
             bool small=kind==SpineKind.Puffer;

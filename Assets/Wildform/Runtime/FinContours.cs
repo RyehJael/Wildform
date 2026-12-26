@@ -18,7 +18,7 @@ namespace Wildform
 
             // Single hydrofoil. Sweep is a function of actual height, so the
             // trailing notches follow the curve of the leading blade.
-            public static Vector3 Keel(BackArt a,float u,float t)
+            public static Vector3 Keel(SurfaceArt a,float u,float t)
             {
                 float arch=Sin(PI*u),h;
                 switch(a.Family)
@@ -113,7 +113,7 @@ namespace Wildform
             // A rorqual has a long waterline and very little vertical reach.
             // Use the length of the root to open low steps, shoals and flukes
             // instead of scaling down the tall triangular dorsal.
-            public static Vector3 Sickle(BackArt a,float u,float t)
+            public static Vector3 Sickle(SurfaceArt a,float u,float t)
             {
                 float s=Sin(PI*u),h;
                 switch(a.Family)
@@ -186,7 +186,7 @@ namespace Wildform
 
             // Long leather webs. A saddle is cut between the tall fore-ribs
             // and a second display on the rump. Wind loads the whole cloth.
-            public static Vector3 Sail(BackArt a,float u,float t,int cells)
+            public static Vector3 Sail(SurfaceArt a,float u,float t,int cells)
             {
                 float s=Sin(PI*u),arch=.39f+.59f*s;
                 float flute=Abs(Sin(PI*cells*u)), tooth=Abs(2*PingPong(cells*u,1)-1);
@@ -265,7 +265,7 @@ namespace Wildform
 
             // A veil is free to stream behind its socket. The longer anterior
             // rays pull the short anal and dorsal lobes into the same current.
-            public static Vector3 Veil(BackArt a,float u,float t,float sign)
+            public static Vector3 Veil(SurfaceArt a,float u,float t,float sign)
             {
                 float front=Pow(1-u,2.28f);
                 float h=a.Family switch {

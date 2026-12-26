@@ -24,6 +24,27 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 | [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
 | [Sea Turtle](Sea%20Turtle.wildform) | Blank | [104](Steps/Sea%20Turtle.txt) | Turn the turtle over to see how the belly plates meet the rim. Try changing the width. |
 
+## Ear Aspects
+
+![Nine ear shapes with mature Aspects](EarAspects.jpg)
+
+Choose **Ears**, then open **Aspects**. Grow an Aspect to tier 5 to unlock its two paths. Each path develops over five more steps. Try the same choice on several shapes and use the listening action to see how the rim responds.
+
+- Start with **Pointed ears** on Kitsune. Try **Leaf ears** for branching folds or **Split ears** for two listening cups on each side. The plain pointed ear grows sideways on Giraffe and Moose to clear the crown.
+- Compare **Round ears** on Lion and Gorilla with **Fan ears** on Elephant. Try **Orchard** for a soft petal cup or **Caldera** for folded basalt with glowing seams.
+- Compare **Long ears**, **Frilled ears** and **Tufted ears** with **Eclipse**. Watch the tip of the long ear, the individual rays of the frill and the tufts at the margin.
+
+## Side Aspects
+
+![Eight fin profiles showing fully grown Aspects](SideAspects.jpg)
+
+Choose **Sides** and raise a fin or frill to base stage 5. Open **Aspects** and grow an Aspect through five steps. At 5, choose either path and raise it through five more steps. Switch between idle and fast movement to watch the shape respond to the stroke.
+
+- Try **Fan fins** on Pufferfish and Angelfish. The same rays wrap around a round cheek or spread along a tall flank.
+- Compare **Blade fins** on Shark, Blue Whale and Sea Turtle. The blade, flipper and paddle keep their own sweep and their steering fins.
+- Put **Orchard** on **Gill frills** to see flower clusters open along the branches.
+- Load Squid and put **Aurora** on **Mantle fins**. A ripple runs along the length of the translucent curtain. Switch to **Glacier** for a stiffer bank of blue ice.
+
 ## Back Aspects
 
 ![Nine Back shapes with fully grown Aspects](BackAspects.jpg)

@@ -10,7 +10,7 @@ namespace Wildform
         // Each osteoderm keeps its own footprint on the articulated
         // surface. Move the upper rings in meridian space, so that the
         // two outer files still sweep round the flanks on a broad build.
-        static PlateSlice RidgeSection(BackArt art,float t,float lane,float beat,float u)
+        static PlateSlice RidgeSection(SurfaceArt art,float t,float lane,float beat,float u)
         {
             float core=Clamp01(1.5f-Abs(lane));
             float flank=1-core;
@@ -75,7 +75,7 @@ namespace Wildform
             return scute.To(keel,art.At(t));
         }
 
-        void PlatedRidge(BackArt art,Func<float,float,Vector3> at,Func<float,Skin> bind,
+        void PlatedRidge(SurfaceArt art,Func<float,float,Vector3> at,Func<float,Skin> bind,
             float d,float lane,float half,float spacing,float h,float u,int row)
         {
             const int rings=15,sides=14;

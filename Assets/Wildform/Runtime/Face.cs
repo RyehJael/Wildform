@@ -19,10 +19,6 @@ namespace Wildform
         void AnimateHead(float breath, float stride, float bite, float look)
         {
             if(coilBones!=null) UnrollFeeder(bite,breath,stride);
-            if(petalTips!=null)
-                for(int i=0;i<2;i++)
-                    bones[petalTips[i]].localRotation=Quaternion.Euler(3*breath+4*stride,
-                        5*Sin(2.97f*age+.71f*i),(2*i-1)*(3*breath+6*look));
             if(bellJoint!=0)
                 bones[bellJoint].localRotation=Quaternion.Euler(3*breath-6*stride+7*bite,0,3*stride+5*look);
             // Long pinnae can brush a raked crown during a strong listening

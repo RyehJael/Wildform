@@ -12,7 +12,7 @@ namespace Wildform
         void CarveDorsal(float at,Vector3 seat,float heightFin,float chord,float inset,
             bool whale=false,bool small=false)
         {
-            var a=new BackArt(genes,Trait.DorsalFin);
+            var a=new SurfaceArt(genes,Trait.DorsalFin);
             float thickness=whale?.276f*heightFin:small?.123f*heightFin:.112f;
             float start=whale?.6265f:.5f;
             float advance=small?.38f*heightFin:whale?1.18f*heightFin:.083f+.67f*L(Trait.DorsalFin);
@@ -38,7 +38,7 @@ namespace Wildform
 
         void RibbedSail(Func<float,float,Vector3> rib,Func<float,Skin> bind,int count,float rank)
         {
-            var a=new BackArt(genes,Trait.Sail);
+            var a=new SurfaceArt(genes,Trait.Sail);
             float span=.344f+.42f*rank;
             float h=span*genes.Scale(Modifier.BackHeight);
             float w=genes.Scale(Modifier.BackWidth);
@@ -56,7 +56,7 @@ namespace Wildform
         void FlowingVeil(Func<float,float,Vector3> ray,Func<float,Skin> bind,
             float sign,float depth,float reach,float rank)
         {
-            var a=new BackArt(genes,Trait.VeilFins);
+            var a=new SurfaceArt(genes,Trait.VeilFins);
             float h=genes.Scale(Modifier.BackHeight)*depth;
             float w=genes.Scale(Modifier.BackWidth);
             float sweep=.057f*genes[Modifier.BackSweep];
@@ -75,7 +75,7 @@ namespace Wildform
         // Both faces, their central keel and all the raised veins share one
         // sampled lattice. The vein follows the actual triangles beneath it,
         // including the same joints and the same phase of the travelling wave.
-        void WovenFin(BackArt a,Func<float,float,Vector3> shape,Func<float,Skin> bind,
+        void WovenFin(SurfaceArt a,Func<float,float,Vector3> shape,Func<float,Skin> bind,
             int ribs,float thickness,float size,float phase,
             bool hydrofoil=false,bool small=false,bool veil=false,bool ventral=false)
         {
@@ -131,7 +131,7 @@ namespace Wildform
                     }
                 }
             }
-            BackRange(first,polar?Detail.BackFilm:Detail.Back,i=>{
+            SurfaceRange(first,polar?Detail.BackFilm:Detail.Back,i=>{
                 var uv=mesh.Parameters(i);
                 return Wave(uv.x,uv.y);
             });
@@ -158,7 +158,7 @@ namespace Wildform
                 mesh.Tube(t=>At(uv(t),face),t=>Vector2.one*width*(edge?.58f+.42f*Sin(PI*t):1-.89f*t*t),
                     t=>Mix(from,to,t),t=>bind(uv(t).x),Finish.Petal,count,sides);
                 int endOfRings=start+(count+1)*sides;
-                BackRange(start,Detail.BackEdge,i=>{
+                SurfaceRange(start,Detail.BackEdge,i=>{
                     // Tubes can omit the end cap on a fine taper. The
                     // last cap always belongs to the unpinched root here.
                     float f=i<endOfRings?mesh.Parameters(i).w:i<mesh.Count-sides-1?1:0;
@@ -224,7 +224,7 @@ namespace Wildform
             }
         }
 
-        Color FinMarbling(BackArt a,float u,float t,int ribs,float channel,bool veil)
+        Color FinMarbling(SurfaceArt a,float u,float t,int ribs,float channel,bool veil)
         {
             float fiber=u*ribs*PI;
             float mist=.5f+.5f*Cos(21*u+9*t+Sin(17*t-4*u));
@@ -264,7 +264,7 @@ namespace Wildform
         // vocabulary of the two fins above, down to the cross section.
         void PelvicSilk(Func<float,Vector3> silk,Func<float,Skin> bind,int side,float drop)
         {
-            var a=new BackArt(genes,Trait.VeilFins);
+            var a=new SurfaceArt(genes,Trait.VeilFins);
             int first=mesh.Count;
             Vector3 Cord(float t)
             {

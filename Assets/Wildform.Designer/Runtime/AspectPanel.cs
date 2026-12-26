@@ -19,6 +19,8 @@ namespace Wildform
 
         readonly System.Collections.Generic.Dictionary<Trait,Texture2D> anatomyIcons=new();
         readonly System.Collections.Generic.Dictionary<Branch,Texture2D> variantIcons=new();
+        readonly System.Collections.Generic.Dictionary<FinProfile,Texture2D> finIcons=new();
+        readonly System.Collections.Generic.Dictionary<EarProfile,Texture2D> earIcons=new();
         readonly Texture2D[,] shellIcons=new Texture2D[2,3];
         Texture2D whaleDorsalIcons;
         Texture2D ShellIcon()
@@ -28,6 +30,22 @@ namespace Wildform
             int style=g[Branch.ThornShell]>0?1:g[Branch.ScuteShell]>0?2:0;
             string name=style==0?"Shell":style==1?"ThornShell":"ScuteShell";
             return shellIcons[profile,style]??=Resources.Load<Texture2D>("Wildform/"+(profile==1?"Sea":"")+name+"Paths");
+        }
+
+        Texture2D FinIcon(Trait part)
+        {
+            var profile=game.Displayed.FittedFin(part);
+            if(!finIcons.TryGetValue(profile,out var sheet))
+                finIcons.Add(profile,sheet=Resources.Load<Texture2D>("Wildform/"+profile+"FinPaths"));
+            return sheet;
+        }
+
+        Texture2D EarIcon(Trait part)
+        {
+            var profile=game.Displayed.FittedEar(part);
+            if(!earIcons.TryGetValue(profile,out var sheet))
+                earIcons.Add(profile,sheet=Resources.Load<Texture2D>("Wildform/"+profile+"EarPaths"));
+            return sheet;
         }
 
         Texture2D AnatomyIcon(Trait part)
@@ -56,6 +74,8 @@ namespace Wildform
                 Trait.Wings=>FeatherIcons,
                 Trait.BatWings=>MembraneIcons,
                 Trait.MothWings=>LobeIcons,
+                Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins=>FinIcon(part),
+                _ when Catalogue.Get(part).Slot==Slot.Ears=>EarIcon(part),
                 Trait.DorsalFin when game.Displayed[Branch.Rorqual]>0=>
                     whaleDorsalIcons??=Resources.Load<Texture2D>("Wildform/WhaleDorsalPaths"),
                 _ when Catalogue.Get(part).Slot is Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
@@ -126,6 +146,8 @@ namespace Wildform
             Glyph(Mark.Down,selector.xMax-67,selector.center.y,16,pick?Gold:Mint);
 
             bool paths=game.PathsOpen;
+            bool showStage=g.FittedFin(part)!=FinProfile.None || Catalogue.Get(part).Slot is Slot.Ears or Slot.Tail ||
+                part is Trait.Shell or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings;
             for(int i=0;i<Aspects.All.Length;i++)
             {
                 var a=Aspects.All[i];
@@ -133,8 +155,7 @@ namespace Wildform
                 var tint=AspectColor(a);
                 var card=Box(x+22,paths?286+i*49:290+i*58,w-44,paths?45:53);
                 bool focus=game.Row==i;
-                bool hover=Target(card,Command.Select,i,
-                    Catalogue.Get(part).Slot==Slot.Tail || part is Trait.Shell or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings?AspectHints.Stage(g,part,a,rank):null);
+                bool hover=Target(card,Command.Select,i,showStage?AspectHints.Stage(g,part,a,rank):null);
                 Frame(card,focus?Hex(0x245346):hover?Hex(0x1d463d):rank>0?Hex(0x153c35):Hex(0x113330),
                     focus?Gold:rank>0?tint:hover?Edge:Hex(0x254e43),10,focus?1.75f:1.2f);
                 float y=card.center.y;
@@ -194,12 +215,8 @@ namespace Wildform
             Line(left,644,width,Hex(0x637456));
             Glyph(Mark.Diamond,cx,644,11,Gold);
             TextAt(Box(left,655,width,43),item.Skill,25,Ivory,TextAnchor.MiddleLeft,true);
-            string design=(part,choice) switch {
-                (Trait.FanEars,Aspect.Bloom)=>"Unfurl two broad leaves with golden veins.",
-                (Trait.LongEars,Aspect.Bloom)=>"Bend tall grass blades in the breeze.",
-                (Trait.MothWings,Aspect.Moon)=>"Stretch starlit silk between silver veins.",
-                _=>AspectHints.Stage(g,part,choice,0)
-            };
+            string design=part==Trait.MothWings && choice==Aspect.Moon?
+                "Stretch starlit silk between silver veins.":AspectHints.Stage(g,part,choice,0);
             if(applied)design="Next   ·   "+AspectHints.Stage(g,part,choice,g.AspectRank(part)+1);
             TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale,fit:true);
             string note=applied ? "Stage "+g.AspectRank(part)+" of 5    ·    Two paths at stage 5" :

@@ -17,7 +17,7 @@ namespace Wildform
             Mane, ManeVeil, ManeLight, Vine, Glacier, Rime, Shadow,
             Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk,
             TailDock, TailLock, TailPlume, TailFiber, TailFoil, TailRay, TailRidge, TailBlade, TailScale, TailDust, Crown, Shell, ShellFilm, ShellPlate, Lava, Tempest,
-            Back, BackEdge, BackFilm }
+            Back, BackEdge, BackFilm, Side, SideEdge, SideFilm, Pinna, Helix, EarFilm }
         readonly List<(int start,int end,Detail type,float phase,float sway,float from,float to)> details=new();
         Material veil;
         float Power(Trait part)=>genes.AspectRank(part)/(float)Catalogue.MaxRank;
@@ -48,11 +48,12 @@ namespace Wildform
             Detail.Veil or Detail.Halo or Detail.Mist or Detail.Aurora or Detail.Glint or
             Detail.Gale or Detail.Corona or Detail.Spark or Detail.Orbit or Detail.Rain or
             Detail.Drift or Detail.AuroraEdge or Detail.Scatter or Detail.Discharge or
-            Detail.ManeVeil or Detail.ManeLight or Detail.Rime or Detail.LobeGlass or Detail.FlightSilk or Detail.TailDust or Detail.ShellFilm or Detail.BackFilm;
+            Detail.ManeVeil or Detail.ManeLight or Detail.Rime or Detail.LobeGlass or Detail.FlightSilk or
+            Detail.TailDust or Detail.ShellFilm or Detail.BackFilm or Detail.SideFilm or Detail.EarFilm;
 
         void BindAspectDetails()
         {
-            if(details.Count==0 && backWeb==null)return;
+            if(details.Count==0 && surfaceSamples==null)return;
             var field=new Vector4[mesh.Count];
             // A single equipped tail owns all its surfaces. Leave the
             // shared ring with the torso and the first dock bands solid.
@@ -66,14 +67,14 @@ namespace Wildform
                 for(int i=start;i<end;i++)
                     field[i]=new Vector4((int)type,Lerp(from,to,Abs(mesh.Parameters(i).w)),phase,sway);
             }
-            if(backWeb!=null)
+            if(surfaceSamples!=null)
             {
-                foreach(var (index,value) in backWeb)
+                foreach(var (index,value) in surfaceSamples)
                 {
                     field[index]=value;
                     glass|=Translucent((Detail)(int)value.x);
                 }
-                backWeb=null;
+                surfaceSamples=null;
             }
             model.SetUVs(5,field);
             if(!glass)return;

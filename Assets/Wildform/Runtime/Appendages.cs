@@ -34,7 +34,7 @@ namespace Wildform
             if (Has(Trait.Spines))
             {
                 float rank = L(Trait.Spines);
-                var art=new BackArt(genes,Trait.Spines);
+                var art=new SurfaceArt(genes,Trait.Spines);
                 if(neckType.HasValue && reach>.53f) NeckSpines(rank,art);
                 int count = 3 + genes[Trait.Spines]+RoundToInt(DetailSpan*2);
                 float startZ=.147f;
@@ -106,7 +106,7 @@ namespace Wildform
 
         // Grow the crest down the new cervical span. Space the roots by fitted
         // distance, shortening the spikes near horns and ears.
-        void NeckSpines(float rank,BackArt art)
+        void NeckSpines(float rank,SurfaceArt art)
         {
             float span=reach+.13f;
             float clear=HasSlot(Slot.Crown) || HasSlot(Slot.Ears)?.393f:.259f;
@@ -184,7 +184,7 @@ namespace Wildform
                 return;
             }
             float rank=L(Trait.Plates);
-            var art=new BackArt(genes,Trait.Plates);
+            var art=new SurfaceArt(genes,Trait.Plates);
             int count=2+RoundToInt(DetailSpan*3)+(genes[Trait.Plates]+1)/2;
             float age=Ease(.2f,1,rank);
             float span=rear-.436f-SlotRank(Slot.Tail)*.141f;

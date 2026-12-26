@@ -257,6 +257,8 @@ There are 122 base upgrades in 16 categories, plus the independent Aspects tab. 
 - **Legs** includes two-legged and four-legged choices, plus jointed and tentacled options. The Pairs control fits up to 24 limbs. Thread legs add a second pair at rank two and a third at rank four. **Feet** is a separate choice of paws, talons, hooves, broad pads, raking claws, webbed feet or a combination of front talons and rear paws. Hooves start as a single piece. Open **Styles** to choose Split hooves, Feathered fetlocks or Thunder hooves.
 - **Tails**, **Sides** and **Back** each hold one upgrade. Combine a tail with wings or fins and a shell, ruff, flowing mane, sail, plates, spines or dorsal fin. Try Fungal plates on Ridge plates, then Flaming tail or Frost tail on Tufted tail.
 - [Back Aspects](Documentation/Examples/README.md#back-aspects) follow the shape you equip. Try the same path on a dorsal sail, the whale’s small dorsal fin and a pair of veil fins to compare how they move.
+- [Ear Aspects](Documentation/Examples/README.md#ear-aspects) reshape the listening cup, rim and fringe. Pointed ears have Leaf and Split styles and adapt to a lateral shape on Giraffe and Moose.
+- [Side Aspects](Documentation/Examples/README.md#side-aspects) grow through the rays of fan fins, the edges of blade fins, the branches of gill frills and the long seam of mantle fins. A change of host adapts the same steps to puffer or disc fans, whale flippers and turtle paddles.
 - Under **Back → Shell**, choose **Tortoise** for a high dome or **Sea turtle** for a broad, low shell. Raise **Base stage** from 1 to 5 to grow a small shield into interlocking plates, a scalloped rim, side bridges and a belly shield. The Thorn shell and Plated shell styles work with either profile. Each profile and style has [six Aspects and twelve paths](Documentation/Examples/README.md#shell-aspects). Switch profiles to see how the growth follows the arch.
 - **Skin** provides one surface such as fur, scales or geode hide. **Markings** adds one pattern. Patterns and color also respond to other traits.
 - **Affinity** determines elemental markings. Choose Fire, Frost, Bloom, Storm, Moon or Sun.
@@ -293,6 +295,8 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Validate growth system** checks rank bounds, conflicts, order independence, recipes, save formats, invalid saves and history.
 - **Wildform → Check base stage shapes** checks each physical part on its own, including comparisons after removing independent changes in length, width and height.
 - **Wildform → Check all aspect paths** builds all 5,340 branch stages on the 89 compatible parts, checks the effect data and bakes two poses of each.
+- **Wildform → Check ear aspects** exercises all 810 stages on nine ear profiles and compares individual ear silhouettes and motion at tier five.
+- **Wildform → Check side aspects** builds 720 stages across eight fin profiles. It checks growth, share codes, paired attachments, individual fin outlines and joint movement.
 - **Wildform → Check all aspect designs** checks geometry across all five base and Aspect ranks, plus every eligible specialization. It also bakes a moving pose for each design.
 - **Wildform → Check part aspects** checks all 89 targets and all 25 presets with mixed local elements, then samples the three motion speeds.
 - **Wildform → Check specialization models** compares successive ranks for changes to geometry, vertex colors or shader settings and checks the skinned vertices of each path.

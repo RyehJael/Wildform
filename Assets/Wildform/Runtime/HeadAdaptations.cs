@@ -6,7 +6,7 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        int[] coilBones,petalTips;
+        int[] coilBones;
 
         void CoiledFeeder()
         {
@@ -154,66 +154,6 @@ namespace Wildform
                 Mix(cream,leather,.374f),head,Finish.Enamel);
             if(genes.AspectRank(Trait.ButtonSnout)>0)AspectNose(Trait.ButtonSnout,tip,r);
             Bud(Trait.ButtonSnout,first,seat);
-        }
-
-        void LeafEar(int side,int index,Vector3 seat,int joint,float rank)
-        {
-            var root=seat-new Vector3(side*.096f,.127f,0);
-            float k=Power(Trait.FanEars);
-            float height=(.52f+.76f*rank)*(.68f+.32f*k);
-            float span=(.83f+.78f*rank)*(.736f+.264f*k);
-            float curl=.64f+.36f*k;
-            var end=root+new Vector3(side*span,height,.092f+.077f*k);
-            petalTips??=new int[2];
-            int tip=petalTips[index]=Joint("Leaf tip "+index,Vector3.Lerp(root,end,.684f),joint);
-            Skin BoneAt(float t)=>t<.28f ? new Skin(head,joint,Ease(0,.28f,t)) :
-                new Skin(joint,tip,Ease(.536f,.864f,t));
-            Vector3 Leaf(float t,float u,float v)
-            {
-                float shape=Pow(Max(0,Sin(t*PI)),.698f);
-                float blade=(.45f+.38f*rank)*(.67f+.33f*k)*shape*(1-.16f*t)*(1+.048f*k*Sin(31*t));
-                blade*=1+.17f*k*Sin(2*PI*t);
-                float z=shape*(.116f-.274f*u*u*curl+.046f*v)+.084f*t*t*Cos(13*t)+.246f*t*k;
-                return Vector3.Lerp(root,end,t)+new Vector3(-.639f*side*blade*u,
-                    .161f*t*Sin(PI*t)+.811f*blade*u,z);
-            }
-            Color green=Mix(Hex(0x096244),Colors.Base,.082f);
-            Color lime=Mix(Hex(0x97e83c),Colors.Glow,.084f);
-            int lamina=mesh.Count;
-            const int sides=48;
-            for(int i=0;i<=41;i++)
-            {
-                float t=i/41f;
-                int start=mesh.Count;
-                for(int j=0;j<sides;j++)
-                {
-                    float a=2*PI*j/sides, u=Cos(a),v=Sin(a);
-                    var c=Mix(green,lime,.544f*t+.206f*(1-u*u));
-                    c=Mix(c,Gold,Max(Ease(.918f,.994f,Abs(u)),Ease(.789f,.975f,t)));
-                    mesh.Point(Leaf(t,u,v),Mix(Shade(green,.58f),c,Ease(.02f,.39f,t)),BoneAt(t),
-                        Finish.Petal,u,v,t);
-                }
-                if(i>0)mesh.Band(start-sides,sides,side<0);
-            }
-            DetailRange(lamina,Detail.Leaf);
-            int veins=mesh.Count;
-            mesh.Tube(t=>Leaf(t,0,-1),t=>Vector2.one*.029f*(1-t*t)*Ease(.069f,.211f,t),
-                t=>Mix(Colors.Belly,Gold,t),BoneAt,Finish.Petal,31,9);
-            // Keep every vein paired with its earlier vertices. Short side
-            // veins unfurl in turn without shrinking the whole leaf.
-            int stage=genes.AspectRank(Trait.FanEars);
-            const int pairs=3+Catalogue.MaxRank;
-            for(int j=0;j<pairs;j++)
-            for(int s=-1;s<=1;s+=2)
-            {
-                float reach=j%2==0?1:.116f+.884f*Ease(j/2+1,j/2+2,stage);
-                float u=s*reach;
-                float a=.169f+.567f*j/(pairs-1);
-                float T(float t)=>a+.203f*reach*reach*t*t+.043f*reach*t;
-                mesh.Tube(t=>Leaf(T(t),u*t*.953f,-Sqrt(1-.9082f*u*u*t*t)),
-                    t=>Vector2.one*((.005f+.009f*reach)*(1-t*t)),t=>Mix(lime,Gold,t),t=>BoneAt(T(t)),Finish.Petal,16,7);
-            }
-            DetailRange(veins,Detail.Inlay);
         }
     }
 }

@@ -378,7 +378,9 @@ namespace Wildform
                         tilt=new Vector3(1.34f*breath+1.75f*stride,
                             s*(1.84f*breath+6.33f*fan+3.26f*stride+look*4),s*(.56f*breath+fan*1.99f));
                     }
-                    bones[ears[i]].localRotation=Quaternion.Euler(tilt*ear);
+                    var earPose=tilt*ear;
+                    if(earProfile!=EarProfile.None)earPose=Listen(earPose,s,breath,stride,look);
+                    bones[ears[i]].localRotation=Quaternion.Euler(earPose);
                 }
             }
             AnimateHead(breath,stride,bite,look);

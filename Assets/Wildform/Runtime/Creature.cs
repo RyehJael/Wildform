@@ -366,6 +366,9 @@ namespace Wildform
             // The free margin of a broad mantle can reach past the end
             // of the torso. Fit the attachment before extending the web.
             fitLobes |= Has(Trait.MantleFins) && genes[Modifier.FinWidth]>0;
+            // Grow the fan after the body narrows. Squeezing the free
+            // rays into a disc's profile catches them in the dorsal veil.
+            fitLobes |= Has(Trait.DiscBody) && Power(Trait.Fins)>0;
             fitLobes |= rorqual>0 && Has(Trait.BladeFins);
             fitLobes |= FittedFins && (Has(Trait.BladeFins) || Has(Trait.Fins) || Has(Trait.GillFrills));
             if(!flight && !fitLobes) Flanks();
@@ -487,6 +490,10 @@ namespace Wildform
             material.SetVector("_Whale",new Vector4(rorqual,baleen,0,0));
             var back=BackStyle();
             material.SetVector("_BackStyle",back);
+            var fins=FinStyle();
+            material.SetVector("_FinStyle",fins);
+            var pinna=EarStyle();
+            material.SetVector("_EarStyle",pinna);
             // Mesh streams that do not exist are undefined on some graphics
             // backends. Only read channels supplied by this particular mesh.
             if(aspectOwners!=null)
@@ -513,6 +520,8 @@ namespace Wildform
                 // Initialize the film even for previews which never tick.
                 veil.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
                 veil.SetVector("_BackStyle",back);
+                veil.SetVector("_FinStyle",fins);
+                veil.SetVector("_EarStyle",pinna);
                 veil.SetFloat("_WriteDepth",0);
                 // Premultiplied glass and additive flame light share the
                 // transparent pass without dimming the scene behind a flame.

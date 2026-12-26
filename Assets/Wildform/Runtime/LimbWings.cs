@@ -12,8 +12,7 @@ namespace Wildform
 
         float ShoulderZ => .131f+stretch*(Has(Trait.BladeFins)?.082f:.26f)+(Has(Trait.FanEars)?.244f:0)+(Has(Trait.Mane) && !neckType.HasValue?.17f:0);
 
-        bool TurtleFins=>genes[Modifier.ShellProfile]==1 && !HasLegs && !Has(Branch.Rorqual) &&
-            genes.AspectRank(Trait.BladeFins)==0;
+        bool TurtleFins=>genes.FittedFin(Trait.BladeFins)==FinProfile.Paddle;
 
         // Each design starts on the same lateral arc. The leading edge is kept
         // behind the widest sweep of the outer ears, including the folded pose.
@@ -195,8 +194,6 @@ namespace Wildform
         {
             float length=.443f+.769f*rank;
             float reef=Max(L(Trait.DiscBody),L(Trait.PuffBody));
-            var aspect=genes.AspectOf(Trait.Fins);
-            float power=Power(Trait.Fins);
             int rays=3+genes[Trait.Fins];
             float mature=Ease(.2f,1,rank);
             Vector3 Ray(float u,float t)
@@ -215,25 +212,12 @@ namespace Wildform
                     point.y-=reef*k*(.084f+.048f*arc);
                     point.z+=reef*(.138f*arc-.209f*u*u)*k;
                 }
-                if(aspect==Aspect.None)return point;
-                // Roll the near edge away from the body as each fin opens.
-                // Preserve the original strip where it meets the flank.
-                float f=Sin(PI*u);
-                var spread=aspect switch {
-                    Aspect.Fire=>new Vector3(.31f+.12f*Sin(14*u),.29f+.22f*t,.14f*f),
-                    Aspect.Frost=>new Vector3(.17f+.19f*Abs(Cos(3*PI*u)),.21f*(1-u),.26f*u),
-                    Aspect.Bloom=>new Vector3(.51f*f,.28f*(1-u),.29f*f),
-                    Aspect.Storm=>new Vector3(.37f-.17f*Sin(7*PI*u),.19f*Sin(12*u),.18f),
-                    Aspect.Moon=>new Vector3(.47f-.41f*f,.43f*(1-u),.73f*u*u),
-                    _=>new Vector3(.43f+.21f*Cos(6*PI*u),.33f*(1-u),.36f*u)
-                };
-                spread.x*=s;
-                return point+spread*(length*power*t*t);
+                return point;
             }
             Skin At(float u,float t)=>new(joint,tip,Ease(.43f,.844f,t));
             if(genes.AspectRank(Trait.Fins)>0)
             {
-                AspectSail(Trait.Fins,Ray,At,rays,length);
+                SculptFan(Ray,At,s,rays,length,reef);
                 return;
             }
             Sheet(Ray,(u,t)=>Mix(Mix(Colors.Accent,Colors.Glow,Ease(.38f,1,t)),Colors.Ink,
@@ -261,40 +245,21 @@ namespace Wildform
             Vector3 Blade(float t) => p+new Vector3(s*(-.148f+t*1.237f),-dihedral*t+.052f*Sin(t*PI)+
                 age*.133f*Pow(t,5),.175f+.163f*t+t*t*.441f+
                 age*(.219f*t*t*t-.176f*Sin(t*PI)))*size;
-            var a=genes.AspectOf(Trait.BladeFins);
-            if(a!=Aspect.None)
+            float Chord(float t)=>.303f*size*Pow(1-t,.642f)*(1+age*(.22f*Sin(2*PI*t)+.098f*Cos(31*t)));
+            Color Coat(Vector3 point,float t,float u,float v)=>
+                Mix(Mix(Colors.Base,Colors.Belly,Ease(-.15f,.29f,-v)),
+                    Colors.Ink,Ease(.84f-.147f*age,.94f,t)+age*.648f*Ease(.79f,.977f,u));
+            if(Power(Trait.BladeFins)>0)
             {
-                float power=Power(Trait.BladeFins);
-                Skin Bind(float t)=>new Skin(joint,tip,Ease(.32f,.85f,t));
-                int lobes=a==Aspect.Frost?3:a==Aspect.Sun?5:a==Aspect.Storm?2:1;
-                for(int n=0;n<lobes;n++)
-                {
-                    float f=n/(float)lobes;
-                    Vector3 Fin(float t)
-                    {
-                        float curve=a switch {
-                            Aspect.Moon=>-.34f*Sin(PI*t),Aspect.Fire=>.09f*Sin(7*t),
-                            Aspect.Storm=>.127f*Sin(9*t),Aspect.Bloom=>-.19f*Sin(PI*t),_=>0
-                        };
-                        float span=1-.54f*f+.21f*power*(1-f);
-                        // The broad flame turns upward from the hydrofoil
-                        // before the moving tongues separate near the tip.
-                        float lift=a==Aspect.Fire?t*(.193f+.312f*power):0;
-                        return Blade(t*span)+new Vector3(0,lift,t*(.24f+.43f*power)*f+power*curve)*size;
-                    }
-                    float w=size*(lobes==1?.323f:.181f)*(.67f+.41f*power);
-                    if(a==Aspect.Fire)Blaze(Fin,Bind,Vector3.forward,w*.58f,power,s,3,false);
-                    else Vane(a,Fin,Bind,Vector3.forward,w,.073f*size,power,n,0,a==Aspect.Moon);
-                    Thread(Fin,Bind,.034f*size,Deep(a),Light(a),a==Aspect.Storm?Detail.Bolt:Detail.Inlay);
-                }
+                CarveBlade(BladeKind.Keel,s,size,Blade,
+                    t=>new Vector2(Chord(t),.059f*size*Pow(1-t,.642f)),
+                    t=>new Skin(joint,tip,Ease(.32f,.85f,t)),coat:Coat);
                 return;
             }
-            float Chord(float t)=>.303f*size*Pow(1-t,.642f)*(1+age*(.22f*Sin(2*PI*t)+.098f*Cos(31*t)));
             mesh.Tube(Blade,t=>new Vector2(Chord(t),.059f*size*Pow(1-t,.642f)),
                 _=>Colors.Base,t=>new Skin(joint,tip,Ease(.32f,.85f,t)),
                 Finish.Enamel,49,26,Vector3.forward,0,
-                (t,a)=>Mix(Mix(Colors.Base,Colors.Belly,Ease(-.15f,.29f,s*Sin(a))),
-                    Colors.Ink,Ease(.84f-.147f*age,.94f,t)+age*.648f*Ease(.79f,.977f,Cos(a))));
+                (t,a)=>Coat(default,t,Cos(a),-s*Sin(a)));
             // Trailing lobes bend with the foil, sharing its tip weights.
             for(int j=0;j<stage-2;j++)
             {
@@ -323,6 +288,11 @@ namespace Wildform
                 float round=Pow(Clamp01(1-t*t),.43f);
                 return size*round*new Vector2((hind?.319f:.424f)*fan,.038f+.097f*(1-t));
             }
+            if(Power(Trait.BladeFins)>0)
+            {
+                CarveBlade(BladeKind.Paddle,side,size*(hind?.92f:1.76f),Path,Chord,bind,hind);
+                return;
+            }
             mesh.Tube(Path,Chord,_=>Colors.Base,bind,Finish.Foot,42,22,Vector3.forward,0,
                 (t,a)=>Mix(Colors.Base,Colors.Belly,.78f*Ease(-.16f,.27f,side*Sin(a))));
         }
@@ -340,9 +310,15 @@ namespace Wildform
                 if(fitted)at=Reshape(at);
                 int first=mesh.Count;
                 if(TurtleFins)TurtlePaddle(at,s,rank,true,_=>Backbone(z));
-                else mesh.Tube(t=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t),
-                    t=>new Vector2(.238f,.063f)*Pow(1-t,.653f)*rank,
-                    t=>Mix(Colors.Belly,Colors.Ink,t*.463f),_=>Backbone(z),Finish.Enamel,20,14,Vector3.forward);
+                else
+                {
+                    Vector3 Path(float t)=>at+new Vector3(s*(-.089f+.539f*t),-.157f*t,.313f*t*t);
+                    Vector2 Chord(float t)=>new Vector2(.238f,.063f)*Pow(1-t,.653f)*rank;
+                    if(Power(Trait.BladeFins)>0)
+                        CarveBlade(Has(Branch.Rorqual)?BladeKind.Flipper:BladeKind.Keel,s,.526f*rank,Path,Chord,_=>Backbone(z),true,
+                            (point,t,u,v)=>Mix(Colors.Belly,Colors.Ink,t*.463f));
+                    else mesh.Tube(Path,Chord,t=>Mix(Colors.Belly,Colors.Ink,t*.463f),_=>Backbone(z),Finish.Enamel,20,14,Vector3.forward);
+                }
                 Bud(Trait.BladeFins,first,at);
             }
         }
@@ -351,6 +327,7 @@ namespace Wildform
         {
             int rays=3+genes[Trait.GillFrills];
             float mature=Ease(.2f,1,rank);
+            var art=new SurfaceArt(genes,Trait.GillFrills);
             for(int j=0;j<rays;j++)
             {
                 float f=j/(float)(rays-1);
@@ -360,22 +337,12 @@ namespace Wildform
                 start-=Vector3.right*(s*.061f);
                 var end=p+new Vector3(s*(.232f+.326f*rank),.796f-.974f*f,.458f+.406f*rank)*(.62f+rank*.56f);
                 end+=new Vector3(s*.118f,.266f*(1-2*f),.219f*(1-j%2))*mature;
-                var a=genes.AspectOf(Trait.GillFrills);
-                if(a!=Aspect.None)
+                Vector3 Arch(float t)=>Curve(start,p+new Vector3(s*.26f,.438f-.464f*f,.32f),end,t);
+                if(art.Strength>0)
                 {
-                    float k=Power(Trait.GillFrills);
-                    Skin Bind(float t)=>new Skin(joint,tip,Ease(.45f,.92f,t));
-                    var node=p+new Vector3(s*.26f,.438f-.464f*f,.32f);
-                    Vector3 Frond(float t)=>Curve(start,node,end,t)+k*new Vector3(s*.136f*t*t,
-                        a==Aspect.Moon?.224f*Sin(PI*t):.072f*Sin(6*t+f)*t,
-                        (a==Aspect.Sun?j%2*.41f:a==Aspect.Storm?.157f*Sin(11*t):.23f*f)*t);
-                    if(a==Aspect.Fire)Blaze(Frond,Bind,Vector3.up,.102f,k,j,1,false);
-                    else Vane(a,Frond,Bind,Vector3.up,.153f,.044f,k,j,.049f*k,a==Aspect.Moon);
-                    if(a==Aspect.Storm)Thread(Frond,Bind,.036f,Mid(a),Light(a),Detail.Bolt);
-                    if(a==Aspect.Bloom && j%2==0)Daisy(Frond(.88f),new Vector3(s,.3f,-1),.1f*k,tip,j);
+                    GillFrond(art,Arch,p,s,j,rank,f,joint,tip);
                     continue;
                 }
-                Vector3 Arch(float t)=>Curve(start,p+new Vector3(s*.26f,.438f-.464f*f,.32f),end,t);
                 mesh.Tube(Arch,t=>new Vector2(.116f,.057f)*Pow(Max(0,Sin(PI*t)),.73f),
                     t=>Mix(Colors.Base,Mix(Colors.Accent,Colors.Glow,t*t),Ease(0,.37f,t)),
                     t=>new Skin(joint,tip,Ease(.45f,.92f,t)),Finish.Satin,21,12,Vector3.up);
@@ -401,7 +368,7 @@ namespace Wildform
             }
             if(Has(Trait.MantleFins)) { RippleFins(glide); return; }
             bool blade=Has(Trait.BladeFins);
-            if(blade && Has(Branch.Rorqual)) { TrimFlippers(glide); return; }
+            if(blade && Has(Branch.Rorqual)) { TrimFlippers(glide); PoseSideFins(glide); return; }
             bool frill=Has(Trait.GillFrills);
             float stroke=Tau*motion.fin;
             float amplitude=Lerp(frill?2.84f:4.07f,frill?6:13,Max(walk,glide));
@@ -421,6 +388,7 @@ namespace Wildform
                 bones[wings[i]].localRotation=Quaternion.Euler(.29f*flap,s*Sin(age*1.211f)*1.91f,s*flap);
                 bones[wingTips[i]].localRotation=Quaternion.Euler(.176f*lag,frill?s*lag:0,s*lag);
             }
+            PoseSideFins(glide);
         }
     }
 }

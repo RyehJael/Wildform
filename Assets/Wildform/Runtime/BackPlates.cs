@@ -26,7 +26,7 @@ namespace Wildform
 
         // The short, thick shields pivot out in opposed rows. A broad
         // shoulder lets the mature scale unroll into a leaf, crest or hook.
-        static PlateSlice ShieldSection(BackArt art,float t,float u,float beat)
+        static PlateSlice ShieldSection(SurfaceArt art,float t,float u,float beat)
         {
             float bend=Sin(PI*t),q=t*t,cone=1-t,roll=Sqrt(cone);
             float bud=roll*(.68f+1.17f*bend);
@@ -80,7 +80,7 @@ namespace Wildform
 
         // Tall stegosaur plates: articulate the leading and trailing
         // shoulders independently from the alternating lateral display.
-        static PlateSlice KiteSection(BackArt art,float t,float u,float beat)
+        static PlateSlice KiteSection(SurfaceArt art,float t,float u,float beat)
         {
             float bend=Sin(PI*t),q=t*t,cone=1-t,roll=Sqrt(cone);
             float wave=Sin(8*t-5*u);
@@ -136,7 +136,7 @@ namespace Wildform
         // The edge, veins and split tips are all sampled in the same
         // local coordinates as the parent. A branch starts inside the
         // blade, and inherits its bend phase at the attachment point.
-        void DisplayPlate(BackArt art,Vector3 seat,Skin skin,int side,int row,float u,
+        void DisplayPlate(SurfaceArt art,Vector3 seat,Skin skin,int side,int row,float u,
             float h,float width,float half,float age,bool kite)
         {
             int first=mesh.Count;

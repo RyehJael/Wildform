@@ -27,16 +27,16 @@ namespace Wildform
                 Joint=joint;
                 var slot=Catalogue.Get(part).Slot;
                 float outward=slot switch {
-                    Slot.Eyes or Slot.Ears=>.58f, Slot.Sides=>.48f, Slot.Mouth=>.23f,
+                    Slot.Eyes=>.58f, Slot.Mouth=>.23f,
                     Slot.Head or Slot.Build or Slot.Neck or Slot.Legs or Slot.Feet=>.81f,
                     Slot.Back when trim=>.88f,_=>.14f
                 };
                 float sweep=slot switch {
-                    Slot.Back when trim=>.82f, Slot.Ears=>.14f,_=>.06f
+                    Slot.Back when trim=>.82f,_=>.06f
                 };
                 Up=new Vector3(side*outward,1,sweep).normalized;
                 float turn=slot switch {
-                    Slot.Crown or Slot.Head or Slot.Eyes or Slot.Ears or Slot.Mouth=>.68f,
+                    Slot.Crown or Slot.Head or Slot.Eyes or Slot.Mouth=>.68f,
                     _=>1.19f
                 };
                 var normal=new Vector3(side*Sin(turn),.05f,-Cos(turn));
@@ -65,8 +65,7 @@ namespace Wildform
             {
                 if(suspended[i] || aspectCoverage[i]<.2f || aspectOwners[i] is not Trait owner ||
                     // These parts branch directly from their own fitted anatomy.
-                    owner is Trait.Wings or Trait.BatWings or Trait.MothWings ||
-                    Catalogue.Get(owner).Slot is Slot.Back or Slot.Tail or Slot.Crown || genes.AspectRank(owner)<2)continue;
+                    Catalogue.Get(owner).Slot is Slot.Ears or Slot.Sides or Slot.Back or Slot.Tail or Slot.Crown || genes.AspectRank(owner)<2)continue;
                 (vertices[(int)owner]??=new List<int>()).Add(i);
             }
             for(int t=0;t<vertices.Length;t++)
@@ -92,7 +91,7 @@ namespace Wildform
                     }
                     continue;
                 }
-                bool paired=slot is Slot.Ears or Slot.Sides or Slot.Head or Slot.Build or Slot.Neck ||
+                bool paired=slot is Slot.Head or Slot.Build or Slot.Neck ||
                     part is Trait.SweptHorns or Trait.Feelers or Trait.Tusks or Trait.Fangs or
                         Trait.ArmCrown;
                 Place(0,indices.Count,paired?1:0);
@@ -120,17 +119,11 @@ namespace Wildform
                         Slot.Legs=>Clamp(.29f+.2f*span,.32f,.78f),
                         Slot.Feet=>Clamp(.16f+.38f*span,.25f,.62f),
                         Slot.Head or Slot.Neck=>Clamp(.46f+.24f*span,.58f,1.14f),
-                        Slot.Ears=>Clamp(.26f+.58f*span,.32f,.93f),
                         Slot.Build=>Clamp(.62f+.23f*span,.8f,1.45f),
-                        Slot.Sides=>Clamp(.49f+.38f*span,.52f,1.82f),
                         Slot.Crown=>Clamp(.35f+.57f*span,.42f,1.58f),
                         _=>Clamp(.63f+.34f*span,.68f,1.68f)
                     };
-                    // Leave the fin visible under a pair of full flowers,
-                    // clouds or streamers even at rest.
-                    if(slot==Slot.Sides)scale*=genes.CanFly?.61f:part==Trait.BladeFins?.568f:.647f;
-                    if(path!=AspectBranch.None && slot is Slot.Sides or Slot.Build or Slot.Back or Slot.Crown &&
-                        part is not (Trait.Horn or Trait.CranialBlade))scale*=.83f;
+                    if(path!=AspectBranch.None && slot==Slot.Build)scale*=.83f;
                     // Coordinates below express the desired station within the
                     // local bounds, independent of skull shape and limb count.
                     var station=slot switch {
@@ -141,7 +134,6 @@ namespace Wildform
                         Slot.Mouth=>new Vector3(.74f,.64f,0),
                         Slot.Legs=>new Vector3(1,.52f,.62f),
                         Slot.Feet=>new Vector3(.98f,.59f,.7f),
-                        Slot.Sides=>new Vector3(.81f,.87f,.56f),
                         Slot.Crown when path is AspectBranch.Phoenix or AspectBranch.Caldera or AspectBranch.Glacier
                             =>new Vector3(.81f,.76f,.57f),
                         _=>new Vector3(.83f,1.21f,.63f)
@@ -162,7 +154,6 @@ namespace Wildform
                             if(!Eligible(p))continue;
                             var d=Vector3.Scale(p-lo,inv)-target;
                             if(used==null && slot==Slot.Crown)d.y*=1.63f;
-                            if(slot==Slot.Sides)d.x*=1.56f;
                             float score=d.sqrMagnitude+.42f*(1-aspectCoverage[i]);
                             if(score>=best)continue;
                             if(used!=null)
@@ -204,7 +195,7 @@ namespace Wildform
                     if(mesh.Count>first)effectRanges.Add((part,source,first,mesh.Count));
                     if(rank<3)return;
                     int width=slot switch {
-                        Slot.Sides or Slot.Back or Slot.Build=>3,
+                        Slot.Build=>3,
                         Slot.Crown when part is Trait.SweptHorns or Trait.PlumeCrest=>2,
                         Slot.Neck or Slot.Head=>1,
                         _=>0

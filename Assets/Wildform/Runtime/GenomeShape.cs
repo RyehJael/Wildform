@@ -34,7 +34,7 @@ namespace Wildform
             Modifier.EyePairs=>Has(Trait.ManyEyes)?1+this[Trait.ManyEyes]:0,
             Modifier.CrestPairs=>Mathf.Max(0,this[Trait.PlumeCrest]-1),
             Modifier.FinPairs=>Has(Trait.BladeFins)?
-                Has(Trait.Streamlined) && this[Branch.Rorqual]==0 && Swims && AspectRank(Trait.BladeFins)==0?2:1:0,
+                Has(Trait.Streamlined) && this[Branch.Rorqual]==0 && Swims?2:1:0,
             Modifier.Dorsals=>Has(Trait.DorsalFin)?Has(Trait.Streamlined) && this[Branch.Rorqual]==0 &&
                 this[Trait.DorsalFin]>2?2:1:0,
             Modifier.TailPairs=>Mathf.Max(0,this[Trait.SpiritTails]-1),

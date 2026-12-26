@@ -134,6 +134,10 @@ namespace Wildform.EditorTools
             Check(pathArt && pathArt.width*pathRows==pathArt.height*WildformGame.AspectColumns,
                 "Aspect branch thumbnails need to be rendered.");
             foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
+                "PointedEarPaths","LeafEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
+                "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
+                "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
+                "FlipperFinPaths","PaddleFinPaths","FrillFinPaths","MantleFinPaths",
                 "SpinesPaths","CrystalSpinesPaths","QuillRowsPaths","QuillsPaths","DorsalFinPaths","WhaleDorsalPaths",
                 "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","FungalPlatesPaths","SailPaths","VeilFinsPaths",
                 "ShellPaths","ThornShellPaths","ScuteShellPaths","SeaShellPaths","SeaThornShellPaths","SeaScuteShellPaths",
@@ -236,7 +240,7 @@ namespace Wildform.EditorTools
                         File.Copy(Path.Combine(examples,stages),Path.Combine(target,stages),true);
                 }
                 foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Crowns.jpg","Colors.jpg","Segments.jpg",
-                    "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg",
+                    "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg",
                     "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",
                     "Mane.jpg","Flowing-mane.jpg","Beam-reach.jpg","Stag-antlers.jpg","Palmate-antlers.jpg","Spiked-antlers.jpg","README.md"})
                     if(File.Exists(Path.Combine(examples,file)))File.Copy(Path.Combine(examples,file),Path.Combine(target,file),true);

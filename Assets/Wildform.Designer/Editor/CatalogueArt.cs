@@ -16,7 +16,7 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths, SidePaths, EarPaths }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
@@ -31,6 +31,12 @@ namespace Wildform.EditorTools
 
         [MenuItem("Wildform/Render back portraits")]
         public static void RenderBackPaths()=>RenderCatalogue(Selection.BackPaths);
+
+        [MenuItem("Wildform/Render side portraits")]
+        public static void RenderSidePaths()=>RenderCatalogue(Selection.SidePaths);
+
+        [MenuItem("Wildform/Render ear portraits")]
+        public static void RenderEarPaths()=>RenderCatalogue(Selection.EarPaths);
 
         [MenuItem("Wildform/Render tail portraits")]
         public static void RenderTailPaths()=>RenderCatalogue(Selection.TailPaths);
@@ -98,6 +104,14 @@ namespace Wildform.EditorTools
                 if(selection is Selection.All or Selection.BackPaths)
                     foreach(var (part,variant) in BackAspectValidation.Styles())
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:variant);
+                if(selection is Selection.All or Selection.SidePaths)
+                    foreach(var profile in SideAspectValidation.Styles())
+                        RenderSheet(camera,parent.transform,output,false,
+                            aspectPart:SideAspectValidation.Part(profile),profile:(int)profile);
+                if(selection is Selection.All or Selection.EarPaths)
+                    foreach(var profile in EarAspectValidation.Styles())
+                        RenderSheet(camera,parent.transform,output,false,
+                            aspectPart:EarAspectValidation.Part(profile),profile:(int)profile);
                 if(selection is Selection.All or Selection.ManePaths)
                 {
                     if(selection==Selection.ManePaths)
@@ -174,7 +188,9 @@ namespace Wildform.EditorTools
             bool tail=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Tail;
             bool mane=aspectPart is Trait.Mane or Trait.FlowMane;
             bool back=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Back && !mane && !shell;
+            bool ear=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Ears;
             bool wing=aspectPart is Trait.Wings or Trait.BatWings or Trait.MothWings;
+            bool fin=aspectPart is Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins;
             var examples=variations?Variations.All:Form.All;
             int count=aspects?AspectBranches.All.Length:paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
             int columns=aspects?WildformGame.AspectColumns:variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
@@ -204,6 +220,8 @@ namespace Wildform.EditorTools
                         if(shell)g=g.With(Modifier.ShellProfile,profile).With(Modifier.BodyLength,14);
                         if(variant.HasValue)g=g.With(variant.Value,Catalogue.MaxRank);
                         if(back)g=BackAspectValidation.Basis(part,variant);
+                        if(fin)g=SideAspectValidation.Basis((FinProfile)profile);
+                        if(ear)g=EarAspectValidation.Basis((EarProfile)profile);
                         if(tail && part is not (Trait.CrescentTail or Trait.FanTail))g=g.With(Trait.Striders,4);
                         if(mane || crown)g=g.With(Trait.Striders,4);
                         if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,4);
@@ -298,6 +316,8 @@ namespace Wildform.EditorTools
                             Trait.MothWings=>Quaternion.Euler(19,6,12),
                             Trait.Shell=>Quaternion.Euler(28,-48,0),
                             _ when back=>BackAspectValidation.View(part,variant),
+                            _ when fin=>SideAspectValidation.View((FinProfile)profile),
+                            _ when ear=>EarAspectValidation.View((EarProfile)profile),
                             _ when crown=>Quaternion.Euler(CrownAspectValidation.View(part,variant)),
                             _ when variant.HasValue=>Quaternion.Euler(TailAspectValidation.VariantView(variant.Value)),
                             Trait.SpiritTails=>Quaternion.Euler(16,-174,0),
@@ -308,9 +328,10 @@ namespace Wildform.EditorTools
                             _=>Quaternion.Euler(12,-51,0)
                         };
                         bool fitted=mane || tail || crown || shell || back;
-                        if(fitted || wing)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
-                        // Isolate one spread wing so fine details fill the circular tile.
-                        if(wing)
+                        if(fitted || wing || fin || ear)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
+                        // Isolate one member of each pair. The far ear, wing
+                        // or fin could otherwise hide the profile of the rim.
+                        if(wing || fin || ear)
                         {
                             var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==part);
                             (center,size)=IsolateAspect(c.Model,rot,true,posed,span.first,span.end);
@@ -368,6 +389,8 @@ namespace Wildform.EditorTools
                 sheet.Apply();
                 string filename=(aspectPart switch {
                     Trait.Shell=>(profile==1?"Sea":"")+(variant?.ToString()??"Shell")+"Paths",
+                    _ when fin=>(FinProfile)profile+"FinPaths",
+                    _ when ear=>(EarProfile)profile+"EarPaths",
                     _ when back && variant==Branch.Rorqual=>"WhaleDorsalPaths",
                     _ when variant.HasValue=>variant.Value+"Paths",
                     _ when tail || back=>aspectPart.Value+"Paths",
