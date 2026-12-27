@@ -180,11 +180,13 @@ namespace Wildform.EditorTools
                 {
                     // On narrow heads the brow, ear and horn must share a
                     // small patch of skull even during a listening gesture.
-                    var mare=Array.Find(Variations.All,v=>v.Name=="Solar Mare").Genome;
                     var unicorn=Array.Find(Form.All,v=>v.Name=="Unicorn").Genome;
+                    var mare=unicorn.With(Trait.Horn,0).With(Modifier.EyeSize,2).With(Modifier.NeckArch,2)
+                        .With(Modifier.NeckRise,2).With(Modifier.HairCoverage,3)
+                        .WithAspect(Trait.FlowMane,Aspect.Sun,5).WithAspectBranch(Trait.FlowMane,AspectBranch.Daybreak,5);
                     foreach(var id in new[]{Modifier.EyeSpacing,Modifier.EyeHeight,Modifier.EyeSize,
                         Modifier.EarWidth,Modifier.EarTilt})
-                        Check(mare.With(id,Modifiers.Get(id).Max),"Solar Mare "+id);
+                        Check(mare.With(id,Modifiers.Get(id).Max),"Mare "+id);
                     Check(unicorn.With(Modifier.EarWidth,Modifiers.Get(Modifier.EarWidth).Max),"Unicorn wide ears");
 
                     // Short shafts have to lift the entire fan or lure clear of

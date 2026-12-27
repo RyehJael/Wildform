@@ -75,7 +75,7 @@ namespace Wildform
             return Vector3.Lerp(family,path,art.At(t));
         }
 
-        // A graduated row of lamellae sprouts from the outside of the
+        // A graduated row of lamellae forms the outer half of the
         // upright ear. The index f runs from the cheek to the high tip.
         // Bow, spacing and reach follow the row as well as each blade.
         static Vector3 PinnaLeaf(SurfaceArt art,float t,float f,float alternating)
@@ -184,8 +184,6 @@ namespace Wildform
             bool horn=Has(Trait.Horn);
             float spread=crown?.192f:.024f;
             var root=seat-new Vector3(.089f*s,.142f,-.036f);
-            var inner=Mix(Mix(Hex(0xf59295),Colors.Accent,.168f),Hex(0x67606a),Nap);
-            var green=Mix(Hex(0x2a906f),Colors.Accent,.365f);
             bool crystal=art.Path==AspectBranch.Glacier;
             bool polar=art.Path==AspectBranch.Aurora && art.Power>=.4f;
             bool hook=art.Path is AspectBranch.Briar or AspectBranch.Eclipse;
@@ -207,9 +205,9 @@ namespace Wildform
                     // leaves a continuous outside edge for the leaf row.
                     shape.x=.18f*t+.36f*shape.x;
                     shape.y=.47f*t+.61f*shape.y;
-                    shape.z*=.91f;
+                    shape.z*=.73f;
                 }
-                return Vector3.Lerp(start,shape,art.Grow(t));
+                return Vector3.Lerp(start,shape,.45f+.55f*art.Grow(t));
             }
             Vector3 Core(float t)
             {
@@ -227,7 +225,7 @@ namespace Wildform
                 bool upper=j==0;
                 bool cup=upper || split;
                 float f=upper || split?0:(j-1f)/(count-1);
-                float join=upper?0:split?.184f:.213f+.608f*f;
+                float join=upper?0:split?.13f:.14f+.63f*f;
                 float phase=upper?0:split?2.1f:.6f+4.5f*f;
                 float scale=upper?1:split?.59f+.41f*growth:.326f+.674f*growth;
                 float sway=h*(upper?.082f:split?.118f:.139f)*scale;
@@ -242,12 +240,12 @@ namespace Wildform
                 {
                     if(upper)
                     {
-                        radius=w*Upper(t).z;
+                        radius=w*Upper(t).z*Ease(0,.21f,t);
                         return Core(t);
                     }
-                    float k=art.Grow(t);
+                    float k=.45f+.55f*art.Grow(t);
                     float bow=Max(0,Sin(PI*t));
-                    float z=phase*.003f+t*(.059f+.06f*f)+.036f*bow;
+                    float z=t*(.059f+.06f*f)+.036f*bow;
                     Vector3 original,form;
                     if(split)
                     {
@@ -267,7 +265,7 @@ namespace Wildform
                         form=PinnaLeaf(art,t,f,odd);
                         form.x*=scale;
                         form.y*=scale;
-                        form.z*=scale*.106f;
+                        form.z*=scale*.122f;
                     }
                     var p=Vector3.Lerp(original,form,k);
                     radius=(split?w:h)*p.z*(split?Ease(0,.105f,t):1);
@@ -309,7 +307,6 @@ namespace Wildform
                         float angle=Tau*a/sides;
                         float u=Cos(angle),v=Sin(angle);
                         float rim=Pow(Max(0,1-Abs(Abs(u)-.69f)*4.4f),2);
-                        float face=Max(0,v);
                         float fold=cup?.47f*u*u+.18f*rim:-.19f*u*u+.12f*Pow(1-Abs(u),4);
                         float depth=thickness*v+flute*fold;
                         if(crystal)depth=Lerp(depth,Sign(v)*(.6f-.43f*Abs(u))*thickness,q);
@@ -317,10 +314,8 @@ namespace Wildform
                         depth+=k*bevel*flute*Sin(9*u+5*t+phase);
                         float span=upper && horn && u<0?u*(1+.32f*u):u;
                         var point=center+size*(span*right+depth*Vector3.back);
-                        var natural=cup?Mix(Colors.Base,inner,Ease(.44f,.78f,face)*flute):
-                            Mix(green,Colors.Glow,.73f*t*t);
                         float ink=PinnaInk(art,t,u,v,cup,phase);
-                        var colour=Mix(natural,art.Paint(ink),k);
+                        var colour=Shade(art.Paint(ink),.71f+.29f*k);
                         mesh.Point(point,colour,bind,Finish.Petal,u,v,t);
                     }
                     if(i>0)mesh.Band(start-sides,sides,s<0);
@@ -350,7 +345,7 @@ namespace Wildform
                     int start=mesh.Count;
                     const int tube=6;
                     mesh.Tube(Ridge,t=>Vector2.one*(size*Pow(Max(0,Sin(PI*t)),.72f)),
-                        t=>Mix(cup?inner:green,art.Paint(ink*(.72f+.28f*t)),art.Grow(t)),
+                        t=>Shade(art.Paint(ink*(.72f+.28f*t)),.71f+.29f*art.Grow(t)),
                         t=>new Skin(head,joint,Ease(0,.307f,join+(1-join)*t)),
                         Finish.Enamel,rows,tube,Vector3.back);
                     SurfaceRange(start,Detail.Helix,id=>Flex(((id-start)/tube)/(float)rows,u));

@@ -49,13 +49,14 @@ namespace Wildform
                 root+new Vector3(s*span*(1-.246f*age),h*.933f,bend*h*(1+.18f*age)),t);
             Color baseTint=Mix(Colors.Ink,Mouth,.463f);
             Color ridges=Mix(Bone,Gold,.245f);
-            if(genes.AspectRank(Trait.SweptHorns)>0)
+            bool carved=genes.AspectRank(Trait.SweptHorns)>0;
+            if(carved)
                 CarveHorn(HornForm.Swept,Tip,thickness,h,s);
             else mesh.Tube(Tip,t=>Vector2.one*(thickness*Pow(1-t,.695f)*(1+(.044f+.132f*age)*Sin(t*growthRings)*Ease(.89f,.49f,t))),
                 t=>Mix(baseTint,ridges,Ease(.07f,.934f,t)),_=>head,Finish.Enamel,49,28,Vector3.right,.043f,
                 (t,a)=>Mix(Mix(baseTint,ridges,Ease(.04f,.912f,t)),Colors.Glow,
                     Ease(.783f,1,Sin(t*growthRings-.36f*Cos(a)))*(.235f+.287f*age)));
-            if(genes.AspectRank(Trait.SweptHorns)==0)
+            if(!carved)
             for(int rib=0;rib<genes[Trait.SweptHorns]-2;rib++)
             {
                 float at=.21f+rib*.113f;
@@ -66,9 +67,10 @@ namespace Wildform
                     t=>new Vector2(.473f,.313f)*thickness*Pow(1-t,.784f),
                     t=>Mix(baseTint,ridges,t),_=>head,Finish.Enamel,13,10);
             }
-            mesh.Oval(socket,new Vector3(thickness*1.19f,.079f,thickness*1.144f),
-                Mix(Colors.Base,Colors.Ink,.24f),head,Finish.Satin,
-                Quaternion.Euler(-24,0,-s*19),23,13);
+            if(!carved)
+                mesh.Oval(socket,new Vector3(thickness*1.19f,.079f,thickness*1.144f),
+                    Mix(Colors.Base,Colors.Ink,.24f),head,Finish.Satin,
+                    Quaternion.Euler(-24,0,-s*19),23,13);
             Bud(Trait.SweptHorns,first,socket);
         }
 
@@ -226,21 +228,22 @@ namespace Wildform
             var rootTint=Mix(Hex(0xc7b99c),Colors.Ink,.129f);
             Color Tooth(float t)=>Mix(rootTint,ivory,Ease(.01f,.431f,t)*
                 (1-.496f*mature*Ease(.419f,.22f,t)*Ease(.272f,.88f,Cos(t*44))));
-            if(genes.AspectRank(Trait.Tusks)>0)
+            bool carved=genes.AspectRank(Trait.Tusks)>0;
+            if(carved)
                 CarveTusk(s,t=>Curve(a,c,d,p,t),len,thick,curl,blade,Tooth);
             else mesh.Tube(t=>Curve(a,c,d,p,t),
                 t=>new Vector2(1-.47f*blade,1+.657f*blade*Ease(0,.38f,t))*thick*Pow(1-t,.628f)*
                     (1+.149f*mature*Sin(43*t)*Ease(.489f,.217f,t)),
                 Tooth,_=>head,Finish.Enamel,43,24,Vector3.right,0,
                 (t,angle)=>Mix(Tooth(t),Gold,blade*Ease(.789f,.997f,Abs(Sin(angle)))*.61f));
-            if(mature>.5f && genes.AspectRank(Trait.Tusks)==0)
+            if(mature>.5f && !carved)
             {
                 var baseTooth=Curve(a,c,d,p,.126f);
                 var reach=new Vector3(s*.267f,.083f,-.313f)*(mature*len);
                 mesh.Tube(t=>Curve(baseTooth,baseTooth+reach*.87f-Vector3.up*.156f,baseTooth+reach,t),
                     t=>Vector2.one*thick*.637f*Pow(1-t,.649f),Tooth,_=>head,Finish.Enamel,22,12);
             }
-            if(!Has(Trait.Trunk))mesh.Oval(seat,new Vector3(thick*1.19f,thick*1.17f,guarded?.043f:.096f),
+            if(!carved && !Has(Trait.Trunk))mesh.Oval(seat,new Vector3(thick*1.19f,thick*1.17f,guarded?.043f:.096f),
                 Mix(Colors.Base,Colors.Ink,.119f),head,Finish.Satin,
                 Quaternion.Euler(-14,-s*16,0),18,12);
             Bud(Trait.Tusks,first,seat);

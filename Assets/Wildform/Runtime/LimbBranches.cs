@@ -116,9 +116,6 @@ namespace Wildform
                 mesh.Oval(at+Vector3.up*(.101f*size),new Vector3(.223f,.193f,.246f)*size,
                     flesh,joint,Finish.Foot,frame,12,8);
                 mesh.Oval(at,new Vector3(.235f,.143f,.265f)*size,pad,joint,Finish.Velvet,frame,12,8);
-                if(Power(Trait.Paws)>0)
-                    NailCrest(genes.AspectOf(Trait.Paws),Power(Trait.Paws),joint,
-                        At(new Vector3(end.x,0,end.z)),frame,.204f*size,.242f*size,.434f*size,false,i);
             }
 
             // The thumb is medial in the local frame of each individual foot.

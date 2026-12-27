@@ -217,10 +217,22 @@ namespace Wildform
             Vector3 SurfacePoint(float z,float a) => Reshape(Surface(z,a));
             // A soft continuous undercoat fills the parting between locks.
             if(cascade>0 && !crowded && style.Path!=AspectBranch.Glacier)
+            {
+                Vector2 Parting(float u)
+                {
+                    var width=new Vector2(.241f,.156f)*cascade*(1+.31f*(1-rise))*Pow(Clamp01(Sin(PI*u)),.37f);
+                    if(style.Stage==0)return width;
+                    // Follow the crest's changing cross section, keeping
+                    // the parting below even the thin ribbon profiles.
+                    var profile=style.Section(.42f,Tau*u);
+                    profile.y*=1+style.Cascade(u,true,.5f).y;
+                    return Vector2.Scale(width,profile)*(1-.31f*style.Power);
+                }
                 mesh.Tube(t=>SurfacePoint(Lerp(from,to,t),PI*.5f),
-                    t=>new Vector2(.241f,.156f)*cascade*(1+.31f*(1-rise))*Pow(Clamp01(Sin(PI*t)),.37f),
+                    Parting,
                     t=>HairTone(.11f,.42f+.16f*Sin(12*t)),t=>Backbone(Lerp(from,to,t)),
                     LockFinish,38,13,Vector3.right);
+            }
             if(style.Stage>0 && mesh.Count>start)DetailRange(start,Detail.Mane);
             var ice=style.Path==AspectBranch.Glacier?new FrozenCurtain(count):null;
             for(int row=0;row<3;row++)

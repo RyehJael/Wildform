@@ -42,7 +42,7 @@ namespace Wildform
                     SculptFan(s,seat,joint,rank,crown,earArt);
                     break;
                 case EarProfile.Round:
-                    Conch(s,seat,joint,rank,false,earArt);
+                    SculptRound(s,seat,joint,rank,crown,earArt);
                     break;
                 case EarProfile.Long:
                 case EarProfile.Tufted:

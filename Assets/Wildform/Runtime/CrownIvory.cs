@@ -138,16 +138,18 @@ namespace Wildform
                 arc.x*=s;
                 arc.z*=-1;
                 arc.y+=SensorRipple(art,t)*.69f;
-                return Vector3.Lerp(tooth(t),start+arc*length,art.Strength*Ease(.012f,.28f,t));
+                // Bury the broad end of the continuous tooth in the cheek.
+                var root=new Vector3(-s*.24f,.16f,.54f)*radius*(1-Ease(0,.23f,t));
+                return root+Vector3.Lerp(tooth(t),start+arc*length,art.Strength*Ease(.012f,.28f,t));
             }
             var chain=SensorRig(tusks,s,head,Line);
             int begin=mesh.Count;
             Vector2 Profile(float t)
             {
                 var initial=new Vector2(1-.47f*blade,1+.657f*blade*Ease(0,.38f,t));
-                float rise=art.Grow(t)*Ease(.05f,.41f,t);
+                float rise=art.Grow(t)*Lerp(.36f,1,Ease(.02f,.41f,t));
                 return Vector2.Scale(initial,Vector2.Lerp(Vector2.one,IvoryFlute(art,t,loop,saber),rise))
-                    *radius*Pow(1-t,.64f);
+                    *radius*Pow(1-t,.64f)*(1+.14f*(1-Ease(0,.23f,t)));
             }
             Color Tint(float t,float angle)
             {

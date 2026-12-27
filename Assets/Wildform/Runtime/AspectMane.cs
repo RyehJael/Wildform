@@ -51,12 +51,15 @@ namespace Wildform
                     AspectBranch.Briar=>.32f*point-.18f+.04f*wave,
                     AspectBranch.Tempest=>.23f*Sin(4*angle)+.17f*side-.16f*top,
                     AspectBranch.Lightning=>.39f*point-.22f*side,
+                    AspectBranch.Aurora=>.24f*top+.17f*Cos(4*a)-.13f*side,
                     AspectBranch.Eclipse=>.14f*side-.27f*top,
                     AspectBranch.Daybreak=>.29f*top+.13f*Cos(9*a),
                     AspectBranch.Starfall=>.08f*point-.14f*side-.18f*top,
                     _=>0
                 };
-                return 1+Power*Power*Lerp(parent,next,Branch)*(1-Ease(1.66f,2.89f,a));
+                float radius=1+Power*Power*Lerp(parent,next,Branch)*(1-Ease(1.66f,2.89f,a));
+                if(Path==AspectBranch.Eclipse)radius*=1-.42f*Branch*(1-.46f*side);
+                return radius;
             }
 
             // The long parting has a lifted upper row and two curtains.
@@ -86,6 +89,7 @@ namespace Wildform
                     AspectBranch.Briar=>new Vector3(.16f*lobes,.25f*Sin(17*u+4*t),.29f*lobes),
                     AspectBranch.Tempest=>new Vector3(.19f*Cos(6*t),.34f*Sin(7*t-5*u),.32f*fan),
                     AspectBranch.Lightning=>new Vector3(-.1f*fan,.27f*lobes,.41f+.29f*lobes),
+                    AspectBranch.Aurora=>new Vector3(.22f*Sin(9*u+3*t)*lift,.31f*Cos(8*u+4*t)+.17f*lift,.42f*fan),
                     AspectBranch.Eclipse=>new Vector3(.13f*lift,-.23f*drop,-.28f*fan),
                     AspectBranch.Daybreak=>new Vector3(.16f*fan,.37f*crestLift+.17f*lobes,.31f*(1-u)),
                     AspectBranch.Starfall=>new Vector3(.14f*lift,.21f*lift-.33f*drop,.49f*fan),

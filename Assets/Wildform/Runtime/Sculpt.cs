@@ -82,6 +82,7 @@ namespace Wildform
         public Vector4 Parameters(int vertex) => parameters[vertex];
         public Vector3 Position(int vertex) => positions[vertex];
         public void SetPosition(int vertex,Vector3 p) => positions[vertex]=p;
+        public void Tint(int vertex,Color hue,float amount) => colors[vertex]=Color.Lerp(colors[vertex],hue,amount);
         public BoneWeight WeightAt(int vertex) => weights[vertex];
         public void Rebind(int vertex,Skin skin) => weights[vertex]=skin.Weight;
         public int Point(Vector3 p, Color color, Skin skin, Finish finish, float u = 0, float v = 0, float detail = 0)
@@ -145,7 +146,8 @@ namespace Wildform
         // Parallel transport prevents sudden twists when a bend crosses a coordinate axis.
         public void Tube(Func<float,Vector3> path, Func<float,Vector2> profile, Func<float,Color> shade,
             Func<float,Skin> skin, Finish finish = Finish.Satin, int rings = 12, int sides = 12,
-            Vector3 across = default, float spiral = 0, Func<float,float,Color> paint = null)
+            Vector3 across = default, float spiral = 0, Func<float,float,Color> paint = null,
+            Func<float,float,float> relief = null)
         {
             Vector3 x = across == default ? Vector3.right : across;
             int firstRing=Count;
@@ -168,6 +170,7 @@ namespace Wildform
                 {
                     float a = 2*PI*j/sides;
                     float r = 1 + spiral * Sin(3*a - t*PI*7);
+                    if(relief!=null)r*=relief(t,a);
                     var p = center + (x*(Max(.0002f,size.x)*Cos(a)) + y*(Max(.0002f,size.y)*Sin(a)))*r;
                     Point(p, paint == null ? c : paint(t,a),joint,finish,Cos(a),Sin(a),t);
                 }

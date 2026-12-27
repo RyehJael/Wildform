@@ -20,7 +20,6 @@ namespace Wildform
         public int PendingSlot { get; private set; }
         public int RecipeIndex { get; private set; }
         public Form Recipe => Form.RecipeAt(RecipeIndex);
-        public bool OnVariations => OnForms && Row>=Form.All.Length;
         public const int VariationColumns=4;
         public const int AspectColumns=4;
         public static int VariationRows => (Variations.All.Length+VariationColumns-1)/VariationColumns;
@@ -407,7 +406,7 @@ namespace Wildform
                     break;
                 case Command.BrowseRecipe:
                     recipeRepeatAt=float.PositiveInfinity;
-                    RecipeIndex=Wrap(RecipeIndex+id,Form.RecipeCount);
+                    RecipeIndex=RecipeOrder[Wrap(Array.IndexOf(RecipeOrder,RecipeIndex)+id,RecipeOrder.Length)];
                     if(OnForms)Row=RecipeIndex;
                     ReadRecipe();
                     break;
@@ -524,7 +523,7 @@ namespace Wildform
                     if (OnForms)
                     {
                         int match=Form.RecipeIndexOf(History.Current);
-                        Row=Max(0,match);
+                        Row=match>=0?match:FormGrid.Realistic.Indices[0];
                     }
                     else Row=FirstRow(History.Current);
                     break;

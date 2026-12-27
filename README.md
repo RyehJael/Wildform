@@ -1,14 +1,14 @@
 # Wildform
 
-Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body, one of 25 forms or one of [16 editable variations](Documentation/Examples/README.md). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
+Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body or [choose from 23 Realistic and 10 Mythical forms](#choose-a-form). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
 
-[![A selection of variations made with Wildform’s editable parts](Documentation/Examples/Gallery.jpg)](Documentation/Examples/README.md)
+[![Wildform’s Realistic and Mythical forms](Documentation/Examples/Gallery.jpg)](Documentation/Examples/README.md)
 
 ## Run the designer
 
 Open the repository root in Unity **6000.3.10f1** with URP and the Unity Input System. Open [SampleScene](Assets/Scenes/SampleScene.unity), press Play and choose **Creature Designer**. The creature on the title screen is an example. A new design starts as a white blob.
 
-You can also [play in a browser](https://kronetho.com/wildform/play). The web designer opens directly on the Kitsune. Choose another starting form with **F** or use **Delete** for the blank creature.
+You can also [play in a browser](https://kronetho.com/wildform/play). The web designer opens directly on the Kitsune. Press **F** to switch to Realistic or use **Delete** for the blank creature.
 
 ## Share a creature
 
@@ -114,51 +114,64 @@ Try **Frost 5** on Antlers. Choose **Glacier** for split, beveled blades or **Sn
 
 See the [list of all 94 paths](Documentation/FieldGuide.md#specializations).
 
-## Build from a starting form
+## Choose a form
 
-Open **Forms** with **F** or go one category left from **Body** with **LB**. Click a portrait or select it with the D-pad and press **A**. You can change any part immediately. Choosing a form is one undoable edit. The highlighted tabs mark categories with active upgrades.
+Press **F** or go one category left from **Body** with **LB**. Switch between **Realistic** and **Mythical** with **F** or controller **Y**. Click a portrait or select it with the D-pad and press **A**. Choosing a form takes one undoable edit.
 
-| Starting form | Head and neck | Try changing these features |
+### Realistic
+
+| Form | Head and neck | Try changing these features |
 | --- | --- | --- |
-| Kitsune | Wedge head 4, Tapered neck 4 | Lower Spirit tails to reduce the fan from nine tails. Swap Pointed ears for Tufted ears. |
-| Dragon | Ridged head 5, Arched neck 5 | Swap Membrane wings for Veined wings, or try a Dorsal sail in place of Spines. |
 | Elephant | Domed head 4, Thick neck 4 | Try a shorter Trunk and swap the Fan ears for Frilled ears. Tusks use the separate Crown slot. |
-| Phoenix | Petite head 4, Tall neck 3 | Shorten the Train of plumes, swap Fire for Frost, or vary the Raised chest rank. |
 | Snake | Diamond head 5, Slender neck 4 | Preview the Forked tongue, adjust the Sinuous body rank and change Crossbands to Rosettes. |
 | Shark | Blunt head 4, Flush neck 4 | Compare Swim and Burst from above. Try Gill frills in place of Blade fins. |
 | Squid | Petite head 3, Flush neck 3 | Lower Grasping arms one rank to retract the two longer feeding tentacles. Try a pattern over the Color cells. |
-| Unicorn | Equine head 5, Arched neck 5 | Press **3** to gallop. Watch the long tips of Flowing mane 5 follow each lift of the neck. |
-| Griffin | Petite head 3, Tapered neck 5 | Swap Talons & paws for Paws to change the forefeet. Replace the Tufted tail with a Silken tail. |
 | Stegosaurus | Petite head 4, Slender neck 5 | Compare the Spear tail and Spiked tail paths on Thick tail. |
 | Moose | Equine head 4, Thick neck 5 | Switch from Palmate to Spiked antlers or lower the Overhanging muzzle rank. |
 | Hummingbird | Petite head 3, Tapered neck 1 | Press **3** to watch Hover wings. Rotate to see the throat flash. |
 | Giraffe | Equine head 5, Tall neck 5 → Towering neck 5 | Change Long stride and Reticulated coat independently. |
 | Crocodile | Blunt head 4, Flush neck 3 | Preview Long jaws. Try the low Rush gait with a Paddle tail. |
 | Butterfly | Petite head 4, Flush neck 3 | Step on six Thread legs or take flight with Mosaic wings. |
-| Mossbell | Domed head 2, Thick neck 2 | Choose Orchard on the leafy shell to open a flower, or Briar to weave the leaves into a thorn cage. |
 | Pterodactyl | Petite head 3, Tapered neck 5 | Watch the Sail wings spread past the wrist claws. The crest and bill are inspired by Pteranodon. |
 | [Lion](Documentation/FieldGuide.md#lion) | Blunt head 4, Thick neck 3 | Compare Mane 4 with the fuller rank 5 ruff. Try the Feline muzzle and Big cat stride paths separately. |
 | [Angelfish](Documentation/FieldGuide.md#angelfish) | Reef head 5, Flush neck 5 | Lower Disc body and look at the width from the front. Turn to the side to follow the Veil fins and Fan tail. |
 | [Pufferfish](Documentation/FieldGuide.md#pufferfish) | Reef head 4, Flush neck 5 | Preview Inflate on Puffer body. Change Puffer spines and Fan fins independently. |
-| [Water Dragon](Documentation/FieldGuide.md#water-dragon) | Ridged head 4, Arched neck 5 | Remove Blade fins and Amphibious to switch from swimming to slithering. |
 | [Sauropod](Documentation/FieldGuide.md#sauropod) | Petite head 3, Tall neck 5 | Change neck length while walking and watch the head stay steady. |
 | [Octopus](Documentation/FieldGuide.md#octopus) | Domed head 5 → Octopus mantle 5, Flush neck 5 | Try another Tentacles path in place of Webbed arms, or add a beak while keeping all eight arms. |
 | [Gorilla](Documentation/FieldGuide.md#gorilla) | Blunt head 5, Thick neck 3 | Adjust Tall stance on Raised chest, then change Ape muzzle or Knuckle walk independently. |
 | [Blue Whale](Documentation/FieldGuide.md#blue-whale) | Blunt head 5 → Baleen head 5, Flush neck 5 | Press **2** for Swim, then **3** for Burst. Watch the flukes rise and fall from the side. Compare the tail stroke with Shark. |
+| Tiger | Blunt head 4, Thick neck 3 | Change the scale of the stripes or shorten the tail brush. |
+| Dolphin | Domed head 2, Flush neck 4 | Compare the fluke angle and dorsal fin position with Shark. |
+| Dragonfly | Petite head 4, Flush neck 4 | Adjust Taper and Separation to spread the four wing lobes. |
+| Ancient Tortoise | Petite head 4, Slender neck 4 | Grow the shell from stage 1 to 5 and watch the rim curl down. |
+| Sea Turtle | Petite head 4, Slender neck 3 | Turn the turtle over to see where the belly plates meet the rim. |
 
-### Try a variation
+### Mythical
 
-Select **Variations** in Forms, press **F** again or press controller **Y**. The second sheet shows [sixteen designs with their starting forms](Documentation/Examples/README.md). They use the same catalogue as the 25 starting forms. Try **Tiger** and **Leopard** side by side. Both start from Lion. Dragonfly, Sun Moth and Crystal Centipede each begin with the segmented body.
+| Form | Head and neck | Try changing these features |
+| --- | --- | --- |
+| Kitsune | Wedge head 4, Tapered neck 4 | Lower Spirit tails to reduce the fan from nine tails. Swap Pointed ears for Tufted ears. |
+| Dragon | Ridged head 5, Arched neck 5 | Swap Membrane wings for Veined wings, or try a Dorsal sail in place of Spines. |
+| Phoenix | Petite head 4, Tall neck 3 | Shorten the Train of plumes, swap Fire for Frost, or vary the Raised chest rank. |
+| Unicorn | Equine head 5, Arched neck 5 | Press **3** to gallop. Watch the long tips of Flowing mane 5 follow each lift of the neck. |
+| Griffin | Petite head 3, Tapered neck 5 | Swap Talons & paws for Paws to change the forefeet. Replace the Tufted tail with a Silken tail. |
+| Mossbell | Domed head 2, Thick neck 2 | Choose Orchard on the leafy shell to open a flower, or Briar to weave the leaves into a thorn cage. |
+| [Water Dragon](Documentation/FieldGuide.md#water-dragon) | Ridged head 4, Arched neck 5 | Remove Blade fins and Amphibious to switch from swimming to slithering. |
+| River Drake | Ridged head 4, Arched neck 5 | Add leg pairs along the body and compare how it crawls. |
+| Aurelith | Blunt head 4, Thick neck 3 | Adjust Beam reach to change the cupped antlers. |
+| Thaloryn | Blunt head 5 → Baleen head 2, Arched neck 5 | Compare the movement of the fins and flukes during Swim and Burst. |
+
+### Follow a recipe
 
 Choose **Aurelith** for a snow cat with a long silver mane and cupped antlers. [Its recipe](Documentation/Examples/Aurelith.wildform) starts from Lion. Select **Mane → Aspects → Moon** and lower **Aurora** to shorten the light trail. Change **Silvering** in the part’s Details to bring back the coat color. The golden drops come from **Sun → Starfall** on the antlers.
 
-Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits from the Lion through the new stripes, proportions, colors and tail shape. You can stop at any point to make your own design. Choosing a starting form or a variation takes one undo. Each individual recipe step has its own undo.
+Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits from the Lion through the new stripes, proportions, colors and tail shape. You can stop at any point to make your own design. You can undo each step individually.
 
 ### Build one by hand
 
 Press **I** or choose **Recipes**. Use **A / D** to browse designs. Use **W / S** or the wheel to read longer recipes. **Find next edit** goes to the next part or setting. Click a setting to open its editor on a fitted part. **Apply one step** or **Space** advances the design by one repeatable change. Browsing leaves your design and history intact. **Exact match** means every part, style, Aspect and adjustment matches the recipe.
 
-The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The [variations](Assets/Wildform/Runtime/Variations.cs) show how to build 16 more. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
+The [field guide](Documentation/FieldGuide.md) details 25 forms. The [example library](Documentation/Examples/README.md) includes codes and step lists for the other eight. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
 
 ## Try a first evolution
 
@@ -176,14 +189,14 @@ The [field guide](Documentation/FieldGuide.md) lists all 25 starting forms. The 
 
 | Action | Mouse or keyboard | Controller |
 | --- | --- | --- |
-| Open starting forms | Forms, F | LB from Body |
+| Open Forms | Forms, F | LB from Body |
 | Edit an equipped part’s element | Aspects tab or V | RT + A on the part |
 | Choose the aspect target | Click its name, V or bracket keys | Y in Aspects, D-pad and A |
 | View a recipe | Recipes, I | Options → Form recipes |
-| Switch between forms and variations | F in Forms | Y in Forms |
+| Switch between Realistic and Mythical | F in Forms | Y in Forms |
 | Browse recipes | A / D, arrows in the panel | LB / RB |
 | Read another page | W / S, wheel in Recipes | D-pad up / down |
-| Start a variation from its basis | R in Recipes | Y in Recipes |
+| Start from the recipe’s base | R in Recipes | Y in Recipes |
 | Find the next edit | Enter in Recipes | A |
 | Apply one recipe step | Space in Recipes | X |
 | Choose a part | Click or W / A / S / D | D-pad or left stick |
@@ -305,17 +318,17 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Check specialization models** compares successive ranks for changes to geometry, vertex colors or shader settings and checks the skinned vertices of each path.
 - **Wildform → Check ground contact** samples 1,968 poses from the 25 starting forms, the initial blob, seven winged builds and all 49 leg and foot pairs. It also checks the entire mesh of each named form during movement and ability previews.
 - **Wildform → Check movement** advances the live rig through idle, slow, fast and back to idle. It checks footfall speed, ground support, suspension, aquatic propulsion and the wing stroke.
-- **Wildform → Validate recipe replay** takes every starting form, variation and blank design to every target. It checks the code, the selected part and the transferable edit at each step.
+- **Wildform → Validate recipe replay** tests all 33 forms and the blank design as both starts and targets. It checks the code, the selected part and the transferable edit at each step.
 - **Wildform → Check extended proportions** checks maximum dimensions, including the six together, landing, surface clearance, buoyancy, traveling bends and save compatibility.
 - **Wildform → Check serpentine flight** measures sideways and vertical movement, the delay along the spine, section lengths and the transition back to ground motion.
-- **Wildform → Check attachment clearance** tests 41 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
+- **Wildform → Check attachment clearance** tests 33 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
 - **Wildform → Check mane aspects** compares the solid locks through all 180 stages and paths on both manes and bakes 540 growth poses.
 - **Wildform → Check shell growth** checks the changing dimensions, belly coverage, growth transitions and saved profiles. **Render shell stages** recreates the [five stages](Documentation/Examples/ShellStages.png) and [adult views](Documentation/Examples/ShellViews.png) in `Builds/Aspects`.
 - **Wildform → Check shell aspects** checks all 540 combinations of profile, style, Aspect or path, and rank for solid coverage and distinct shapes. **Render shell aspects** shows the six Aspects and twelve paths on Ancient Tortoise and Sea Turtle, plus each rank on Mossbell.
 - **Wildform → Check part growth** checks visible pair counts, skull and neck shapes, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and geometry after manual reconstruction.
 - **Wildform → Render aspect comparisons** writes rank-five designs, examples of rank progression, a Frost tail comparison, a fish comparison, body, head and neck profiles and example portraits to `Builds/Aspects`. The six columns on the Aspect sheets follow the menu order from Fire to Sun.
 - **Wildform → Render catalogue portraits** regenerates the four menu sheets. Use an editor with graphics enabled.
-- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on the 25 starting forms and 16 variations. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
+- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on all 33 forms. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
 
 To build from PowerShell in the project root with the editor closed for this checkout, run
 

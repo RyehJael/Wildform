@@ -134,56 +134,76 @@ namespace Wildform
             var ivory=Mix(Hex(0xffefd7),Colors.Belly,.13f);
             Color Pigment(float t)
             {
-                var baseColor=Mix(Mix(Colors.Base,ivory,.61f),ivory,Ease(.01f,.208f,t));
-                if(strength==0)return baseColor;
+                if(strength==0)return Mix(Mix(Colors.Base,ivory,.61f),ivory,Ease(.01f,.208f,t));
                 float value=.15f+.83f*t+.068f*Cos(15*t+seed);
                 if(art.Path==AspectBranch.Eclipse)value*=1-.51f*power;
-                return Mix(baseColor,art.Paint(value),art.Grow(t));
-            }
-            Detail Material()
-            {
-                if(power>=.4f)return art.Path switch {
-                    AspectBranch.Phoenix=>Detail.Plume,AspectBranch.Caldera=>Detail.Magma,
-                    AspectBranch.Glacier=>Detail.Ice,AspectBranch.Snowfall=>Detail.Snow,
-                    AspectBranch.Orchard or AspectBranch.Briar=>Detail.Sap,
-                    AspectBranch.Tempest=>Detail.Nimbus,AspectBranch.Lightning=>Detail.Arc,
-                    AspectBranch.Aurora=>Detail.AuroraEdge,AspectBranch.Eclipse=>Detail.Umbra,
-                    AspectBranch.Daybreak=>Detail.Solar,_=>Detail.Night
-                };
-                return art.Family switch {
-                    Aspect.Fire=>Detail.Ember,Aspect.Frost=>Detail.Ice,Aspect.Bloom=>Detail.Leaf,
-                    Aspect.Storm=>Detail.Bolt,Aspect.Moon=>Detail.Pearl,_=>Detail.Gilt
-                };
+                return Shade(art.Paint(value),.74f+.26f*art.Grow(t));
             }
             Vector2 Radius(float t)
             {
                 float r=radius*(.65f+.48f*(1-Ease(.01f,.29f,t))+.23f*rank)*Pow(Max(0,1-t),.712f);
                 if(strength==0)return Vector2.one*r;
-                float ridge=Pow(.5f+.5f*Cos(27*t+seed),4);
-                float widening=art.Family switch {
-                    Aspect.Fire=>.42f+.27f*Sin(14*t+seed),Aspect.Frost=>.52f+.53f*ridge,
-                    Aspect.Bloom=>.15f+.39f*ridge,Aspect.Storm=>.17f,
-                    Aspect.Moon=>.68f*ridge-.06f,_=>.57f*Sin(PI*t)
-                };
-                float stem=1+widening*art.Grow(t);
-                float relief=art.Path switch {
-                    AspectBranch.Phoenix=>1.18f,AspectBranch.Caldera=>1.46f,
-                    AspectBranch.Glacier=>2.09f,AspectBranch.Snowfall=>.91f,
-                    AspectBranch.Orchard=>1.01f,AspectBranch.Briar=>1.73f,
-                    AspectBranch.Tempest=>.92f,AspectBranch.Lightning=>.62f,
-                    AspectBranch.Aurora=>.74f,AspectBranch.Eclipse=>1.69f,
-                    AspectBranch.Daybreak=>1.25f,_=>.85f
-                };
-                return Vector2.one*(r*Lerp(stem,relief,power));
+                return r*TendrilSection(art,t,seed);
             }
-            mesh.Tube(Strand,Radius,Pigment,Bind,Finish.Enamel,strength>0?50:32,
+            mesh.Tube(Strand,Radius,Pigment,Bind,strength>0?Finish.Petal:Finish.Enamel,strength>0?64:32,
                 art.Family==Aspect.Frost?6:9,vertical);
             if(strength>0)
             {
-                DetailRange(first,Material(),seed);
+                DetailRange(first,TendrilMaterial(art),seed);
                 BarbelEdges(art,Strand,Bind,vertical,across,flow,radius,seed,room,chin);
             }
             RecordBud(part,first,socket);
+        }
+
+        // A whisker and an oral arm can both flatten into a ribbon or
+        // swell into a row of buds. Keep the actual shaft solid even when
+        // its edges carry a translucent current.
+        static Detail TendrilMaterial(SurfaceArt art)
+        {
+            if(art.Power>=.4f)return art.Path switch {
+                AspectBranch.Phoenix=>Detail.Plume,AspectBranch.Caldera=>Detail.Coal,
+                AspectBranch.Glacier=>Detail.Prism,AspectBranch.Snowfall=>Detail.Snow,
+                AspectBranch.Orchard=>Detail.Petal,AspectBranch.Briar=>Detail.Sap,
+                AspectBranch.Tempest=>Detail.Nimbus,AspectBranch.Lightning=>Detail.Arc,
+                AspectBranch.Aurora=>Detail.Pearl,AspectBranch.Eclipse=>Detail.Umbra,
+                AspectBranch.Daybreak=>Detail.Solar,_=>Detail.Night
+            };
+            return art.Family switch {
+                Aspect.Fire=>Detail.Ember,Aspect.Frost=>Detail.Ice,Aspect.Bloom=>Detail.Leaf,
+                Aspect.Storm=>Detail.Bolt,Aspect.Moon=>Detail.Pearl,_=>Detail.Gilt
+            };
+        }
+
+        static Vector2 TendrilSection(SurfaceArt art,float t,float phase)
+        {
+            float bell=Max(0,Sin(PI*t));
+            float lobe=.5f+.5f*Cos(27*t+phase);
+            float facet=Abs(2*PingPong(5*t+phase,1)-1);
+            float point=Pow(lobe,4);
+            Vector2 family=art.Family switch {
+                Aspect.Fire=>new(1.34f+.47f*Sin(14*t+phase),.85f+.2f*lobe),
+                Aspect.Frost=>new(1.09f+.91f*facet,.74f+.34f*facet),
+                Aspect.Bloom=>new(.97f+1.17f*lobe,.64f+.27f*lobe),
+                Aspect.Storm=>new(.84f+.69f*point,.71f+.53f*point),
+                Aspect.Moon=>new(1.16f+1.07f*bell,.53f+.32f*lobe),
+                _=>new(1.34f+.52f*bell,.64f+.22f*facet)
+            };
+            Vector2 branch=art.Path switch {
+                AspectBranch.Phoenix=>new(1.12f+bell+.73f*lobe,.56f),
+                AspectBranch.Caldera=>new(1.06f+.63f*facet,.84f+.55f*facet),
+                AspectBranch.Glacier=>new(.91f+1.77f*facet,.63f+.39f*facet),
+                AspectBranch.Snowfall=>new(.86f+1.03f*point,.72f+.95f*point),
+                AspectBranch.Orchard=>new(.87f+1.67f*lobe,.61f+.73f*lobe),
+                AspectBranch.Briar=>new(.94f+1.74f*point,.87f+.49f*point),
+                AspectBranch.Tempest=>new(.91f+.81f*lobe,.9f+.75f*lobe),
+                AspectBranch.Lightning=>new(.62f+.91f*facet,.51f),
+                AspectBranch.Aurora=>new(.98f+2.12f*bell,.46f),
+                AspectBranch.Eclipse=>new(1.14f+1.01f*Sin(PI*t*t),.68f+.29f*point),
+                AspectBranch.Daybreak=>new(1.09f+.88f*facet+.49f*bell,.47f),
+                AspectBranch.Starfall=>new(.74f+2.19f*Rounded((t-.88f)/.114f),.65f+.33f*lobe),
+                _=>family
+            };
+            return Vector2.Lerp(Vector2.one,Vector2.Lerp(family,branch,art.At(t)),.41f+.59f*art.Grow(t));
         }
 
         // Tangent, lift and drift in the transported plane of the whisker.
@@ -216,7 +236,7 @@ namespace Wildform
                 AspectBranch.Starfall=>new Vector3(.57f*t,.26f*arch-.29f*tail,.021f*t*Cos(wind)),
                 _=>parent
             };
-            return Vector3.Lerp(parent,mature,a.At(t))*a.Grow(t)*Ease(.04f,.34f,t);
+            return Vector3.Lerp(parent,mature,a.At(t))*(.36f+.64f*a.Grow(t))*(.28f+.72f*Ease(0,.27f,t));
         }
 
         // All split fibres, calyces and vanes share station weights with
@@ -244,14 +264,15 @@ namespace Wildform
                 },t=>Mix(low,high,t),contact,Finish.Petal,rings,finish==Detail.Ice?5:8,up);
                 DetailRange(start,finish,seed);
             }
-            // A long pinstripe hugs the main shaft then peels away as it
-            // branches. Keep the surface visible inside a translucent sheath.
+            // Gather each ribbon back into the same tip, so the highlights
+            // follow the sweep of the whole filament as the jaw moves.
             void Wake(Detail mode,float size,float lift,float twist,float turns,float flat=.19f)
             {
                 Vector3 Path(float t)
                 {
                     float angle=phase+turns*t;
-                    return strand(t)+t*span*(up*(lift+twist*Sin(angle))+across*twist*Cos(angle))*Ease(0,.26f,t);
+                    float bow=.58f*span*Sin(PI*t);
+                    return strand(t)+bow*(up*(lift+twist*Sin(angle))+across*twist*Cos(angle));
                 }
                 Silk(mode,size*span,flat,a.Body,a.Light,Path,bind,phase,46);
             }

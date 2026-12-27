@@ -145,6 +145,10 @@ namespace Wildform
             public Color Paint(float stop)=>stop<.4f?Color.Lerp(Ink,Body,stop*2.5f):
                 stop<.8f?Color.Lerp(Body,Tip,(stop-.4f)*2.5f):Color.Lerp(Tip,Light,(stop-.8f)*5);
 
+            // The shaft, ridges and locks meet at different stations. Fade
+            // once at the pelvis, never at the local root of every strand.
+            public float RootDye(float station)=>Strength*Strength*Ease(0,.15f,station);
+
             // Pigment first blooms along the outer lengths. The shoulder of
             // the curve fills in at each step, then reaches the dock.
             public float At(float u)=>Path==AspectBranch.None?0:

@@ -11,8 +11,9 @@ on the right. The creature changes immediately. Open another category
 to add a head, legs, a tail, wings or markings. A check marks a fitted
 part. Click it again at any time to edit it.
 
-Press F for 25 starting forms. Press F again for 16 variations.
-Choose Aurelith. Press 1 to idle, 2 to walk or 3 to run.
+Press F for Forms. Switch between 23 Realistic and 10 Mythical forms
+with F or controller Y. Open Mythical to find Aurelith.
+Press 1 to idle, 2 to walk or 3 to run.
 Open Mane → Aspects → Moon. Lower Aurora to shorten its light trail.
 Use Z to undo any change, including replacing a part or loading a form.
 
@@ -23,7 +24,7 @@ shell or sail. Crown fits Tusks and Feelers alongside a crest or horns.
 Mouth fits Barbels alongside another mouth part. Look for “Replaces”
 to see which part will change. Each fitted part has separate Aspects.
 
-Open Variations → Thaloryn. Try Swim and Burst to watch the Veiled
+Open Mythical → Thaloryn. Try Swim and Burst to watch the Veiled
 fins and Forked tail follow the stroke.
 
 SHAPE IT
@@ -33,7 +34,7 @@ either button to repeat. Each step has its own undo. Dragging on the
 creature only turns the camera. Base stage comes first, followed by
 two to four details. The entire set fits on one screen.
 
-Choose Ancient Tortoise or Sea Turtle from Variations. Open Back →
+Choose Ancient Tortoise or Sea Turtle from Realistic. Open Back →
 Shell and switch Profile. Lower Base stage to 1, then raise it to 5.
 Rotate the animal to look under the rim at the belly plates.
 With Shell selected, press V and choose Bloom. The plates turn into
@@ -98,7 +99,7 @@ Find next edit jumps to a part or setting. Click any row to inspect
 the part. Apply one step makes the next change for you. Keep going
 until the recipe says Exact match. G replays your editing session.
 
-Choose Tiger under Forms → Variations. Press I and choose Start from
+Choose Tiger under Forms → Realistic. Press I and choose Start from
 Lion. Press Space to apply the first edit or hold it to repeat. Each
 change can be undone. Try Dragonfly from blank or Dolphin from Shark.
 The Examples folder contains the finished designs, a guide and the
@@ -141,12 +142,12 @@ Remove part                     Remove button          LT + Y
 Preview motion                  Enter in editor        A in part editor
 Local Aspect                    V                      RT + A
 Choose Aspect target            V or [ / ]             Y in Aspects
-Starting forms                  F                      LB from Body
-Switch to variations            F again                Y in Forms
+Open Forms                      F                      LB from Body
+Realistic / Mythical            F again                Y in Forms
 Recipes                         I                      Options menu
 Browse recipes                  A / D                  LB / RB
 Read next recipe page           W / S or scroll        D-pad up / down
-Start a variation at its base   R in recipe            Y in recipe
+Start from the recipe's base    R in recipe            Y in recipe
 Find next edit                  Enter                  A
 Apply one recipe step           Space                  X
 Rotate and tilt                 Drag or arrows         Right stick

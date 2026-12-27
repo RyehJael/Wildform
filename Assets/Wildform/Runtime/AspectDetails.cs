@@ -53,7 +53,11 @@ namespace Wildform
 
         void BindAspectDetails()
         {
-            if(details.Count==0 && surfaceSamples==null)return;
+            // A branch in UV6 also enables the shader's UV5 read. A fitted
+            // surface without secondary motion needs an explicit zero field,
+            // otherwise some GPUs read unrelated data as a bend or material.
+            if(details.Count==0 && surfaceSamples==null &&
+                !model.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord6))return;
             var field=new Vector4[mesh.Count];
             // A single equipped tail owns all its surfaces. Leave the
             // shared ring with the torso and the first dock bands solid.

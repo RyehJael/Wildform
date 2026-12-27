@@ -6,9 +6,79 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // One strip of cartilage, traced from the bottom of the bowl
-        // over the rolled lip and back. The lower left sector (toward
-        // the skull) remains rooted in the unmodified conch.
+        // The whole cup, including its inner lip, follows the Aspect's
+        // radial profile. Only the bone weights taper at the skull.
+        void SculptRound(int s,Vector3 seat,int joint,float rank,bool crown,SurfaceArt art)
+        {
+            const int sides=160,rings=44;
+            float ape=L(Branch.ApeMuzzle);
+            float clear=ShoulderClearance(rank);
+            float w=width*(.176f+.192f*rank)*(1-.266f*ape)*(1-.24f*clear);
+            float h=height*(.203f+.196f*rank)*(1-.32f*ape);
+            float size=Min(w,h);
+            float cup=Ease(.21f,.93f,rank);
+            var center=seat+new Vector3(s*w*(.399f+.32f*ape),h*.368f,0);
+            var ribs=new ConchRib[sides];
+            for(int j=0;j<sides;j++)ribs[j]=new ConchRib(art,Tau*j/sides);
+            int first=mesh.Count;
+            for(int i=0;i<=rings;i++)
+            {
+                float theta=PI*i/rings;
+                float r=Max(0,Sin(theta)),front=Cos(theta);
+                int start=mesh.Count;
+                for(int j=0;j<sides;j++)
+                {
+                    var profile=ribs[j].Section(art,r,front,cup,felineRank,crown,out var pigment);
+                    // The shortest clefts must still seat inside the cheek,
+                    // even on an ape whose listening cup sits farther out.
+                    float hinge=Ease(-.48f,.18f,profile.x+.42f*profile.y);
+                    float x=w*(profile.x-(1-hinge)*(.17f+.32f*ape));
+                    float y=h*(profile.y-(1-hinge)*.16f);
+                    float depth=size*profile.z*(.42f+.58f*hinge);
+                    // Turn the lip away from a knuckle walker's deltoid.
+                    float shoulder=Max(0,.72f*w+x)*clear;
+                    var point=center+new Vector3(s*x,y+.22f*shoulder,depth-.55f*shoulder);
+                    mesh.Point(point,pigment,new Skin(head,joint,hinge),Finish.Petal,
+                        r*Cos(Tau*j/sides),r*Sin(Tau*j/sides),r*hinge);
+                }
+                if(i>0)mesh.Band(start-sides,sides,s<0);
+                if(i==0 || i==rings)mesh.Pole(start,sides,i==0?Vector3.back:Vector3.forward);
+            }
+            Vector4 Flex(int i)
+            {
+                var p=mesh.Parameters(i);
+                return new Vector4(0,p.w,3.34f*p.y+1.79f*p.x,size*.14f);
+            }
+            bool silk=art.Path==AspectBranch.Aurora && art.Power>=.4f;
+            SurfaceRange(first,silk?Detail.EarFilm:Detail.Pinna,Flex);
+            if(!silk)return;
+
+            // The luminous thread has its own opaque triangles. Match the
+            // film's skin weights and phase at each point around the lip.
+            int Lip(int j)=>first+sides*(rings/2)+(j+sides/2)%sides;
+            const int cross=8;
+            int border=mesh.Count;
+            for(int j=0;j<sides;j++)
+            {
+                int index=Lip(j);
+                var p=mesh.Position(index);
+                var tangent=(mesh.Position(Lip(j+1))-mesh.Position(Lip(j-1))).normalized;
+                var right=Vector3.Cross(tangent,Vector3.forward).normalized;
+                var up=Vector3.Cross(tangent,right);
+                var weight=mesh.WeightAt(index);
+                var skin=new Skin(weight.boneIndex0,weight.boneIndex1,weight.weight1);
+                for(int col=0;col<cross;col++)
+                {
+                    float a=Tau*col/cross;
+                    var radial=right*Cos(a)+up*Sin(a);
+                    mesh.Point(p+radial*(size*.029f*art.Power),art.Tip,skin,Finish.Enamel);
+                }
+                if(j>0)mesh.Band(mesh.Count-2*cross,cross);
+            }
+            mesh.Join(mesh.Count-cross,border,cross);
+            SurfaceRange(border,Detail.Helix,i=>Flex(Lip((i-border)/cross)));
+        }
+
         readonly struct ConchRib
         {
             readonly Vector4 form;
@@ -80,39 +150,36 @@ namespace Wildform
 
             // Curl by distance from the bowl. A long flame turns farther
             // than either side of its cleft, without crossing its neighbour.
-            public void Shape(SurfaceArt art,float ape,float lion,bool crown,
-                float w,float h,float u,float v,float r,float front,
-                ref float x,ref float y,ref float z,ref Color colour)
+            public Vector3 Section(SurfaceArt art,float r,float front,float cup,float lion,
+                bool crown,out Color colour)
             {
-                float a=art.Grow(r),b=art.At(r);
-                float free=Ease(-.57f,.07f,u);
-                float k=a*free;
-                float reach=Lerp(1,form.x,k);
-                float distance=r*reach;
+                float k=.42f+.58f*art.Strength,b=art.At(r);
+                float reach=Lerp(.78f,form.x,k);
+                float distance=r*Lerp(.81f,reach,Ease(0,.88f,r));
                 float twist=k*form.y*(distance-.43f);
                 float dx=distance*Cos(angle+twist);
                 float dy=distance*Sin(angle+twist);
-                float safe=1-.35f*ape;
                 float edge=Ease(.7f,1,r);
                 float arc=Ease(.13f,1,r);
-                // Keep the angle of a lion's upper cup and the lower gorilla socket.
-                float targetX=dx*(1-.16f*lion)+.18f*distance+(.13f+.24f*lion)*dy;
-                float targetY=dy*1.03f+.21f*distance;
-                float unfold=.9f*Ease(-.68f,-.18f,u)*safe*a;
-                x=Lerp(x,w*targetX,unfold);
-                y=Lerp(y,h*targetY,unfold);
-                if(crown && v>0)
-                {
-                    x+=w*k*v*.37f;
-                    y-=h*k*.21f*v;
-                }
-                float size=Min(w,h);
+                // Gather the inner folds against the skull. Compression
+                // preserves the cuts between them right through the hinge.
+                float x=dx*(1-.16f*lion)+.13f*distance+(.11f+.21f*lion)*dy;
+                float y=dy*1.03f+.14f*distance;
+                if(x<0)x/=1-.33f*x;
+                if(y<0)y/=1-.32f*y;
+                if(crown && dy>0){x+=.29f*dy;y-=.15f*dy;}
                 float ridge=Clamp01(form.w);
                 float inner=CurlBand(r,.51f+.083f*Sin(angle*2-2*r),.17f);
-                // Draw the folds up from the helix. The front and back
-                // follow the same relief to retain the hollow opening.
-                z+=size*k*(r*r*form.z-.11f*ridge*arc-.11f*inner-.065f*edge);
-                z*=1-.21f*k;
+                float relief=art.Family switch {
+                    Aspect.Fire=>.16f*Sin(8*r+3*angle)-.21f*ridge,
+                    Aspect.Frost=>.23f*Abs(2*ridge-1)-.14f,
+                    Aspect.Bloom=>-.19f*ridge-.05f*Wave(28*r+7*angle),
+                    Aspect.Storm=>.23f*Sin(3*angle-6*r),
+                    Aspect.Moon=>-.21f*ridge+.08f*Cos(6*angle),
+                    _=>-.21f*ridge+.09f*Pow(ridge,6)
+                };
+                float z=.15f*x-.18f*front+(.16f+.17f*cup)*(1-arc)
+                    +k*(r*r*form.z+arc*relief-.13f*inner-.089f*edge);
                 float light=Ease(-.12f,.46f,front);
                 float shade=.16f*inner*light+.11f*edge-.075f*(1-light);
                 float glaze=Wave(3*angle+9*r+1.67f*Sin(4*angle-3*r));
@@ -154,7 +221,8 @@ namespace Wildform
                 // merge before meeting at the common pole of the cup.
                 var well=art.Paint(art.Path==AspectBranch.Aurora?.16f+.45f*b:.16f);
                 pigment=Mix(well,pigment,Ease(0,.61f,r));
-                colour=Mix(colour,pigment,a*(.37f+.63f*free));
+                colour=Shade(pigment,.72f+.28f*art.Strength);
+                return new Vector3(x,y,z);
             }
 
             static float CurlBand(float v,float centre,float width)

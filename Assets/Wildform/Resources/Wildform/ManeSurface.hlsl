@@ -374,8 +374,7 @@ float4 MoonLocks(ManeGrain g,int path)
 
     [branch] if(path==9)
     {
-        // The original polar curtain supplies the saturated colour.
-        // Its moving reflection is faint enough to retain silver hair.
+        // The curtain's green and violet also travel down the root locks.
         float3 polar=lerp(float3(.567,.377,.984),float3(.304,.991,.863),ManeWave(tide+.37*x));
         c=lerp(c,polar,.53+.19*b.x)+float3(.83,.732,.981)*(.31*g.comb+.19*b.y*sheen);
         gleam=.14*g.comb+.11*b.z*sheen+.19*b.w*g.rim;
@@ -533,11 +532,14 @@ float4 ManeLocks(float3 paint,float3 n,float3 view,float4 data,float4 uv,float4 
     if(mode==40 || mode==46)
     {
         float rise=smoothstep(.81-.79*rank,1,h+.089*g.silk+.07*variation);
-        float dye=saturate(.41*rank+rise*(.49+.43*rank))*smoothstep(.012,.24,h);
-        if(id==9)dye*=.32;
+        // As the mane matures, carry the pigment through the locks right
+        // to the neck. Keep the early tips and Aurora's silver glints.
+        float root=smoothstep(0,1,rank)*lerp(.71,.94,smoothstep(.01,.36,h));
+        float dye=max(root,saturate(.41*rank+rise*(.49+.43*rank))*smoothstep(.012,.24,h));
+        if(id==9)dye*=.91;
         else if(id==10)dye=max(dye,mode==46?1:.94*smoothstep(.006,.143,h));
         else if(id==2 || id==6)dye=max(dye,smoothstep(.034,.38,h)*.93);
-        else dye*=1-.29*saturate(_Silver);
+        else dye*=1-lerp(.29,.08,rank)*saturate(_Silver);
         glow+=dye*(radiance+.12*pulse);
         c=lerp(paint,c,dye)+.081*pulse*dye;
     }

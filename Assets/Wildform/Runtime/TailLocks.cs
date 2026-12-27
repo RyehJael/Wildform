@@ -399,6 +399,7 @@ namespace Wildform
                     AspectBranch.Orchard=>.71f,AspectBranch.Briar=>1.12f,_=>1
                 };
                 float age=.184f+.467f*t+.079f*wave;
+                float cover=Max(art.RootDye(Lerp(from,to,t)),Ease(.026f,.253f,t)*(.181f*progress+.819f*fan));
                 int row=mesh.Count;
                 for(int j=0;j<sides;j++)
                 {
@@ -554,7 +555,6 @@ namespace Wildform
                         float iris=.05f+.9f*Ease(.24f,.52f,eye)*(1-Ease(.58f,.83f,eye));
                         value=Lerp(value,iris,1-Ease(.8f,1.11f,eye));
                     }
-                    float cover=Ease(.026f,.253f,t)*(.181f*progress+.819f*fan);
                     var color=Mix(natural,art.Paint(Clamp01(value)),cover);
                     mesh.Point(point,color,skin,finish,x,y,t);
                 }
@@ -596,6 +596,7 @@ namespace Wildform
                     var tangent=(centers[i+1]-centers[i-1]).normalized;
                     var across=Vector3.Cross(tangent,radial).normalized;
                     float amount=frames[i].Amount;
+                    float dye=Max(art.RootDye(t),amount);
                     float change=frames[i].Path;
                     var (raise,comb)=art.Path switch {
                         AspectBranch.Phoenix=>(.47f,.44f*Sin(6*t+varied)),
@@ -627,7 +628,7 @@ namespace Wildform
                         float stop=.26f+.47f*t+.17f*f+.1f*varied-.17f*y;
                         if(art.Path is AspectBranch.Eclipse or AspectBranch.Caldera)
                             stop=Lerp(stop,.12f+.59f*Pow(f,4)+.21f*x*x,change);
-                        var tint=Mix(BrushColor(t,sector*PI*2/sides),art.Paint(Clamp01(stop)),amount);
+                        var tint=Mix(BrushColor(t,sector*PI*2/sides),art.Paint(Clamp01(stop)),dye);
                         int id=mesh.Point(point,tint,skin,Finish.Hair,x,y,f);
                         mesh.BlendNormal(id,radial,.31f);
                     }

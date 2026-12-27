@@ -78,7 +78,7 @@ namespace Wildform.EditorTools
             Check(Genome.TryDecode("101000000100000000000000000000",out var legacy) && legacy.Has(Trait.Ears),"Legacy save");
             Check(Genome.TryDecode(new string('0',83)+"5",out var earlier) && earlier[Trait.Countershade]==5,"84 trait save");
             Check(Genome.TryDecode(new string('0',95)+"3",out var prior) && prior[Trait.FlushNeck]==3,"96 trait save");
-            Check(Form.All.Length==25 && Form.All.Select(f=>f.Name).Distinct().Count()==Form.All.Length,"Starting forms");
+            Check(Form.All.Concat(Variations.All).Select(f=>f.Name).Distinct().Count()==Form.RecipeCount,"Unique form names");
             var portraits=Resources.Load<Texture2D>("Wildform/Portraits");
             Check(portraits && portraits.width*Form.Rows*4==portraits.height*Form.Columns*5,
                 "Portrait grid size changed. Render the catalogue portraits.");
@@ -133,22 +133,30 @@ namespace Wildform.EditorTools
             int pathRows=(AspectBranches.All.Length+WildformGame.AspectColumns-1)/WildformGame.AspectColumns;
             Check(pathArt && pathArt.width*pathRows==pathArt.height*WildformGame.AspectColumns,
                 "Aspect branch thumbnails need to be rendered.");
-            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
-                "PointedEarPaths","LeafEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
-                "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
-                "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
-                "FlipperFinPaths","PaddleFinPaths","FrillFinPaths","MantleFinPaths",
-                "VeiledFinPaths","BarbelsPaths","ForkedTailPaths",
-                "SpinesPaths","CrystalSpinesPaths","QuillRowsPaths","QuillsPaths","DorsalFinPaths","WhaleDorsalPaths",
-                "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","FungalPlatesPaths","SailPaths","VeilFinsPaths",
-                "ShellPaths","ThornShellPaths","ScuteShellPaths","SeaShellPaths","SeaThornShellPaths","SeaScuteShellPaths",
-                "TailPaths","TaperTailPaths","SpadeTailPaths","SpiritTailsPaths","PlumeTailPaths",
-                "SilkenTailPaths","TuftTailPaths","CrescentTailPaths","FanTailPaths","FlukeTailPaths"})
+            void CheckPathArt(string sheet)
             {
                 var art=Resources.Load<Texture2D>("Wildform/"+sheet);
                 Check(art && art.width==pathArt.width && art.height==pathArt.height,
                     sheet+" branch thumbnails need to be rendered.");
             }
+            foreach(var part in Catalogue.Groups.SelectMany(group=>group))
+            {
+                if(Catalogue.Get(part).Slot is not (Slot.Mouth or Slot.Feet))continue;
+                CheckPathArt(part+"Paths");
+                foreach(var option in Branches.For(part))CheckPathArt(option.Id+"Paths");
+            }
+            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
+                "PointedEarPaths","LeafEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
+                "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
+                "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
+                "FlipperFinPaths","PaddleFinPaths","FrillFinPaths","MantleFinPaths",
+                "VeiledFinPaths","ForkedTailPaths",
+                "SpinesPaths","CrystalSpinesPaths","QuillRowsPaths","QuillsPaths","DorsalFinPaths","WhaleDorsalPaths",
+                "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","FungalPlatesPaths","SailPaths","VeilFinsPaths",
+                "ShellPaths","ThornShellPaths","ScuteShellPaths","SeaShellPaths","SeaThornShellPaths","SeaScuteShellPaths",
+                "TailPaths","TaperTailPaths","SpadeTailPaths","SpiritTailsPaths","PlumeTailPaths",
+                "SilkenTailPaths","TuftTailPaths","CrescentTailPaths","FanTailPaths","FlukeTailPaths"})
+                CheckPathArt(sheet);
             var variations=Resources.Load<Texture2D>("Wildform/Variations");
             Check(variations && variations.width*WildformGame.VariationRows*4==variations.height*WildformGame.VariationColumns*5,
                 "Variation portraits need to be rendered.");

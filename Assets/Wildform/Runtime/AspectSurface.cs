@@ -67,6 +67,7 @@ namespace Wildform
             for(int i=coatStart;i<coatEnd;i++)Paint(i,throat??skull??trunk);
             foreach(var b in buds)
                 for(int i=b.first;i<b.last;i++)Paint(i,b.part);
+            if(snout)SculptNoseRange(Trait.Snout,Surface(-nose,0),.255f,browRing,faceEnd);
 
             // On fitted legs, the foot's effect starts at the sole boundary.
             var leg=genes.Equipped(Slot.Legs);
@@ -75,7 +76,7 @@ namespace Wildform
             {
                 var limb=limbs[j];
                 for(int i=limb.first;i<limb.last;i++)
-                    Paint(i,i<limb.soleFirst?leg??foot:foot??leg);
+                    Paint(i,i<limb.soleFirst?leg:foot);
             }
         }
 

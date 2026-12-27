@@ -7,8 +7,8 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // Keep each existing socket, span, shoulder section and set of
-        // skin weights. Grow the new chord around the swimmer's own axis.
+        // Keep the swimmer's hinge and skin weights, but carve both faces
+        // of the foil from the first ring, including the steering fins.
         void CarveBlade(BladeKind kind,int side,float span,Func<float,Vector3> path,
             Func<float,Vector2> chord,Func<float,Skin> bind,bool small=false,
             Func<Vector3,float,float,float,Color> coat=null)
@@ -22,7 +22,16 @@ namespace Wildform
             float phase=whale?1.65f:turtle?2.34f:1.96f;
             float sway=span*(whale?.105f:turtle?.127f:.119f);
             Vector4 Wave(float u,float t)=>new(0,t,phase*u+(small?1.81f:0),sway);
-            float Growth(float t)=>art.Grow(t)*Ease(.105f,whale?.46f:.374f,t);
+            float Growth(float t)=>Lerp(art.Strength,art.Grow(t),.5f);
+            Color Pigment(Vector3 point,float t,float u,float v,float relief)
+            {
+                float light=relief+((whale?.145f:.061f)*Max(0,-v));
+                var hue=art.Paint(light);
+                if(art.Strength>=1)return hue;
+                var natural=coat!=null?coat(point,t,u,v):
+                    Mix(Colors.Base,Colors.Belly,Ease(-.16f,.29f,-v)*.78f);
+                return Mix(natural,hue,Sqrt(Growth(t)));
+            }
             float shell=turtle?L(Trait.Shell)*genes.Scale(Modifier.BackWidth):0;
             for(int i=0;i<=rows;i++)
             {
@@ -36,19 +45,21 @@ namespace Wildform
                 var shift=shape.Shift;
                 shift.x*=side;
                 var centre=path(t);
-                float dye=k, lift=1;
+                // Only the sweep needs to ease away from the joint. The
+                // section, veins and pigment run right through the socket.
+                float sweep=Ease(0,whale?.29f:.211f,t), open=1, lift=1;
                 if(turtle)
                 {
                     // Carry the wrist past the lip of the shell before
                     // opening the web. On the steering paddles the aft
                     // edge points back in towards the narrow shell tip.
-                    float open=small?Ease(.36f,.74f,t):Ease(.244f,.513f,t);
+                    open=small?Ease(.36f,.74f,t):Ease(.244f,.513f,t);
                     lift=small?Ease(.53f,.86f,t):Ease(.39f,.643f,t);
                     centre.x+=side*span*k*shell*(small?.26f:.14f)*Sin(t*PI);
-                    k*=open;
+                    sweep*=open;
                     shift.y*=lift;
                 }
-                centre+=shift*(k*span*(small?.58f:1));
+                centre+=shift*(sweep*k*span*(small?.58f:1));
                 // Use the tangent of the native foil. A sudden step in a
                 // lightning blade must not flip its entire cross section.
                 var forward=(path(Min(1,t+.004f))-path(Max(0,t-.004f))).normalized;
@@ -63,16 +74,17 @@ namespace Wildform
                 for(int j=0;j<sides;j++)
                 {
                     float u=Cos(j*Tau/sides),v=Sin(j*Tau/sides);
-                    float breadth=Lerp(origin.x,(u>0?shape.Aft:shape.Fore)*taper*span,k);
+                    float blade=(u>0?shape.Aft:shape.Fore)*taper*span;
+                    // Limit only excess width beneath the shell. Narrow
+                    // stems and asymmetric margins still reshape the wrist.
+                    if(turtle)blade=Lerp(Min(blade,origin.x),blade,open);
+                    float breadth=Lerp(origin.x,blade,k);
                     float roll=k*taper*span*shape.Lip*Max(0,u)*Max(0,u)*lift;
                     var detail=BladeFinRelief(art,kind,t,u);
                     float camber=whale?v*(1-.57f*u)+.185f*v*v:v;
                     float height=depth*camber*(1+k*detail.y);
                     var point=centre+across*(u*breadth)+up*(height+roll);
-                    var natural=coat!=null?coat(point,t,u,v):
-                        Mix(Colors.Base,Colors.Belly,Ease(-.16f,.29f,-v)*.78f);
-                    float light=detail.x+((whale?.145f:.061f)*Max(0,-v));
-                    var color=Mix(natural,art.Paint(light),dye);
+                    var color=Pigment(point,t,u,v,detail.x);
                     mesh.Point(point,color,skin,Finish.Satin,u,v,t);
                 }
                 if(i>0)mesh.Band(start-sides,sides,side>0);
@@ -86,8 +98,13 @@ namespace Wildform
                 int cap=mesh.Count;
                 var skin=bind(0);
                 for(int j=0;j<sides;j++)
-                    mesh.Point(mesh.Position(first+j),Colors.Base,skin,Finish.Satin);
-                int centre=mesh.Point(path(0),Colors.Base,skin,Finish.Satin);
+                {
+                    var p=mesh.Position(first+j);
+                    var uv=mesh.Parameters(first+j);
+                    var hue=Pigment(p,0,uv.x,uv.y,BladeFinRelief(art,kind,0,uv.x).x);
+                    mesh.Point(p,hue,skin,Finish.Satin,uv.x,uv.y);
+                }
+                int centre=mesh.Point(path(0),Pigment(path(0),0,0,0,.24f),skin,Finish.Satin);
                 for(int j=0;j<sides;j++)
                 {
                     int a=cap+j,b=cap+(j+1)%sides;
@@ -116,7 +133,7 @@ namespace Wildform
                 }
                 float Radius(float t)=>span*width*Growth(t)*Sin(PI*t)*(polar?.56f:1);
                 mesh.Tube(Trace,t=>Vector2.one*Radius(t),
-                    t=>Mix(Colors.Base,art.Paint(brightness+.13f*t),Growth(t)),
+                    t=>Mix(Colors.Base,art.Paint(brightness+.13f*t),Sqrt(Growth(t))),
                     bind,Finish.Enamel,rows,6,Vector3.up);
                 SurfaceRange(start,polar && j!=sides/4?Detail.SideFilm:lit?Detail.SideEdge:Detail.Side,
                     i=>Wave(u,mesh.Parameters(i).w));

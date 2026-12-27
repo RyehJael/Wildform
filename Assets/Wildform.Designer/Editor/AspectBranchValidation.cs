@@ -377,8 +377,6 @@ namespace Wildform.EditorTools
             var points=new List<Vector3>();
             var regions=new List<Vector4>();
             var choices=new List<Vector4>();
-            var tangent=new List<Vector4>();
-            var motion=new List<Vector4>();
             int count=0;
             try
             {
@@ -407,29 +405,17 @@ namespace Wildform.EditorTools
                             model.GetUVs(6,choices);
                             model.GetVertices(points);
                             Check(choices.Count==points.Count && regions.Count==points.Count,"missing channels "+label);
+                            Check(model.HasVertexAttribute(VertexAttribute.TexCoord5),"missing shader detail field "+label);
                             bool bound=false;
-                            bool moving=part!=Trait.Barbels && Catalogue.Get(part).Slot is not (Slot.Crown or Slot.Tail or Slot.Back or Slot.Sides or Slot.Ears) && (path.Id switch {
-                                AspectBranch.Snowfall=>r>=3, AspectBranch.Eclipse=>r>=4,
-                                AspectBranch.Daybreak=>r>=5, AspectBranch.Tempest=>true, _=>false
-                            });
-                            Check(model.HasVertexAttribute(VertexAttribute.TexCoord7)==moving,"orbit channel "+label);
-                            if(moving)
-                            {
-                                model.GetUVs(7,motion);
-                                model.GetTangents(tangent);
-                                Check(motion.Count==points.Count && tangent.Count==points.Count &&
-                                    motion.Exists(v=>v.w!=0),"empty orbit "+label);
-                            }
+                            // Every branch follows its anatomical surface. A detached
+                            // orbit would reintroduce the old ornament on top of it.
+                            Check(!model.HasVertexAttribute(VertexAttribute.TexCoord7),"detached orbit "+label);
                             ulong h=14695981039346656037UL;
                             for(int i=0;i<points.Count;i++)
                             {
                                 if(!float.IsFinite(points[i].sqrMagnitude))throw new InvalidOperationException("shape "+label);
                                 unchecked{h=(h^(uint)points[i].GetHashCode())*1099511628211UL;}
                                 var owner=regions[i];
-                                if(moving && motion[i].w!=0 && (owner.w<=.01f || choices[i].x!=0 ||
-                                    !float.IsFinite(motion[i].sqrMagnitude+choices[i].sqrMagnitude+tangent[i].sqrMagnitude) ||
-                                    Mathf.Abs(((Vector3)tangent[i]).sqrMagnitude-1)>.001f))
-                                    throw new InvalidOperationException("orbit frame "+label);
                                 if(choices[i].x==0)continue;
                                 if(owner.w<=0 || Mathf.Abs(owner.z/owner.w-1-(int)part)>.001f ||
                                     Mathf.Abs(choices[i].x/owner.w-(int)path.Id)>.001f ||

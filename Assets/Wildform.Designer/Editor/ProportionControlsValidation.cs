@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 
 namespace Wildform.EditorTools
@@ -61,25 +62,44 @@ namespace Wildform.EditorTools
                 game.Act(Command.Replay);
                 Require(!game.Replaying && game.Displayed==all,"replay stop");
 
-                // Screen y increases downwards. Check every column of the last
-                // row, including vertical wrapping to and from the first row.
-                var up=new Vector2Int(0,-1);
-                var down=new Vector2Int(0,1);
-                int last=Form.All.Length-1;
-                Require(Form.Columns==5 && Form.Rows==5,"five rows of five portraits");
-                Require(WildformGame.AdjacentForm(last,Vector2Int.right)==0 &&
-                    WildformGame.AdjacentForm(0,Vector2Int.left)==last,"horizontal wrap");
-                for(int index=(Form.Rows-1)*Form.Columns;index<=last;index++)
+                game.Act(Command.Tab,WildformGame.FormsPage);
+                Require(game.Row==FormGrid.Realistic.Indices[0],"default form");
+                game.Act(Command.Recipe);
+                foreach(var grid in new[]{FormGrid.Realistic,FormGrid.Mythical})
                 {
-                    int column=index%Form.Columns, previous=index-Form.Columns;
-                    Require(WildformGame.AdjacentForm(index,up)==previous &&
-                        WildformGame.AdjacentForm(previous,down)==index &&
-                        WildformGame.AdjacentForm(index,down)==column &&
-                        WildformGame.AdjacentForm(column,up)==index,"form navigation "+index);
+                    var ids=grid.Indices;
+                    string[] names=grid==FormGrid.Realistic?
+                        new[]{"Elephant","Snake","Shark","Squid","Stegosaurus","Moose","Hummingbird","Giraffe",
+                            "Crocodile","Butterfly","Pterodactyl","Lion","Angelfish","Pufferfish","Sauropod",
+                            "Octopus","Gorilla","Blue Whale","Tiger","Dolphin","Dragonfly","Ancient Tortoise","Sea Turtle"}:
+                        new[]{"Kitsune","Dragon","Phoenix","Unicorn","Griffin","Mossbell","Water Dragon",
+                            "River Drake","Aurelith","Thaloryn"};
+                    Require(ids.Select(i=>Form.RecipeAt(i).Name).SequenceEqual(names),"form categories");
+                    for(int i=0;i<ids.Length;i++)
+                    {
+                        int index=ids[i],next=ids[(i+1)%ids.Length];
+                        Require(game.Row==index && game.RecipeIndex==index,"recipe order "+names[i]);
+                        Require(WildformGame.AdjacentForm(index,Vector2Int.right)==next &&
+                            WildformGame.AdjacentForm(next,Vector2Int.left)==index,"horizontal navigation "+names[i]);
+                        game.Act(Command.BrowseRecipe,1);
+                    }
+                    // A short final row must wrap to the top and back at the same horizontal position.
+                    for(int i=(grid.Rows-1)*grid.Columns;i<ids.Length;i++)
+                    {
+                        int above=WildformGame.AdjacentForm(ids[i],Vector2Int.down);
+                        int below=WildformGame.AdjacentForm(ids[i],Vector2Int.up);
+                        Require(Array.IndexOf(ids,above)/grid.Columns==grid.Rows-2 &&
+                            Array.IndexOf(ids,below)/grid.Columns==0 &&
+                            WildformGame.AdjacentForm(above,Vector2Int.up)==ids[i] &&
+                            WildformGame.AdjacentForm(below,Vector2Int.down)==ids[i],"vertical navigation "+names[i]);
+                    }
                 }
-                game.Act(Command.Template,last);
+                Require(game.Row==FormGrid.Realistic.Indices[0],"recipe wrap");
+                game.Act(Command.Cancel);
+                int whaleIndex=Array.FindIndex(Form.All,f=>f.Name=="Blue Whale");
+                game.Act(Command.Template,whaleIndex);
                 var whale=game.Displayed;
-                Require(game.OnForms && game.Row==last && game.Recipe.Name=="Blue Whale" &&
+                Require(game.OnForms && game.Row==whaleIndex && game.Recipe.Name=="Blue Whale" &&
                     whale.Matches(game.Recipe.Genome) && whale.Swims && whale[Branch.Rorqual]>0 &&
                     whale[Branch.BaleenHead]>0 && whale[Branch.FlukeTail]>0,"Blue Whale portrait and recipe");
                 foreach(var (name,part) in new[]{("Water Dragon",Trait.Length),("Sauropod",Trait.HighNeck)})

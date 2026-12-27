@@ -15,9 +15,10 @@ namespace Wildform
             float h=.194f+.646f*level+.42f*spiral+.404f*fork;
             float w=.078f+.071f*level-.008f*spiral+.024f*fork;
             var seat=Surface(-(Has(Trait.ManyEyes)?.408f:.621f)*nose,PI*.5f);
-            var rot=Quaternion.Euler(-21,0,0);
-            mesh.Oval(seat-Vector3.up*.025f,new Vector3(w*1.33f,.104f,w*1.36f),
-                Mix(Colors.Base,Colors.Accent,.31f),head,Finish.Satin,rot,30,14);
+            bool carved=genes.AspectRank(Trait.Horn)>0;
+            if(!carved)
+                mesh.Oval(seat-Vector3.up*.025f,new Vector3(w*1.33f,.104f,w*1.36f),
+                    Mix(Colors.Base,Colors.Accent,.31f),head,Finish.Satin,Quaternion.Euler(-21,0,0),30,14);
             float mature=spiral+fork>0?0:Ease(.2f,1,level);
             Vector3 Shaft(float t)=>seat+new Vector3(0,h*t-.066f,
                 -.33f*h*t-.114f*spiral*t*t-.056f*fork*t*t+
@@ -32,7 +33,7 @@ namespace Wildform
                 var root=Shaft(split);
                 float spread=(.186f+.257f*fork)*(HasSlot(Slot.Ears)?.788f:1);
                 float radius=w*(.718f+.079f*fork);
-                if(genes.AspectRank(Trait.Horn)>0)
+                if(carved)
                     HornStock(Shaft,split,w);
                 else mesh.Tube(t=>Shaft(t*(split+.149f)),
                     t=>Vector2.one*w*(1-.286f*t+.093f*Sin(PI*t*3)*t)*(1-Ease(.692f,1,t)),
@@ -44,14 +45,14 @@ namespace Wildform
                         Shaft(split+.118f)+Vector3.right*(s*spread*.094f),
                         Shaft(.709f)+Vector3.right*(s*spread*1.133f),
                         Shaft(1)+new Vector3(s*spread,0,-.071f*fork),t);
-                    if(genes.AspectRank(Trait.Horn)>0)CarveHorn(HornForm.Fork,Prong,radius,h*(1-split),s);
+                    if(carved)CarveHorn(HornForm.Fork,Prong,radius,h*(1-split),s);
                     else mesh.Tube(Prong,t=>new Vector2(1,1.094f)*radius*Pow(1-t,.704f)*Lerp(.44f,1,Ease(0,.16f,t)),
                         t=>Mix(Bone,tip,t),_=>head,Finish.Enamel,32,22,Vector3.right,0,
                         (t,a)=>Mix(Mix(baseTint,Bone,.565f+.435f*t),Gold,
                             Ease(.702f,1,t)+.179f*Pow(Max(0,Sin(a)),7)));
                 }
             }
-            else if(genes.AspectRank(Trait.Horn)>0)
+            else if(carved)
                 CarveHorn(spiral>0?HornForm.Spiral:HornForm.Lance,Shaft,w,h,1);
             else
             {

@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -5,8 +6,29 @@ using static UnityEngine.Mathf;
 
 namespace Wildform
 {
+    // The grid determines display order. Recipe IDs still address the original
+    // portrait sheets and identify the same form in the editor and recipe guide.
+    public sealed class FormGrid
+    {
+        public static readonly FormGrid Realistic=new(false,5);
+        public static readonly FormGrid Mythical=new(true,4);
+        public static FormGrid For(int index) => Form.RecipeAt(index).IsMythical?Mythical:Realistic;
+
+        public readonly int[] Indices;
+        public readonly int Columns;
+        public int Rows => (Indices.Length+Columns-1)/Columns;
+        public FormGrid Other => this==Mythical?Realistic:Mythical;
+
+        FormGrid(bool mythical,int columns)
+        {
+            Columns=columns;
+            Indices=Enumerable.Range(0,Form.RecipeCount).Where(i=>Form.RecipeAt(i).IsMythical==mythical).ToArray();
+        }
+    }
+
     public sealed partial class WildformGame
     {
+        static readonly int[] RecipeOrder=FormGrid.Realistic.Indices.Concat(FormGrid.Mythical.Indices).ToArray();
         bool dragging;
         bool aspectTrigger;
         Hit repeating;
@@ -20,21 +42,19 @@ namespace Wildform
         static int Axis(bool minus,bool plus) => (plus?1:0)-(minus?1:0);
         static int Wrap(int i,int count) => (i+count)%count;
 
-        // Preserve the visual column when the last line of cards is centered.
+        // Short rows use wider cards. Aim at the center of the current card.
         public static int AdjacentForm(int index,Vector2Int direction)
         {
-            bool variants=index>=Form.All.Length;
-            int start=variants?Form.All.Length:0;
-            int length=variants?Variations.All.Length:Form.All.Length;
-            int columns=variants?VariationColumns:Form.Columns;
-            index-=start;
-            if(direction.y==0)return start+Wrap(index+direction.x,length);
-            int line=index/columns;
+            var grid=FormGrid.For(index);
+            int length=grid.Indices.Length,columns=grid.Columns;
+            int position=System.Array.IndexOf(grid.Indices,index);
+            if(direction.y==0)return grid.Indices[Wrap(position+direction.x,length)];
+            int line=position/columns;
             int count=Min(columns,length-line*columns);
-            int column=index%columns+(columns-count)/2;
-            line=Wrap(line+direction.y,variants?VariationRows:Form.Rows);
+            float x=(position%columns+.5f)/count;
+            line=Wrap(line+direction.y,grid.Rows);
             count=Min(columns,length-line*columns);
-            return start+line*columns+Clamp(column-(columns-count)/2,0,count-1);
+            return grid.Indices[line*columns+FloorToInt(x*count)];
         }
 
         // A hold repeats the same discrete action. Crossing another button
@@ -235,7 +255,7 @@ namespace Wildform
             bool aspectKey=Press(k?.vKey) || shortcut || (OnAspects && Press(p?.buttonNorth));
             if (options) Act(Command.Menu);
             else if(OnForms && (Press(k?.fKey)||Press(p?.buttonNorth)))
-                Act(Command.Select,OnVariations?0:Form.All.Length);
+                Act(Command.Select,FormGrid.For(Row).Other.Indices[0]);
             else if (Press(k?.fKey)) Act(Command.Tab,FormsPage);
             else if(aspectKey)
             {

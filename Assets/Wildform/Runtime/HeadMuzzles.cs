@@ -12,6 +12,7 @@ namespace Wildform
         {
             int first=mesh.Count;
             float rank=L(Trait.Beak);
+            var art=new SurfaceArt(genes,Trait.Beak);
             float hook=L(Branch.HookedBeak),probe=L(Branch.ProbingBeak),bill=L(Branch.Bill);
             bool hooked=hook>0, probing=probe>0, flat=bill>0;
             float length=nose*(hooked?.644f+.118f*hook:probing?.862f+.913f*probe:
@@ -104,7 +105,7 @@ namespace Wildform
                 float side=Sin(angle), top=Max(0,-side), baseEdge=Max(0,side);
                 float y=lower ? .032f*top-(flat?.677f:.503f)*baseEdge : .986f*top-.055f*baseEdge;
                 float gap=lower ? (hooked?.042f:flat?.023f:probing?.015f:.027f)*Sqrt(h) : 0;
-                return seat+AspectBill(new Vector3(widthBase*w*Cos(angle)*(lower?(flat?.97f:.898f):1),
+                return seat+AspectBill(art,new Vector3(widthBase*w*Cos(angle)*(lower?(flat?.97f:.898f):1),
                     seam+heightBase*h*y-gap,-z),t,angle,lower);
             }
             const int sides=40,rows=48;
@@ -134,6 +135,12 @@ namespace Wildform
                             dark+=mature*(.534f*Ease(.73f,.889f,t)+.424f*Rounded((t-.642f+.051f*Sin(a))/.044f));
                         }
                         c=Mix(c,tip,dark);
+                        if(art.Strength>0)
+                        {
+                            var cut=MouthRelief(art,t,a);
+                            float keel=Pow(Abs(Sin(a)),8);
+                            c=MouthPaint(art,c,t,cut.z+.23f*keel-.17f*dark);
+                        }
                         c=Mix(c,Mouth,edge*.913f);
                         mesh.Point(BillPoint(t,a,lower),c,lower?jaw:head,Finish.Enamel,Cos(a),Sin(a),t);
                     }
@@ -156,7 +163,7 @@ namespace Wildform
                 var normal=Vector3.Cross(across,along).normalized;
                 var rot=Quaternion.LookRotation(along,normal);
                 float r=hooked?.039f:flat?.032f:probing?.019f:.02f+.009f*rank;
-                mesh.Oval(p,new Vector3(r*1.32f,r*.46f,r*2.083f),amber,head,Finish.Enamel,rot);
+                mesh.Oval(p,new Vector3(r*1.32f,r*.46f,r*2.083f),Mix(amber,art.Tip,art.Strength),head,Finish.Enamel,rot);
                 mesh.Oval(p+normal*(r*.336f),new Vector3(r,r*.31f,r*1.757f),tip,head,Finish.Velvet,rot);
                 if(cutter>0)
                 {
@@ -166,7 +173,6 @@ namespace Wildform
                         _=>new Skin(head,jaw,.411f),Finish.Velvet,23,9,Vector3.up);
                 }
             }
-            BillInlays(BillPoint);
             Bud(Trait.Beak,first,seat);
         }
 
@@ -246,8 +252,6 @@ namespace Wildform
                         t=>Mix(Shade(Bone,.635f),Bone,Ease(.07f,.479f,t)),_=>head,Finish.Enamel,16,12);
                 }
             }
-            if(genes.AspectRank(Trait.Snout)>0)
-                AspectNose(Trait.Snout,tip+new Vector3(0,.026f,-.019f),.21f);
             Bud(HasMouthpiece?genes.Equipped(Slot.Mouth).Value:Trait.EquineHead,first,Cheek(0,0));
         }
 
@@ -261,8 +265,10 @@ namespace Wildform
             float tilt=.271f-.21f*j;
             var elbow=p+new Vector3(s*.433f,tilt+.213f,-.717f)*length;
             var end=p+new Vector3(s*1.358f,tilt,-.543f+.189f*j)*length;
+            int first=mesh.Count;
             mesh.Tube(t=>Curve(p,elbow,end,t),t=>Vector2.one*(.044f*r)*Pow(1-t,.646f),
                 t=>Mix(pad,hair,Ease(0,.61f,t)),_=>head,Finish.Satin,13,6,Vector3.up);
+            MarkWhisker(first,p);
         }
 
         void ForkedTongue()
@@ -288,14 +294,23 @@ namespace Wildform
             var red=Mix(Hex(0xd72a52),Colors.Accent,.139f);
             var coral=Mix(Hex(0xff6d71),Colors.Glow,.183f);
             float length=nose*(.209f+.494f*rank);
-            var aspect=genes.AspectOf(Trait.ForkedTongue);
+            var art=new SurfaceArt(genes,Trait.ForkedTongue);
+            var aspect=art.Family;
             float power=Power(Trait.ForkedTongue);
             float age=Ease(.2f,1,rank);
             float split=aspect!=Aspect.None?.53f:.76f-.386f*age;
             Vector3 Tip(float t)=>mouth+new Vector3(0,-.141f*Sin(PI*t)+age*.083f*Sin(2*PI*t)*t,-length*t*(1+.31f*power));
             Color Scales(float t)=>Mix(Mix(red,coral,t),Colors.Ink,age*Ease(.697f,.976f,t));
-            mesh.Tube(t=>Tip(t*(split+.038f)),t=>new Vector2(.052f,.021f)*(1-.42f*t),
-                t=>Scales(t*split),_=>tongueJoint,Finish.Enamel,18,13);
+            if(aspect==Aspect.None)
+                mesh.Tube(t=>Tip(t*(split+.038f)),t=>new Vector2(.052f,.021f)*(1-.42f*t),
+                    t=>Scales(t*split),_=>tongueJoint,Finish.Enamel,18,13);
+            else
+            {
+                Color Paint(float t,float a)=>MouthPaint(art,Scales(t*split),t*split,MouthRelief(art,t*split,a).z);
+                mesh.Tube(t=>Tip(t*(split+.038f)),t=>new Vector2(.064f,.029f)*(1-.24f*t+.19f*power),
+                    t=>Paint(t,0),_=>tongueJoint,Finish.Enamel,27,20,Vector3.right,0,Paint,
+                    (t,a)=>1+.75f*art.Grow(t*split)*MouthRelief(art,t*split,a).x);
+            }
             for(int side=-1;side<=1;side+=2)
             {
                 int s=side;
@@ -345,7 +360,8 @@ namespace Wildform
                 float a=-PI*.5f+u*BiteArc;
                 return Surface(z,a)+inset*new Vector3(Cos(a),Sin(a),-.276f);
             }
-            var element=genes.AspectOf(Trait.Maw);
+            var art=new SurfaceArt(genes,Trait.Maw);
+            var element=art.Family;
             float power=Power(Trait.Maw);
             const int columns=61;
             for(int i=0;i<=10;i++)
@@ -356,6 +372,7 @@ namespace Wildform
                 {
                     float u=j/30f-1;
                     Color c=Mix(Mouth,Hex(0x973d54),.76f*Ease(.61f,.031f,t));
+                    c=Mix(c,Mix(art.Ink,art.Body,.57f*Abs(2*t-1)),power);
                     mesh.Point(At(u,t,ventral?.014f:.008f),c,Gum(u,t),Finish.Velvet);
                 }
                 if(i>0)mesh.Band(start-columns,columns,true,false);
@@ -370,7 +387,6 @@ namespace Wildform
                     float heightRatio=(upper?.535f:.367f)+.031f*Cos(23*u);
                     // Each tapered tooth bends around the cheek, so it keeps
                     // its triangular front surface even near the mouth corner.
-                    int tooth=mesh.Count;
                     const int sides=10;
                     for(int k=0;k<=8;k++)
                     {
@@ -381,26 +397,20 @@ namespace Wildform
                         for(int a=0;a<sides;a++)
                         {
                             float phi=2*PI*a/sides;
-                            float profile=element switch {
-                                Aspect.Fire=>.31f*Sin(7*t),Aspect.Frost=>.418f*Sin(PI*t),
-                                Aspect.Bloom=>.71f*Sin(PI*t)*t,Aspect.Storm=>.194f*Cos(7*t),
-                                Aspect.Moon=>-.27f*Sin(PI*t),Aspect.Sun=>.51f*Abs(Cos(3*phi)),_=>0
-                            };
-                            float curve=element switch {
-                                Aspect.Fire=>.33f*Sin(6*t), Aspect.Storm=>.53f*Sin(9*t),
-                                Aspect.Moon=>.76f*Sin(PI*t),Aspect.Bloom=>-.28f*t, _=>0
-                            };
-                            float x=u+(.898f*r*Cos(phi)*(1+profile*power)+Sign(u)*power*curve)/count;
-                            Vector3 p=At(x,y,(ventral?.029f:.019f)+.009f*r*Sin(phi));
+                            var cut=element==Aspect.None?Vector3.zero:MouthRelief(art,t,phi);
+                            float growth=art.Grow(t);
+                            float width=.898f*r*(1+growth*cut.x*.8f);
+                            float bend=growth*cut.y*Ease(0,.68f,t);
+                            float x=u+(width*Cos(phi)+Sign(u)*.59f*bend)/count;
+                            Vector3 p=At(x,y,(ventral?.029f:.019f)+.009f*r*Sin(phi)+.012f*growth*Abs(cut.y));
                             if(element!=Aspect.None)
-                                mesh.Point(p,Mix(Mid(element),Light(element),t),Gum(u,upper?1:0),
+                                mesh.Point(p,MouthPaint(art,Bone,t,cut.z+.17f*t),Gum(u,upper?1:0),
                                     Finish.Enamel,Cos(phi),Sin(phi),t);
                             else mesh.Point(p,Mix(Shade(Bone,.885f),Colors.Belly,t),
                                 Gum(u,upper?1:0),Finish.Enamel);
                         }
                         if(k>0)mesh.Band(toothStart-sides,sides,upper);
                     }
-                    if(element!=Aspect.None)DetailRange(tooth,element==Aspect.Storm?Detail.Bolt:SurfaceOf(element),j);
                 }
                 mesh.Tube(t=>At(t*2-1,upper?1:0,ventral?.018f:.011f),t=>Vector2.one*(.009f+.003f*rank),
                     _=>Mouth,t=>Gum(t*2-1,upper?1:0),Finish.Velvet,49,7,Vector3.up);

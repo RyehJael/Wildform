@@ -406,7 +406,9 @@ namespace Wildform
                 fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile,Nap);
             if(genes.AspectCount>0)
             {
-                GrowAspects();
+                // Each part builds its own Aspect in its anatomical frame.
+                // Only the tail's light trail needs the fitted positions.
+                AuroraTail();
                 Bounds=mesh.IncludeEffects(Bounds,effectRanges);
             }
             int interval=Max(1,mesh.Count/2317);

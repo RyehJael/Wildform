@@ -142,7 +142,7 @@ namespace Wildform
                     {"Designer","Keyboard & mouse","Controller"},
                     {"Choose a part","W / A / S / D","D-pad"},
                     {"Fit or edit a part","Enter","A"},
-                    {"Forms / variations","F   /   F again","LB from Body / Y"},
+                    {"Forms / switch group","F   /   F again","LB from Body / Y"},
                     {"Form recipes","I","Options menu"},
                     {"Switch category","Q / E","LB / RB"},
                     {"Select a setting","W / S","D-pad up / down"},

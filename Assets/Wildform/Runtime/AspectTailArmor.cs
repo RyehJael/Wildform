@@ -162,6 +162,7 @@ namespace Wildform
                         width*=1.47f;
                     }
                     float socket=Min(girth*.141f,.028f);
+                    float dye=Max(art.RootDye(t),.16f+.84f*Min(1,growth*2));
                     int ring=mesh.Count;
                     for(int j=0;j<facets;j++)
                     {
@@ -179,7 +180,7 @@ namespace Wildform
                         float light=.17f+.33f*rim+.16f*cut.x+.19f*vein;
                         var tint=art.Paint(light);
                         var coat=Mix(Colors.Base,Colors.Accent,.73f*t);
-                        mesh.Point(v,Mix(coat,tint,.16f+.84f*Min(1,growth*2)),skin,Finish.Enamel,x,y,u);
+                        mesh.Point(v,Mix(coat,tint,dye),skin,Finish.Enamel,x,y,u);
                     }
                     if(i>0)mesh.Band(ring-facets,facets);
                 }

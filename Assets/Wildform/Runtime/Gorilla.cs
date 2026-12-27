@@ -170,7 +170,6 @@ namespace Wildform
                 mesh.Tube(t=>nostril+rotation*new Vector3(half*.376f*Cos(PI*t),.085f*Sin(PI*t),-.022f),
                     t=>Vector2.one*(.019f*Sin(PI*t)),_=>leather,_=>head,Finish.Leg,17,8);
             }
-            if(genes.AspectRank(Trait.Snout)>0)AspectNose(Trait.Snout,At(0,.077f,-.386f),half);
             ShapeNose(padStart,mesh.Count,At(0,.065f,-.247f));
             Mount(first,muzzle,Quaternion.identity,new Vector3(width*skullWidth,height*skullHeight,skullDepth));
             Bud(Trait.Snout,first,muzzle);

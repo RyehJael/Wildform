@@ -16,7 +16,7 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths, SidePaths, EarPaths }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
@@ -37,6 +37,9 @@ namespace Wildform.EditorTools
 
         [MenuItem("Wildform/Render ear portraits")]
         public static void RenderEarPaths()=>RenderCatalogue(Selection.EarPaths);
+
+        [MenuItem("Wildform/Render mouth and foot portraits")]
+        public static void RenderMouthAndFootPaths()=>RenderCatalogue(Selection.MouthAndFootPaths);
 
         [MenuItem("Wildform/Render tail portraits")]
         public static void RenderTailPaths()=>RenderCatalogue(Selection.TailPaths);
@@ -71,12 +74,17 @@ namespace Wildform.EditorTools
                     RenderSheet(camera,parent.transform,output,false);
                     RenderSheet(camera,parent.transform,output,false,true);
                 }
-                if(selection is Selection.All or Selection.CrownPaths)
+                if(selection is Selection.All or Selection.CrownPaths or Selection.MouthAndFootPaths)
                 {
                     foreach(var page in Catalogue.Groups)
                     foreach(var part in page)
                     {
-                        if(Catalogue.Get(part).Slot!=Slot.Crown)continue;
+                        bool selected=Catalogue.Get(part).Slot switch {
+                            Slot.Crown=>selection is Selection.All or Selection.CrownPaths,
+                            Slot.Mouth or Slot.Feet=>selection is Selection.All or Selection.MouthAndFootPaths,
+                            _=>false
+                        };
+                        if(!selected)continue;
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part);
                         foreach(var option in Branches.For(part))
                             RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:option.Id);
@@ -104,8 +112,6 @@ namespace Wildform.EditorTools
                 if(selection is Selection.All or Selection.BackPaths)
                     foreach(var (part,variant) in BackAspectValidation.Styles())
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:variant);
-                if(selection==Selection.All)
-                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Barbels);
                 if(selection is Selection.All or Selection.SidePaths)
                     foreach(var profile in SideAspectValidation.Styles())
                         RenderSheet(camera,parent.transform,output,false,
@@ -223,6 +229,8 @@ namespace Wildform.EditorTools
             bool aspects=aspectPart.HasValue;
             bool shell=aspectPart==Trait.Shell;
             bool crown=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Crown;
+            bool mouth=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Mouth;
+            bool foot=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Feet;
             bool tail=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Tail;
             bool mane=aspectPart is Trait.Mane or Trait.FlowMane;
             bool back=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Back && !mane && !shell;
@@ -256,12 +264,14 @@ namespace Wildform.EditorTools
                         // Give the bib room to fall and the long parting
                         // a neck to lie on before isolating the hair.
                         if(shell)g=g.With(Modifier.ShellProfile,profile).With(Modifier.BodyLength,14);
+                        if(mouth || foot)g=g.With(Trait.Length,3);
+                        if(part==Trait.Trunk)g=g.With(Trait.Pillars,4);
                         if(variant.HasValue)g=g.With(variant.Value,Catalogue.MaxRank);
                         if(back)g=BackAspectValidation.Basis(part,variant);
                         if(fin)g=SideAspectValidation.Basis((FinProfile)profile);
                         if(ear)g=EarAspectValidation.Basis((EarProfile)profile);
                         if(tail && part is not (Trait.CrescentTail or Trait.FanTail or Trait.ForkedTail))g=g.With(Trait.Striders,4);
-                        if(mane || crown)g=g.With(Trait.Striders,4);
+                        if(mane || crown || foot)g=g.With(Trait.Striders,4);
                         if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,4);
                         var path=AspectBranches.All[i];
                         g=g.WithAspect(part,path.Parent,AspectBranches.UnlockRank)
@@ -360,23 +370,30 @@ namespace Wildform.EditorTools
                             _ when fin=>SideAspectValidation.View((FinProfile)profile),
                             _ when ear=>EarAspectValidation.View((EarProfile)profile),
                             _ when crown=>Quaternion.Euler(CrownAspectValidation.View(part,variant)),
+                            _ when foot=>Quaternion.Euler(20,19,0),
+                            Trait.Maw=>Quaternion.Euler(-10,-28,0),
+                            Trait.Barbels=>Quaternion.Euler(31,-22,0),
+                            Trait.ArmCrown=>Quaternion.Euler(19,-46,0),
+                            Trait.Coil or Trait.Beak=>Quaternion.Euler(12,-56,0),
+                            _ when mouth=>Quaternion.Euler(12,-32,0),
                             _ when variant.HasValue=>Quaternion.Euler(TailAspectValidation.VariantView(variant.Value)),
                             Trait.SpiritTails=>Quaternion.Euler(16,-174,0),
                             Trait.PlumeTail=>Quaternion.Euler(52,-124,0),
                             Trait.ForkedTail=>Quaternion.Euler(24,-58,0),
-                            Trait.Barbels=>Quaternion.Euler(31,-22,0),
                             _ when tail=>Quaternion.Euler(12,-111,0),
                             Trait.Mane=>Quaternion.Euler(12,aurora?-22:-34,0),
                             Trait.FlowMane=>Quaternion.Euler(16,aurora?-30:-58,0),
                             _=>Quaternion.Euler(12,-51,0)
                         };
-                        bool fitted=mane || tail || crown || shell || back || part==Trait.Barbels;
-                        if(fitted || wing || fin || ear)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
-                        // Isolate one member of each pair. The far ear, wing
-                        // or fin could otherwise hide the profile of the rim.
-                        if(wing || fin || ear)
+                        bool fitted=mane || tail || crown || shell || back || mouth;
+                        bool paired=wing || fin || ear || foot;
+                        if(fitted || paired)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
+                        if(paired)
                         {
-                            var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==part);
+                            // The first Strider range contains the front limb.
+                            // Aspect coverage isolates its foot from the leg.
+                            var attachment=foot?Trait.Striders:part;
+                            var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==attachment);
                             (center,size)=IsolateAspect(c.Model,rot,true,posed,span.first,span.end);
                         }
                         else (center,size)=IsolateAspect(c.Model,rot,fitted,fitted?posed:null);
@@ -437,7 +454,7 @@ namespace Wildform.EditorTools
                     _ when ear=>(EarProfile)profile+"EarPaths",
                     _ when back && variant==Branch.Rorqual=>"WhaleDorsalPaths",
                     _ when variant.HasValue=>variant.Value+"Paths",
-                    _ when tail || back || aspectPart==Trait.Barbels=>aspectPart.Value+"Paths",
+                    _ when tail || back || mouth || foot=>aspectPart.Value+"Paths",
                     Trait.Antlers=>"AntlerPaths",
                     _ when crown && aspectPart!=Trait.Horn=>aspectPart.Value+"Paths",
                     Trait.Mane=>"ManePaths",

@@ -84,8 +84,11 @@ half4 ShellFold(float3 c,float3 n,float4 uv,float4 d,float2 element,float2 path,
 {
     float time=_AspectCue.z;
     int mode=(int)round(d.x);
-    float u=saturate(d.y),a=frac(d.z)*6.34665;
-    float weight=floor(d.z+.001)/31.0;
+    // Phase occupies [0,.99) above an integer glow level. Use the same
+    // boundary for both so interpolation cannot wrap a zero phase to one.
+    float level=floor(d.z+.001);
+    float u=saturate(d.y),a=max(0,d.z-level)*6.34665;
+    float weight=level/31.0;
     float t=1.36*time-7*u+a;
     float pulse=.5+.5*cos(t);
     float shine=.21+.34*pulse;

@@ -17,9 +17,13 @@ namespace Wildform
         {
             var art=new CrownArt(genes,Trait.Horn);
             int start=mesh.Count;
-            mesh.Tube(t=>stem(t*(split+.149f)),
-                t=>new Vector2(1+.33f*art.Grow(t)*Sin(PI*t),1)*w*
-                    (1-.286f*t+.093f*Sin(PI*t*3)*t)*(1-Ease(.692f,1,t)),
+            Vector2 Section(float t)
+            {
+                var crotch=new Vector2(1+.33f*art.Grow(t)*Sin(PI*t),1)*
+                    (1-.286f*t+.093f*Sin(PI*t*3)*t)*(1-Ease(.692f,1,t));
+                return Vector2.Lerp(HornSection(HornForm.Lance,art,t),crotch,Ease(.04f,.42f,t))*w;
+            }
+            mesh.Tube(t=>stem(t*(split+.149f)),Section,
                 t=>Mix(Bone,art.Paint(.13f+.34f*t),art.Grow(t)),_=>head,Finish.Enamel,30,26,
                 Vector3.right,.052f*art.Strength);
             DetailRange(start,Detail.Crown,0,0,0,.41f);
@@ -188,6 +192,10 @@ namespace Wildform
                 AspectBranch.Snowfall=>.41f,AspectBranch.Eclipse=>.84f,_=>.67f
             },art.At(t));
             float taper=Pow(r,flare);
+            // The first rings of the carved shaft flare directly into the
+            // skull. A fork shares this root below its two moving prongs.
+            if(form is HornForm.Lance or HornForm.Spiral or HornForm.Swept)
+                taper*=1+.19f*(1-Ease(0,.22f,t));
             if(velvet)
             {
                 float bulb=.65f+.54f*Pow(r,4)+.67f*Rounded((t-.84f)/.154f);

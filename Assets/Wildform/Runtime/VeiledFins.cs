@@ -57,10 +57,12 @@ namespace Wildform
                     new Skin(knuckle,tip,Ease(.48f,.87f,d));
 
                 float weight=Min(.115f,.025f*Sqrt(length*span));
-                var root=Mix(Colors.Ink,art.Ink,art.Strength*.63f);
-                int start=mesh.Count;
-                mesh.Oval(seat,new Vector3(1.34f,1.7f,2.55f)*(.071f+weight),root,cuff,Finish.Enamel);
-                DetailRange(start,Detail.Side);
+                if(art.Strength==0)
+                {
+                    int start=mesh.Count;
+                    mesh.Oval(seat,new Vector3(1.34f,1.7f,2.55f)*(.071f+weight),Colors.Ink,cuff,Finish.Enamel);
+                    DetailRange(start,Detail.Side);
+                }
 
                 int bays=cut.Bays;
                 const int flute=16, rows=28;
@@ -443,6 +445,9 @@ namespace Wildform
                 }
                 else if(land)y=Max(y,.11f*span*d);
                 z+=.126f*(u-.5f)*(1-t);
+                // The infused web and all of its ribs share a narrow seam
+                // just beneath the skin instead of sitting on an oval cuff.
+                if(art.Strength>0)x-=Min(.081f,.119f*span)*(1-Ease(0,.178f,t));
                 return hinge+new Vector3(side*x,y,z);
             }
 

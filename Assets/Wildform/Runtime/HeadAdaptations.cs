@@ -17,7 +17,8 @@ namespace Wildform
             // Compensate for narrow heads so a round coil does not flatten
             // into itself when the thorax and skull are fitted.
             float aspect=hasProfile?Clamp(skullDepth/skullHeight,.69f,1.775f):1;
-            var element=genes.AspectOf(Trait.Coil);
+            var art=new SurfaceArt(genes,Trait.Coil);
+            var element=art.Family;
             float power=Power(Trait.Coil);
             float age=Ease(.2f,1,k);
             float turn=2*PI*(.754f+1.654f*k);
@@ -31,28 +32,43 @@ namespace Wildform
                     Aspect.Bloom=>.19f*Sin(5*angle),Aspect.Storm=>.176f*Sin(3*angle),
                     Aspect.Moon=>.21f*Cos(2*angle),Aspect.Sun=>.094f*Cos(9*angle),_=>0
                 };
-                r*=1+power*shape;
-                return seat+new Vector3(.073f*power*Sin(angle*.94f)*t,-aspect*r*Sin(angle),r*Cos(angle)-radius-.074f);
+                if(power>0)
+                {
+                    var cut=MouthRelief(art,t,angle);
+                    r*=1+art.Grow(t)*Ease(0,.12f,t)*(.68f*shape+.27f*cut.x);
+                    angle+=.19f*art.Grow(t)*cut.y*t;
+                }
+                float lip=power>0?Lerp(-.016f,.074f,Ease(0,.079f,t)):.074f;
+                return seat+new Vector3(.073f*power*Sin(angle*.94f)*t,-aspect*r*Sin(angle),r*Cos(angle)-radius-lip);
             }
             // A continuous tube rides a planar chain. Its bind pose is the
             // resting spiral, with finer segments near the tight inner curl.
             coilBones=new int[37];
             for(int i=0;i<coilBones.Length;i++)
                 coilBones[i]=Joint("Feeding tube "+i,Spiral(i/36f),i==0?head:coilBones[i-1]);
-            mesh.Oval(seat,new Vector3(.099f,.083f,.119f),chitin,head,Finish.Satin);
             if(element!=Aspect.None)
             {
-                Vane(element,Spiral,t=>Chain(coilBones,t),Vector3.right,.064f+.035f*power,.027f,power,
-                    0,0,element==Aspect.Moon,t=>1-.64f*t,144,14);
-                Thread(Spiral,t=>Chain(coilBones,t),.029f,Mid(element),Light(element),
-                    element==Aspect.Storm?Detail.Bolt:Detail.Inlay,144,.521f);
-                Jewel(Spiral(1),Vector3.one*.061f,coilBones[^1],element);
+                // The first section grows straight out of the lip. Widen
+                // across the coil, leaving room between successive turns.
+                Vector2 Width(float t)
+                {
+                    float lip=1-Ease(0,.09f,t);
+                    return new Vector2(.044f+.042f*art.Grow(t)+.029f*lip,.034f+.049f*lip)*
+                        ((1-.57f*t)*Sqrt(aspect));
+                }
+                Color Paint(float t,float a)=>MouthPaint(art,chitin,t,MouthRelief(art,t,a).z+.116f*Cos(46*PI*t));
+                mesh.Tube(Spiral,Width,t=>Paint(t,0),t=>Chain(coilBones,t),Finish.Enamel,
+                    176,18,Vector3.right,0,Paint,(t,a)=>1+.69f*art.Grow(t)*MouthRelief(art,t,a).x);
             }
-            else mesh.Tube(Spiral,t=>new Vector2(aspect,.879f*Sqrt(aspect))*(.039f-.019f*t)*(1+.133f*age*Cos(74*PI*t)),
+            else
+            {
+                mesh.Oval(seat,new Vector3(.099f,.083f,.119f),chitin,head,Finish.Satin);
+                mesh.Tube(Spiral,t=>new Vector2(aspect,.879f*Sqrt(aspect))*(.039f-.019f*t)*(1+.133f*age*Cos(74*PI*t)),
                 t=>Mix(chitin,Colors.Accent,.37f*Ease(.661f,1,t)),
                 t=>Chain(coilBones,t),Finish.Satin,144,12,Vector3.right,0,
                 (t,a)=>Mix(chitin,Gold,.264f*Pow(Abs(Cos(a)),7)+.511f*Ease(.937f,1,t)+
                     age*.521f*Ease(.241f,.928f,Cos(t*36*PI))));
+            }
             for(int s=-1;s<=1;s+=2)
             {
                 var pad=seat+new Vector3(s*.085f,-.047f,0);
@@ -61,11 +77,12 @@ namespace Wildform
                     int side=s;
                     var reach=new Vector3(side*(.087f+.018f*j),-.222f+.113f*j,-.09f-.089f*j);
                     mesh.Tube(t=>Curve(pad,pad+reach*.774f+Vector3.down*.043f,pad+reach,t),
-                        t=>new Vector2(.031f,.061f)*Pow(1-t,.527f),t=>Mix(chitin,Colors.Accent,t),
+                        t=>new Vector2(.031f,.061f)*Pow(1-t,.527f)*(1+power*.49f*MouthRelief(art,t,0).x),
+                        t=>MouthPaint(art,Mix(chitin,Colors.Accent,t),t,.29f+.36f*t),
                         _=>head,Finish.Satin,15,10,Vector3.right);
                 }
-                mesh.Oval(pad,new Vector3(.051f,.124f,.081f),chitin,head,Finish.Velvet,
-                    Quaternion.Euler(25,0,s*11),16,12,Colors.Accent);
+                mesh.Oval(pad,new Vector3(.051f,.124f,.081f),Mix(chitin,art.Ink,power),head,Finish.Velvet,
+                    Quaternion.Euler(25,0,s*11),16,12,Mix(Colors.Accent,art.Tip,power));
             }
             Bud(Trait.Coil,first,seat);
         }
@@ -152,7 +169,8 @@ namespace Wildform
             mesh.Oval(tip,new Vector3(.699f,.46f,.419f)*r,leather,head,Finish.Enamel,default,25,16);
             mesh.Oval(tip+new Vector3(-.186f,.151f,-.361f)*r,new Vector3(.139f,.079f,.051f)*r,
                 Mix(cream,leather,.374f),head,Finish.Enamel);
-            if(genes.AspectRank(Trait.ButtonSnout)>0)AspectNose(Trait.ButtonSnout,tip,r);
+            if(genes.AspectRank(Trait.ButtonSnout)>0)
+                SculptNoseRange(Trait.ButtonSnout,tip,r,first,mesh.Count);
             Bud(Trait.ButtonSnout,first,seat);
         }
     }

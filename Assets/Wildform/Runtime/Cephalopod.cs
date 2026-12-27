@@ -18,15 +18,21 @@ namespace Wildform
             bool crowded=Has(Trait.ManyEyes) || Has(Trait.FacetEyes) || Has(Trait.MysticEyes);
             var at=Cheek(0,crowded?-.241f:-.048f);
             float size=Min(width,height)*(.661f+.343f*rank)*(crowded?.76f:1);
-            mesh.Oval(at,new Vector3(.318f,.318f,.184f)*size,Colors.Ink,head,Finish.Velvet);
-            for(int i=0;i<2;i++)
-            {
-                float direction=i==0?1:-1;
-                mesh.Tube(t=>at+new Vector3(0,direction*(.079f-.099f*t*t),-.309f*t)*size,
-                    t=>new Vector2(.143f,.089f)*(size*Pow(1-t,.64f)),t=>Mix(Mouth,Bone,t*t*.562f),
-                    _=>i==0?head:jaw,Finish.Enamel,16,14);
-            }
             int pairs=genes[Modifier.ArmPairs];
+            var art=new SurfaceArt(genes,Trait.ArmCrown);
+            bool fitted=art.Family!=Aspect.None;
+            if(fitted)ArmRosette(art,at,size,pairs);
+            else
+            {
+                mesh.Oval(at,new Vector3(.318f,.318f,.184f)*size,Colors.Ink,head,Finish.Velvet);
+                for(int i=0;i<2;i++)
+                {
+                    float direction=i==0?1:-1;
+                    mesh.Tube(t=>at+new Vector3(0,direction*(.079f-.099f*t*t),-.309f*t)*size,
+                        t=>new Vector2(.143f,.089f)*(size*Pow(1-t,.64f)),t=>Mix(Mouth,Bone,t*t*.562f),
+                        _=>i==0?head:jaw,Finish.Enamel,16,14);
+                }
+            }
             for(int pair=0;pair<pairs;pair++)
             for(int side=-1;side<=1;side+=2)
             {
@@ -41,6 +47,7 @@ namespace Wildform
                 length*=genes.Scale(Modifier.MuzzleLength);
                 float radius=size*(club?.083f:.161f)*genes.Scale(Modifier.MuzzleWidth)*Sqrt(Min(1,5f/pairs));
                 float drop=Max(.04f,(hasProfile?headY/skullHeight:lift)-.221f);
+                float phase=pair*1.73f;
                 Vector3 Path(float t)
                 {
                     float curl=Sin(PI*t);
@@ -49,6 +56,14 @@ namespace Wildform
                     spread*=Lerp(1,genes.Scale(Modifier.ArmSpread),Ease(0,.73f,t));
                     wave*=Sqrt(genes.Scale(Modifier.ArmFlex));
                     var offset=size*(outward*spread+across*(wave*t+.106f*curl));
+                    float reach=t;
+                    if(fitted)
+                    {
+                        // Fit the joints along the sculpted arm itself.
+                        var bend=ArmBend(art,t,phase);
+                        offset+=size*(outward*bend.x+across*bend.y);
+                        reach*=1+bend.z;
+                    }
                     offset.y+=genes[Modifier.MuzzleCurve]*.062f*t*t;
                     offset.y-=size*(club?.335f:.268f)*t;
                     offset.y+=size*(club?.141f:.362f)*t*t*t;
@@ -60,7 +75,7 @@ namespace Wildform
                         offset.y=y/Sqrt(1+y*y/(drop*drop));
                         offset.x+=s*(offset.y-y)*.63f;
                     }
-                    offset.z=(crowded?.09f:.156f)*size-length*t+(club?0:.302f*Pow(t,6));
+                    offset.z=(crowded?.09f:.156f)*size-length*reach+(club?0:.302f*Pow(t,6));
                     return at+offset;
                 }
                 float Radius(float t) => radius*(club?
@@ -71,29 +86,32 @@ namespace Wildform
                     chain[j]=Joint((club?"Club ":"Arm ")+arms.Count+"."+j,Path(j/6f),j==0?head:chain[j-1]);
                 arms.Add((chain,s*angle,club));
                 Skin Weight(float t)=>t<.092f?new Skin(head,chain[0],Ease(0,.092f,t)):Chain(chain,(t-.092f)/.908f);
-                var element=genes.AspectOf(Trait.ArmCrown);
-                if(element!=Aspect.None)
+                if(fitted)
                 {
-                    float power=Power(Trait.ArmCrown);
-                    Vector3 Arm(float t)
+                    // The two sucker rows become luminous inlays on the
+                    // oral face, including on the flared catching clubs.
+                    Color Pigment(float t,float a)
                     {
-                        float twist=element switch {
-                            Aspect.Frost=>.09f*t, Aspect.Bloom=>.15f*Sin(7*t),
-                            Aspect.Storm=>.14f*Sin(t*PI*5),Aspect.Moon=>-.28f*Sin(PI*t),
-                            Aspect.Sun=>.14f*Sin(PI*t),_=>0
-                        };
-                        return Path(t)+power*t*twist*across;
+                        float u=Cos(a),v=s*Sin(a);
+                        float edge=Pow(Abs(u),6);
+                        float vein=Rounded(u/.16f);
+                        float rows=Rounded((Abs(u)-.49f)/.19f)*Ease(.17f,.61f,v);
+                        float ripple=.5f+.5f*Cos(Tau*(t*(club?14:10)+.17f*Sign(u)));
+                        float cups=rows*ripple*ripple*(club?Ease(.73f,.85f,t):1);
+                        float light=.12f+.48f*t+.086f*Cos(15*t+phase+3*u);
+                        return art.Paint(light+.53f*cups+.38f*edge+.23f*vein);
                     }
-                    if(element==Aspect.Fire)Blaze(Arm,Weight,across,radius,power,s*pair,1,false);
-                    else
+                    Vector2 Profile(float t)
                     {
-                        Vane(element,Arm,Weight,across,radius*(1+.58f*power),radius*.61f,power,pair,
-                            0,element==Aspect.Moon,t=>Radius(t)/radius*(1+.34f*Sin(PI*t)),41,14);
-                        Thread(Arm,Weight,.043f,Mid(element),Light(element),
-                            element==Aspect.Storm?Detail.Bolt:Detail.Inlay,38);
-                        if(element==Aspect.Bloom)Daisy(Arm(.92f),Vector3.back,radius,Weight(.92f),pair);
-                        if(club)Jewel(Arm(.91f),Vector3.one*radius*1.82f,Weight(.91f),element);
+                        var section=TendrilSection(art,t,phase);
+                        // Keep adjacent arms together around the beak.
+                        float room=.54f+.46f*Ease(0,.26f,t);
+                        return Radius(t)*Vector2.Lerp(Vector2.one,section,room);
                     }
+                    bool crystal=art.Family==Aspect.Frost;
+                    mesh.Tube(Path,Profile,t=>Pigment(t,0),Weight,Finish.Petal,80,
+                        crystal?12:24,across,crystal?0:.08f*art.Strength,Pigment);
+                    DetailRange(begin,TendrilMaterial(art),phase);
                     Sprout(Trait.ArmCrown,pair+1,begin,Path(0));
                     continue;
                 }
@@ -129,6 +147,78 @@ namespace Wildform
                 Sprout(Trait.ArmCrown,pair+1,begin,Path(0));
             }
             Bud(Trait.ArmCrown,first,at);
+        }
+
+        // One pleated cup holds the arms together. Its folds turn into
+        // the two moving jaws and pick up the same finish as the arms.
+        void ArmRosette(SurfaceArt art,Vector3 at,float size,int pairs)
+        {
+            const int rings=24;
+            int lobes=2*(pairs>=5?pairs-1:pairs);
+            int sides=Max(48,lobes*10);
+            int first=mesh.Count;
+            var section=TendrilSection(art,.36f,0);
+            for(int i=0;i<=rings;i++)
+            {
+                float theta=PI*i/rings;
+                float r=Max(0,Sin(theta));
+                int start=mesh.Count;
+                for(int j=0;j<sides;j++)
+                {
+                    float angle=Tau*j/sides;
+                    float rib=.5f-.5f*Cos(lobes*angle);
+                    float lip=r*(.33f+(.039f*section.x+.035f)*rib);
+                    float z=-.18f*Cos(theta)-r*r*(.087f*rib+.065f*section.y);
+                    var p=at+size*new Vector3(lip*Sin(angle),lip*Cos(angle),z);
+                    mesh.Point(p,art.Paint(.09f+r*(.17f+.32f*rib)),head,Finish.Petal,
+                        r*Sin(angle),r*Cos(angle),r);
+                }
+                if(i>0)mesh.Band(start-sides,sides,true);
+                if(i==0 || i==rings)mesh.Pole(start,sides,i==0?Vector3.back:Vector3.forward);
+            }
+            DetailRange(first,TendrilMaterial(art));
+            for(int i=0;i<2;i++)
+            {
+                int start=mesh.Count;
+                float direction=i==0?1:-1;
+                mesh.Tube(t=>at+size*new Vector3(0,direction*(.096f-.114f*t*t),-.36f*t),
+                    t=>size*Pow(1-t,.63f)*Vector2.Scale(new Vector2(.104f,.087f),TendrilSection(art,t,0)),
+                    t=>art.Paint(.3f+.68f*t),_=>i==0?head:jaw,Finish.Petal,32,16);
+                DetailRange(start,TendrilMaterial(art));
+            }
+        }
+
+        // Radial splay, sweep across the neighbouring fold, forward reach.
+        // The reach is constant along an arm to keep the tip from doubling back.
+        static Vector3 ArmBend(SurfaceArt art,float t,float phase)
+        {
+            float arc=Sin(PI*t),wave=Sin(8*t+phase);
+            float wind=12*t+phase;
+            float fold=Asin(Sin(wind));
+            Vector3 family=art.Family switch {
+                Aspect.Fire=>new(.32f*t*wave,.17f*t*Cos(wind),.06f),
+                Aspect.Frost=>new(.21f*t,.12f*t*fold,.14f),
+                Aspect.Bloom=>new(.41f*arc,-.39f*t*wave,-.11f),
+                Aspect.Storm=>new(.26f*t*fold,.17f*t*Sin(wind),.04f),
+                Aspect.Moon=>new(-.47f*arc,.39f*t,.09f),
+                _=>new(.44f*t,.16f*arc,.12f)
+            };
+            Vector3 branch=art.Path switch {
+                AspectBranch.Phoenix=>new(.63f*t*t-.22f*arc,.23f*t*wave,.18f),
+                AspectBranch.Caldera=>new(-.28f*t,.14f*t*fold,-.18f),
+                AspectBranch.Glacier=>new(.16f*arc,.11f*t,.29f),
+                AspectBranch.Snowfall=>new(.34f*t*wave,.47f*arc,.04f),
+                AspectBranch.Orchard=>new(.52f*arc-.31f*t,.24f*t*wave,-.19f),
+                AspectBranch.Briar=>new(.29f*t*fold,-.47f*arc,-.07f),
+                AspectBranch.Tempest=>new(.39f*t*Cos(wind),.39f*t*Sin(wind),.09f),
+                AspectBranch.Lightning=>new(.32f*t*fold,.21f*t*Asin(Cos(wind)),.24f),
+                AspectBranch.Aurora=>new(.58f*arc,.46f*t*wave,.21f),
+                AspectBranch.Eclipse=>new(-.41f*t,.52f*arc,-.17f),
+                AspectBranch.Daybreak=>new(.73f*t,-.26f*t,.04f),
+                AspectBranch.Starfall=>new(-.33f*arc,.17f*t*Sin(wind),.4f),
+                _=>family
+            };
+            return Vector3.Lerp(family,branch,art.Power)*(.37f+.63f*art.Strength);
         }
 
         static float Pulse(float cycle)

@@ -101,6 +101,9 @@ namespace Wildform
             {
                 float tap=Lerp(girth,radius,Pow(t,.8f));
                 tap*=1+.11f*mature*Sin(PI*t*2);
+                // Carry the shape of the lobes through the stock without
+                // changing the shared body ring or squeezing the hinge.
+                if(art.Strength>0)tap*=Lerp(1,art.Width(t),Ease(0,.32f,t)*Ease(.97f,.79f,t));
                 tap*=1-.92f*Ease(.96f,1,t);
                 return new Vector2(1,.93f)*tap;
             }
@@ -126,15 +129,22 @@ namespace Wildform
                     var dye=Mix(tint[j],Colors.Base,.84f*Ease(.04f,.86f,t));
                     float line=Pow(Abs(d.x),7);
                     dye=Mix(dye,Colors.Ink,(.29f+.35f*line)*Ease(.16f,.91f,t));
-                    dye=Mix(dye,art.Paint(.01f+.09f*line),art.Strength*Ease(.92f,1,t));
+                    if(art.Strength>0)
+                    {
+                        float flute=art.Flute(t,Tau*j/sides);
+                        float rib=.118f*flute*art.Strength*Ease(.03f,.39f,t)*Ease(1,.87f,t);
+                        p+=(section.Point(d)-section.Point(Vector2.zero))*rib;
+                        float stop=.31f+.35f*t+.147f*d.y+.16f*flute;
+                        float coverage=art.Strength*Ease(.61f-.58f*art.Strength,1-.67f*art.Strength,t);
+                        dye=Mix(dye,art.Paint(stop),Max(art.RootDye(t),coverage));
+                    }
                     mesh.Point(Bind(p),dye,skin,Finish.Coat,d.x,d.y,t);
                 }
                 mesh.Band(ring-sides,sides);
                 if(i==TailRings)mesh.Pole(ring,sides,section.Axis);
             }
             if(art.Family!=Aspect.None)
-                SurfaceRange(tailStart,Detail.TailDock,i=>
-                    new Vector4(0,.193f*Ease(.83f,1,mesh.Parameters(i).w),0,0));
+                DetailRange(tailStart,Detail.TailDock);
 
             foilRays=new int[2*ForkLinks+1];
             foilRays[0]=fork;

@@ -169,7 +169,7 @@ namespace Wildform
                 bool forms=i==WildformGame.FormsPage, aspects=i==WildformGame.AspectPage;
                 var tab=Box(x+18+i%6*tabWidth,91+(i/6)*34,tabWidth,32);
                 bool selected=i==game.Page;
-                bool hover=Target(tab,Command.Tab,i,forms?"Starting forms  ·  F":aspects?"Part aspects  ·  V":null);
+                bool hover=Target(tab,Command.Tab,i,forms?"Forms  ·  F":aspects?"Part aspects  ·  V":null);
                 bool filled=aspects?game.Displayed.AspectCount>0:!forms && System.Array.Exists(Catalogue.Groups[i],game.Displayed.Has);
                 if(selected || hover || forms || aspects)
                     Plate(Inset(tab,1),selected?Hex(0x376354):hover?Hex(0x275448):aspects?Hex(0x234a45):Hex(0x3b4532),6);
@@ -200,45 +200,33 @@ namespace Wildform
         void FormsPanel(float x,float w)
         {
             var cx=x+w*.5f;
-            bool variants=game.OnVariations;
+            var grid=FormGrid.For(game.Row);
+            bool mythical=grid==FormGrid.Mythical;
             float segment=(w-40)*.5f;
             string key=game.Pad?"   Y":"   F";
-            Button(Box(x+16,208,segment,36),Command.Select,"Starting forms"+(variants?key:""),16,!variants,variants?0:game.Row);
-            Button(Box(x+24+segment,208,segment,36),Command.Select,"Variations"+(variants?"":key),16,variants,variants?game.Row:Form.All.Length);
-            int cols=variants?WildformGame.VariationColumns:Form.Columns;
-            int offset=variants?Form.All.Length:0;
-            var forms=variants?Variations.All:Form.All;
+            Button(Box(x+16,208,segment,36),Command.Select,"Realistic"+(mythical?key:""),16,!mythical,
+                mythical?FormGrid.Realistic.Indices[0]:game.Row);
+            Button(Box(x+24+segment,208,segment,36),Command.Select,"Mythical"+(mythical?"":key),16,mythical,
+                mythical?game.Row:FormGrid.Mythical.Indices[0]);
             const float margin=16,gap=5;
-            float cardWidth=(w-2*margin-gap*(cols-1))/cols;
-            float cell=509f/(variants?WildformGame.VariationRows:Form.Rows);
-            for(int i=0;i<forms.Length;i++)
+            float cell=509f/grid.Rows;
+            for(int i=0;i<grid.Indices.Length;i++)
             {
-                var form=forms[i];
-                int row=i/cols,index=i+offset;
-                int inRow=Min(cols,forms.Length-row*cols);
-                float col=i%cols+.5f*(cols-inRow);
-                // A lone variation uses the complete last row. Put the
-                // portrait beside its name so the silhouette can be larger.
-                bool wide=variants && inRow==1;
-                Rect card=wide?Box(x+margin,251+row*cell,w-2*margin,cell-gap):
-                    Box(x+margin+col*(cardWidth+gap),251+row*cell,cardWidth,cell-gap);
+                int index=grid.Indices[i];
+                var form=Form.RecipeAt(index);
+                int row=i/grid.Columns,col=i%grid.Columns;
+                int inRow=Min(grid.Columns,grid.Indices.Length-row*grid.Columns);
+                float cardWidth=(w-2*margin-gap*(inRow-1))/inRow;
+                Rect card=Box(x+margin+col*(cardWidth+gap),251+row*cell,cardWidth,cell-gap);
                 bool hover=Target(card,Command.Template,index);
                 bool selected=index==game.Row;
                 Frame(card,hover||selected?Hex(0x234d41):Hex(0x143936),selected?Gold:hover?Ivory:Hex(0x456354),12);
-                float portraitX=wide?card.center.x-card.width*.205f:card.center.x;
-                float titleX=wide?card.center.x+card.width*.184f:card.center.x;
-                float titleY=wide?card.center.y-12:card.yMax-(variants?39:14);
-                float textWidth=wide?card.width*.49f:cardWidth;
-                float h=wide?card.height-6:Min((cardWidth-4)*.8f,card.height-(variants?52:24));
-                float centerY=wide?card.center.y:card.center.y-(variants?22:10);
-                Paint(Center(portraitX,wide?centerY:card.center.y-9,wide?h*1.4f:cardWidth,card.height-10),
-                    Pen.Aura,Alpha(Gold,.14f));
-                Portrait(index,Center(portraitX,centerY,h*1.25f,h));
-                TextAt(Center(titleX,titleY,textWidth-6,wide?31:24),form.Name,wide?22:variants?17:15,
-                    selected?Gold:Ivory,TextAnchor.MiddleCenter,true,fit:true);
-                if(variants)
-                    TextAt(Center(titleX,wide?card.center.y+15:card.yMax-17,textWidth-8,22),
-                        form.Basis==null?"From blank":"From "+form.Basis.Name,13,Mint,TextAnchor.MiddleCenter,fit:true);
+                float h=Min((cardWidth-4)*.8f,card.height-(mythical?38:24));
+                float centerY=card.center.y-(mythical?16:10);
+                Paint(Center(card.center.x,centerY,cardWidth,card.height-10),Pen.Aura,Alpha(Gold,.14f));
+                Portrait(index,Center(card.center.x,centerY,h*1.25f,h));
+                TextAt(Center(card.center.x,card.yMax-(mythical?23:14),cardWidth-6,24),form.Name,
+                    mythical?18:15,selected?Gold:Ivory,TextAnchor.MiddleCenter,true,fit:true);
                 if (game.Displayed.Matches(form.Genome))
                     Glyph(Mark.Check,card.xMax-12,card.y+12,15,Mint);
             }

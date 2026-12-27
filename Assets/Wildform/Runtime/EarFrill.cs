@@ -55,7 +55,7 @@ namespace Wildform
                     AspectBranch.Starfall=>new Vector4(.46f+train*Pow(bulge,1.47f),-.28f-.15f*f+.48f*low,.19f+.23f*bend,.14f),
                     _=>basis
                 };
-                var v=Vector4.Lerp(native,Vector4.Lerp(basis,branch,art.Power),art.Strength);
+                var v=Vector4.Lerp(native,Vector4.Lerp(basis,branch,art.Power),.39f+.61f*art.Strength);
                 span=v.x;
                 turn=v.y*room;
                 arch=v.z;
@@ -66,8 +66,8 @@ namespace Wildform
 
             public Vector3 Offset(float t,float theta,float k)
             {
-                float u=t*Lerp(1,span,Ease(.02f,.79f,t));
-                float slope=theta+turn*t*t+flame*t*Sin(2.3f*PI*t);
+                float u=t*Lerp(1,span,.36f+.64f*Ease(0,.79f,t));
+                float slope=theta+turn*t*(.36f+.64f*t)+flame*t*Sin(2.3f*PI*t);
                 float y=arch*t*t*t+pleat*t*(1-.46f*t);
                 return new Vector3(Cos(slope)*u,Sin(slope)*u,y+.073f*k*Sin(Tau*t)*u);
             }
@@ -116,8 +116,7 @@ namespace Wildform
                     z=Lerp(z,z*.56f+size*(offset.z+d*curl*art.Power),power);
                     var p=origin+new Vector3(s*size*offset.x,size*offset.y,z-membrane);
                     float wave=.5f+.5f*Sin(19*t+12*f+3*pleat);
-                    var natural=Mix(Colors.Ink,Colors.Accent,.27f+.64f*t);
-                    var colour=PinnaLining(art,t,pleat*.79f,Sin(phi),wave,natural);
+                    var colour=PinnaLining(art,t,pleat*.79f,Sin(phi),wave);
                     colour=Mix(colour,art.Light,power*ridge*t*.37f);
                     if(art.Family==Aspect.Fire || art.Path==AspectBranch.Starfall)
                         colour=art.RadiantWeb(colour,t,pleat,wave);
@@ -142,7 +141,7 @@ namespace Wildform
                 float radius=.039f*(polar?.69f:1)*(j%2==1?.77f:1);
                 var edge=art.Paint(art.Path is AspectBranch.Caldera or AspectBranch.Eclipse?.74f:.94f);
                 mesh.Tube(Ray,t=>Vector2.one*radius*Pow(1-t,.66f),
-                    t=>Mix(Mix(Colors.Base,art.Ink,power),edge,Ease(.05f,.84f,t)),Bind,Finish.Enamel,32,8,Vector3.forward);
+                    t=>Mix(art.Ink,edge,Ease(.05f,.84f,t)),Bind,Finish.Enamel,32,8,Vector3.forward);
                 DetailRange(start,Detail.Helix,6f*j/gaps,drift);
             }
         }

@@ -9,6 +9,7 @@ namespace Wildform
         public Genome Genome { get; private set; }
         public readonly float Angle;
         public readonly Form Basis;
+        public bool IsMythical { get; private set; }
         readonly float? elevation;
 
         /// <summary>Package any custom design as an editable recipe. An optional
@@ -28,6 +29,12 @@ namespace Wildform
             Angle=angle;
             Genome=new Genome();
             foreach (var pair in parts) Genome=Genome.With(pair.Part,pair.Rank);
+        }
+
+        internal Form Mythical()
+        {
+            IsMythical=true;
+            return this;
         }
 
         Form Extend(params (Proportion Part,int Steps)[] sizes)
@@ -91,23 +98,23 @@ namespace Wildform
         public float Elevation => elevation??ElevationFor(Genome);
 
         public static readonly Form[] All = {
-            new("Kitsune",33,(Length,2),(Lithe,5),(WedgeHead,4),(TaperNeck,4),(Ears,5),(Snout,5),(SlitEyes,2),(Mask,4),
-                (Striders,4),(Paws,2),(SpiritTails,5),(Fur,3),(Insulation,2)),
+            new Form("Kitsune",33,(Length,2),(Lithe,5),(WedgeHead,4),(TaperNeck,4),(Ears,5),(Snout,5),(SlitEyes,2),(Mask,4),
+                (Striders,4),(Paws,2),(SpiritTails,5),(Fur,3),(Insulation,2)).Mythical(),
             new Form("Dragon",59,(Length,4),(Lithe,2),(RidgedHead,5),(ArchNeck,5),(SweptHorns,5),(SlitEyes,5),(Fangs,5),
-                (Haunches,4),(Claws,5),(BatWings,5),(Spines,4),(SpadeTail,5),(Scales,4),(Fire,4)).Specialize(Branch.ArmoredJaw),
+                (Haunches,4),(Claws,5),(BatWings,5),(Spines,4),(SpadeTail,5),(Scales,4),(Fire,4)).Specialize(Branch.ArmoredJaw).Mythical(),
             new("Elephant",48,(Bulk,5),(Length,3),(DomedHead,4),(HeavyNeck,4),(FanEars,5),(BeadEyes,3),(Trunk,5),(Tusks,4),
                 (Pillars,5),(WideFeet,5),(TaperTail,3),(Hide,5)),
             new Form("Phoenix",33,(Upright,4),(FineHead,4),(HighNeck,3),(PlumeCrest,5),(Beak,5),(KeenEyes,5),(Stilts,3),(Talons,4),
-                (Wings,5),(PlumeTail,5),(Feathers,5),(Fire,5)).Specialize(Branch.HookedBeak,Branch.FlameTrain),
+                (Wings,5),(PlumeTail,5),(Feathers,5),(Fire,5)).Specialize(Branch.HookedBeak,Branch.FlameTrain).Mythical(),
             new("Snake",52,(Length,3),(Sinuous,5),(DiamondHead,5),(NarrowNeck,4),(SlitEyes,4),(ForkedTongue,5),(TaperTail,4),(Scales,3),(Bands,3),(Verdant,5)),
             new("Shark",63,(Streamlined,5),(Length,3),(BroadHead,4),(FlushNeck,4),(BeadEyes,4),(Maw,5),(CrescentTail,5),
                 (DorsalFin,5),(BladeFins,5),(Countershade,4),(Sleek,5)),
             new("Squid",49,(Mantled,5),(Length,3),(FineHead,3),(FlushNeck,3),(KeenEyes,4),(ArmCrown,5),
                 (MantleFins,5),(Chromatophores,5)),
             new Form("Unicorn",58,(Length,4),(Lithe,2),(EquineHead,5),(ArchNeck,5),(Ears,2),(BeadEyes,2),
-                (Horn,5),(FlowMane,5),(SilkenTail,5),(Striders,5),(Hooves,5),(Insulation,2)).Specialize(Branch.SpiralHorn,Branch.Fetlocks),
+                (Horn,5),(FlowMane,5),(SilkenTail,5),(Striders,5),(Hooves,5),(Insulation,2)).Specialize(Branch.SpiralHorn,Branch.Fetlocks).Mythical(),
             new Form("Griffin",69,(Length,3),(Lithe,3),(FineHead,3),(TaperNeck,5),(TuftEars,3),(KeenEyes,4),
-                (Beak,5),(Wings,5),(Haunches,4),(RaptorFeet,4),(TuftTail,5),(Feathers,4)).Specialize(Branch.HookedBeak),
+                (Beak,5),(Wings,5),(Haunches,4),(RaptorFeet,4),(TuftTail,5),(Feathers,4)).Specialize(Branch.HookedBeak).Mythical(),
             new Form("Stegosaurus",67,(Bulk,4),(Length,5),(FineHead,4),(NarrowNeck,5),(BeadEyes,1),
                 (Beak,1),(Pillars,5),(WideFeet,4),(Pebbled,4),(Plates,5),(Tail,5))
                 .Specialize(Branch.StoutStride,Branch.KitePlates,Branch.SpearTail),
@@ -128,7 +135,7 @@ namespace Wildform
                 .Specialize(Branch.ClubFeelers,Branch.MosaicWings),
             new Form("Mossbell",38,(Length,1),(DomedHead,2),(HeavyNeck,2),(FanEars,5),(ButtonSnout,4),
                 (MysticEyes,2),(Paws,3),(Fur,2),(TaperTail,4),(Shell,5),(Amber,3))
-                .Imbue(FanEars,Aspect.Bloom,5).Imbue(TaperTail,Aspect.Bloom,4).Imbue(Shell,Aspect.Bloom,5),
+                .Imbue(FanEars,Aspect.Bloom,5).Imbue(TaperTail,Aspect.Bloom,4).Imbue(Shell,Aspect.Bloom,5).Mythical(),
             new Form("Pterodactyl",51,(Lithe,4),(Length,2),(FineHead,3),(TaperNeck,5),(KeenEyes,4),
                 (CranialBlade,5),(Beak,5),(BatWings,5),(Stilts,3),(Talons,3)).Specialize(Branch.SpearBeak,Branch.SailWings),
             new Form("Lion",51,(Length,5),(Bulk,1),(BroadHead,4),(HeavyNeck,3),(RoundEars,3),
@@ -142,7 +149,7 @@ namespace Wildform
                 (SweptHorns,5),(KeenEyes,4),(FrilledEars,4),(BladeFins,5),(TaperTail,5),
                 (Scales,4),(Frost,4),(Amphibious,3),(FlowMane,5))
                 .Imbue(SweptHorns,Aspect.Sun,5)
-                .Extend((Proportion.BodyLength,21),(Proportion.TailLength,7)),
+                .Extend((Proportion.BodyLength,21),(Proportion.TailLength,7)).Mythical(),
             new Form("Sauropod",62,(Length,5),(Bulk,5),(FineHead,3),(HighNeck,5),
                 (BeadEyes,3),(Snout,2),(Pillars,5),(WideFeet,5),(TaperTail,5),(Pebbled,4),(Verdant,2))
                 .Specialize(Branch.TowerNeck)

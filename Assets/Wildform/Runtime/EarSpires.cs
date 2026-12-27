@@ -132,7 +132,7 @@ namespace Wildform
             for(int i=0;i<=rings;i++)
             {
                 float t=i/(float)rings;
-                float k=art.Grow(t),p=art.At(t),open=k*Ease(.06f,.45f,t);
+                float k=art.Grow(t),p=art.At(t),open=.43f+.57f*k;
                 var ear=tuft?EarBlade.Brush(art,t):EarBlade.Long(art,t);
                 float bow=Sin(PI*t);
                 var axis=new Vector3((sweep+.087f*t)*t+roll*(.711f*t*t-.319f*bow),
@@ -142,7 +142,9 @@ namespace Wildform
                 var center=origin+axis;
                 float profile=tuft?Pow(1-t,.724f)*(1.073f+.355f*bow):Pow(1-t,.43f)*(.738f+.617f*bow);
                 profile*=1+mature*(1-open)*(tuft?.192f*bow-.231f*t*t:.187f*Sin(2.51f*PI*t));
-                float breadth=w*Max(.001f,profile);
+                // The low folds gather together at the temple. Preserve
+                // their individual cross sections down to the hinge.
+                float breadth=w*Max(.001f,profile)*(.32f+.68f*Ease(0,.28f,t));
                 int start=mesh.Count;
                 for(int j=0;j<sides;j++)
                 {
@@ -166,7 +168,6 @@ namespace Wildform
                         open*(.69f*Lerp(shell,ridge,p)+.61f*rim-.51f+.14f*t*u);
                     var pt=center+breadth*(across*(u*acrossScale)+Vector3.back*depth);
                     float warmth=Ease(.16f,.4f,t);
-                    var baseTone=Mix(Colors.Base,Mix(Hex(0xf59295),Colors.Accent,.168f),front*warmth*(1-rim));
                     float line=Pow(.5f+.5f*fold,6);
                     float tint=.13f+.46f*t+.18f*rim+.19f*line+.27f*inlay;
                     if(art.Family==Aspect.Bloom)tint+=.17f*Rounded(u/.13f);
@@ -191,12 +192,12 @@ namespace Wildform
                     var colour=art.Paint(Lerp(tint,target,p)+score);
                     if(art.Path==AspectBranch.Orchard)
                         colour=Mix(colour,Hex(0x396635),p*(1-Ease(.12f,.46f,t)));
-                    mesh.Point(pt,Mix(baseTone,colour,k),Bind(t),Finish.Petal,u,v,t);
+                    mesh.Point(pt,Shade(colour,.71f+.29f*k),Bind(t),Finish.Petal,u,v,t);
                 }
                 if(i>0)mesh.Band(start-sides,sides,s<0);
                 if(i==rings)mesh.Pole(start,sides,Vector3.up);
             }
-            int centerIndex=mesh.Point(origin,Colors.Base,Bind(0),Finish.Petal);
+            int centerIndex=mesh.Point(origin,art.Ink,Bind(0),Finish.Petal);
             for(int j=0;j<sides;j++)
             {
                 int left=first+j,right=first+(j+1)%sides;
@@ -220,7 +221,7 @@ namespace Wildform
                 float u=Cos(j*Tau/sides);
                 int border=mesh.Count;
                 mesh.Tube(t=>FromRim(t,j),t=>Vector2.one*w*(silk?.029f:.079f)*Sin(PI*t),
-                    t=>Mix(Colors.Base,art.Paint(shadow?.8f:rock?.63f:.72f+.21f*t),art.Grow(t)),
+                    t=>Shade(art.Paint(shadow?.8f:rock?.63f:.72f+.21f*t),.71f+.29f*art.Grow(t)),
                     Bind,Finish.Enamel,rings,6,across);
                 SurfaceRange(border,Detail.Helix,i=>Motion(mesh.Parameters(i).w,u));
             }
@@ -230,11 +231,15 @@ namespace Wildform
             for(int j=0;j<locks;j++)
             {
                 float f=j/(locks-1f);
+                float join=.13f+.12f*f;
                 float root=tuft?.33f+.41f*f:.3f+.49f*f;
                 float q=.27f+.73f*stage/5f;
-                float k=art.Grow(.81f),p=art.At(.81f);
+                float k=.43f+.57f*art.Grow(.81f),p=art.At(.81f);
                 int seam=tuft?6:5;
                 var a=FromRim(root,seam);
+                float Base(float t)=>Lerp(join,root,Clamp01(1.86f*t));
+                float Free(float t)=>Ease(.06f,.56f,t);
+                float Along(float t)=>Lerp(Base(t),Lerp(root,1,t),Free(t));
                 var natural=FromRim(Min(.99f,root+.3f),5)-a;
                 if(tuft)natural+=h*new Vector3(s*(.46f-.12f*f),.51f*f-.146f,-.068f)*q;
                 else natural+=new Vector3(-.43f*w*s,.061f,-.079f);
@@ -247,12 +252,11 @@ namespace Wildform
                     lockAxis.x*=s;
                     lockAxis.z+=.04f*noise*t;
                     var terminal=Vector3.Lerp(native,h*q*lockAxis,k);
-                    // The first part of a lock lies against the ear. Let
-                    // the hair rise from the fold before it curls free.
-                    float gather=Ease(.014f,.37f,t);
-                    var stem=FromRim(root+.153f*t,seam)-a;
+                    // Draw the brush through the rolled margin. At each
+                    // join, the lock follows the ear's skin and flex.
+                    var stem=FromRim(Base(t),seam);
                     float stagger=tuft && j%2==0?.85f:1;
-                    return a+Vector3.Lerp(stem,terminal*stagger,gather);
+                    return Vector3.Lerp(stem,a+terminal*stagger,Free(t));
                 }
                 Vector2 Profile(float t)
                 {
@@ -272,14 +276,15 @@ namespace Wildform
                         AspectBranch.Briar=>.19f+.39f*t+.14f*rib,
                         _=>shade
                     };
-                    return Mix(Mix(Colors.Base,Colors.Accent,t),art.Paint(Lerp(shade,accent,p)),k);
+                    return Shade(art.Paint(Lerp(shade,accent,p)),.71f+.29f*k);
                 }
                 int start=mesh.Count;
-                mesh.Tube(Curl,Profile,t=>Pigment(t,0),_=>joint,Finish.Petal,26,12,Vector3.Cross(Vector3.forward,Curl(.28f)-a),0,Pigment);
+                mesh.Tube(Curl,Profile,t=>Pigment(t,0),t=>Bind(Along(t)),Finish.Petal,26,12,
+                    Vector3.Cross(Vector3.forward,Curl(.28f)-Curl(0)),0,Pigment);
                 SurfaceRange(start,silk?Detail.EarFilm:Detail.Pinna,i=>{
                     float t=mesh.Parameters(i).w;
-                    float phase=Lerp(.91f*Cos(seam*Tau/sides),f*4.7f,Ease(.04f,.9f,t));
-                    return new Vector4(0,Lerp(root,1,t),phase,flex*(1+.41f*t));
+                    float phase=Lerp(.91f*Cos(seam*Tau/sides),f*4.7f,Ease(.09f,.9f,t));
+                    return new Vector4(0,Along(t),phase,flex*(1+.41f*t*Free(t)));
                 });
             }
         }

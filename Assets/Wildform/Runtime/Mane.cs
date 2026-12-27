@@ -201,13 +201,17 @@ namespace Wildform
                 float f=i*2f/sections-1;
                 float angle=f*arc;
                 float margin=arc>=PI?1:Ease(1,.85f,Abs(f));
+                // Tuck the fold beneath the locks and cut the same notches
+                // through it, including the deep recession under Eclipse.
+                float fold=loft*(.46f+.177f*full+.023f*Cos(17*angle));
+                if(style.Stage>0)fold*=style.RuffLine(angle)*(1-.24f*style.Power);
                 int start=mesh.Count;
                 for(int j=0;j<sides;j++)
                 {
                     float phase=j*2*PI/sides;
                     float h=(.5f-.5f*Cos(phase))*margin;
-                    float radial=Lerp(-.191f,loft*(.46f+.177f*full+.023f*Cos(17*angle)),h);
-                    float depth=.357f+.107f*full-(.331f+.075f*full)*Sin(phase)*margin;
+                    float radial=Lerp(-.191f,fold,h);
+                    float depth=.357f+.107f*full-(.331f+.075f*full)*Sin(phase)*margin*(1-.17f*style.Power);
                     mesh.Point(Point(angle,radial,depth),Mix(rootTint,middle,.49f*h),head,
                         genes.HasChanges(Modifier.HairSilver)?Finish.Combed:Finish.Satin,
                         0,0,style.Stage>0?h*.43f:0);
@@ -233,8 +237,6 @@ namespace Wildform
                     float length=layer switch {0=>.942f,1=>1,2=>.762f,3=>.97f+.169f*Sin(seed),_=>.63f+.197f*Sin(seed)};
                     length*=loft*(.942f+.107f*Sin(3.9f*seed)+.104f*cheek+.173f*beard);
                     if(style.Stage>0)length*=style.RuffLine(angle);
-                    if(style.Path==AspectBranch.Eclipse)
-                        length*=1-.42f*style.Branch*(1-.46f*cheek);
                     float sweep=Sin(angle)*(.272f+.127f*Sin(seed)+.124f*full)*rank;
                     float curl=(.109f*Sin(seed*9.42f)+.053f*Cos(5*angle))*rank*(1+ringlet*.91f);
                     float halfWidth=step*(guard?.413f:1.014f)*(1-blown*(guard?.29f:.117f));

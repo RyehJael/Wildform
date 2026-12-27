@@ -293,8 +293,37 @@ namespace Wildform
                 ? hints[Mathf.Clamp(rank,0,hints.Length-1)] : null;
         }
 
+        // Mouths and feet share a carved surface. Their stage descriptions
+        // follow that surface instead of promising separate floating props.
+        static readonly Dictionary<Aspect,string[]> carved=new()
+        {
+            [Aspect.Fire]=new[]{"Curve the edges into tongues of fire.","Amber edges glow","Red fills the folds","Heat ripples form","Flames curl inward","Gold flares along the ridges"},
+            [Aspect.Frost]=new[]{"Cut facets of blue ice.","Frost rims the edges","Blue gathers in the cuts","Planes flatten","Ridges sharpen","Icy facets catch the light"},
+            [Aspect.Bloom]=new[]{"Fold the surface into overlapping leaves.","Green veins appear","The edges spread","Soft lobes form","Leaves cup inward","Lime tips frame deep green folds"},
+            [Aspect.Storm]=new[]{"Carve ripples of charged air.","Violet edges form","Dark bands deepen","Ripples gather","Folds bend sharply","Pale crests cross the ridges"},
+            [Aspect.Moon]=new[]{"Shape a silver crescent.","A lilac sheen forms","The edges narrow","Hollows deepen","The rim curves","Silver arcs frame the shadows"},
+            [Aspect.Sun]=new[]{"Flute the surface into rays of gold.","Amber spreads","Golden ridges form","The edges flare","Fine channels deepen","Gold shines along every ridge"}
+        };
+
+        static readonly Dictionary<AspectBranch,string[]> carvedPaths=new()
+        {
+            [AspectBranch.Phoenix]=new[]{"Sweep scarlet folds into golden tips.","Scarlet spreads","Gold lines appear","The edges turn up","Ridges lengthen","Red and gold ripple together"},
+            [AspectBranch.Caldera]=new[]{"Split volcanic glass with molten seams.","Deep red sets in","Black facets form","Fine cracks glow","The folds thicken","Lava traces the cuts"},
+            [AspectBranch.Glacier]=new[]{"Sharpen deep blue ridges.","Blue darkens","Ice planes widen","Pale seams form","The edges taper","Turquoise facets meet at a point"},
+            [AspectBranch.Snowfall]=new[]{"Round the ice into snowy folds.","Lilac gathers","White edges soften","The ridges round off","Fine stars glint","Pearl folds gleam in the light"},
+            [AspectBranch.Orchard]=new[]{"Shape rosy petals around pale centers.","Pink spreads","The rims soften","Petals curve","Pale centers open","Blossoms pattern the folds"},
+            [AspectBranch.Briar]=new[]{"Cut hooked ridges into dark wood.","Brown veins form","Green lines curl","The edges narrow","Barbs sharpen","Vines wind between the hooks"},
+            [AspectBranch.Tempest]=new[]{"Sweep blue folds into rolling waves.","Teal pools in the folds","The edges roll","White bands appear","Ridges lean back","Pale currents sweep across blue"},
+            [AspectBranch.Lightning]=new[]{"Set forked seams into violet ridges.","Purple deepens","The folds kink","Bright seams open","The edges sharpen","Current flashes through the seams"},
+            [AspectBranch.Aurora]=new[]{"Ripple with bands of polar light.","Pearl spreads","The edges undulate","Green shimmers","Lilac bands roll","Polar colors flow together"},
+            [AspectBranch.Eclipse]=new[]{"Carve violet arcs into shadow.","Violet gathers","Dark hollows form","The edges draw in","The rims turn black","Violet rings glow in shadow"},
+            [AspectBranch.Daybreak]=new[]{"Fan rose and gold into sunlight.","Rose spreads","Amber fills the cuts","Warm ridges open","The edges lift","Dawn streaks the folds"},
+            [AspectBranch.Starfall]=new[]{"Etch golden trails into dark folds.","The edges darken","Amber lines form","Points of light appear","Fine channels deepen","Stars glint between gold streaks"}
+        };
+
         public static string Stage(Genome g,Trait part,Aspect aspect,int rank)=>
             BarbelHints.Stage(g,part,aspect,AspectBranch.None,rank)??
+            (Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet && carved.TryGetValue(aspect,out var cut)?cut[Mathf.Clamp(rank,0,5)]:null)??
             EarHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             SideHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             BackHints.Stage(g,part,aspect,AspectBranch.None,rank)??
@@ -304,6 +333,7 @@ namespace Wildform
 
         public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
             BarbelHints.Stage(g,part,path.Parent,path.Id,rank)??
+            (Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet && carvedPaths.TryGetValue(path.Id,out var cut)?cut[Mathf.Clamp(rank,0,5)]:null)??
             EarHints.Stage(g,part,path.Parent,path.Id,rank)??
             SideHints.Stage(g,part,path.Parent,path.Id,rank)??
             BackHints.Stage(g,part,path.Parent,path.Id,rank)??

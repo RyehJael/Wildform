@@ -369,6 +369,7 @@ namespace Wildform
             {
                 float t=i/(float)TailRings;
                 var profile=Size(t);
+                float rootDye=art.RootDye(t);
                 var axisPoint=power>0?Path(t):Vector3.zero;
                 float upper=0,lower=0;
                 if(power>0 && kind==Trait.SpadeTail && t>.58f)
@@ -467,7 +468,7 @@ namespace Wildform
                         var stop=.31f+.37f*t+.146f*d.y+.109f*flute;
                         float coverage=Ease(0,.27f,t)*(.22f+.78f*power)*
                             (.35f+.65f*Ease(.68f-.71f*power,1.08f-.82f*power,t));
-                        coat=Mix(coat,art.Paint(stop),coverage);
+                        coat=Mix(coat,art.Paint(stop),Max(rootDye,coverage));
                     }
                     // This central loft shares its first band with the body.
                     // Keep a single surface ID across those triangles, so the

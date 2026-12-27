@@ -116,9 +116,11 @@ namespace Wildform
                     float length=(.38f+.284f*k)*(.89f+.179f*Sin(2.41f*j+row))*(1+1.049f*Nap);
                     var end=root+new Vector3(s*length,-.089f-.102f*row+.157f*u+Nap*(-.087f-.081f*row),-.264f+.277f*u);
                     var bend=root+new Vector3(s*.33f*length,.056f-.069f*row+.242f*Nap,-.204f+.08f*u);
+                    int strand=mesh.Count;
                     mesh.Tube(t=>Curve(root,bend,end,t),t=>Vector2.one*(.0073f*(1+Nap*.68f)*(1-t)),
                         t=>Mix(Mix(Colors.Base,lip,Nap),whisker,Ease(0,.28f,t)),_=>head,
                         Nap>0?Finish.Velvet:Finish.Satin,16,5,Vector3.up);
+                    MarkWhisker(strand,root);
                 }
             }
 
@@ -142,8 +144,6 @@ namespace Wildform
                 mesh.Tube(t=>Curve(from,bend,end,t),t=>Vector2.one*(.008f+.023f*Sin(PI*t)),
                     _=>Hex(0x120f10),_=>head,Finish.Velvet,18,9,Vector3.up);
             }
-            if(genes.AspectRank(Trait.Snout)>0)
-                AspectNose(Trait.Snout,basePoint+new Vector3(0,.117f,-.077f),noseSpan);
             ShapeNose(rimStart,mesh.Count,basePoint);
             Mount(first,tip,Quaternion.identity,new Vector3(width*skullWidth,height*skullHeight,skullDepth));
             Bud(Trait.Snout,first,tip);

@@ -163,20 +163,8 @@ namespace Wildform
                     var skin=lower ? new Skin(head,jaw,Ease(0,.484f,t)) : new Skin(head);
                     if(genes.AspectRank(Trait.Maw)>0)
                     {
-                        var element=genes.AspectOf(Trait.Maw);
-                        float power=Power(Trait.Maw);
-                        Vector3 Tooth(float u)
-                        {
-                            float curl=element switch {
-                                Aspect.Moon=>.067f,Aspect.Storm=>.046f*Sin(10*u),
-                                Aspect.Bloom=>-.034f,Aspect.Fire=>.061f*Sin(5*u),
-                                Aspect.Frost=>.018f,_=>.033f
-                            };
-                            return Curve(root,p+Vector3.right*s*.052f*size,tip,u)+
-                                size*power*Sin(PI*u)*Vector3.forward*curl;
-                        }
-                        Vane(element,Tooth,_=>skin,Vector3.forward,.054f*size,.047f*size,power,
-                            j,0,false,null,12,10);
+                        AspectQuill(Trait.Maw,q=>Curve(root,p+Vector3.right*s*.052f*size,tip,q),
+                            _=>skin,Vector3.forward,.044f*size,.041f*size,s);
                         continue;
                     }
                     mesh.Tube(q=>Curve(root,p+Vector3.right*s*.052f*size,tip,q),

@@ -753,13 +753,11 @@ namespace Wildform.EditorTools
                 }
                 Do(Command.Cancel);
                 int first=Form.All.Length,last=Form.RecipeCount-1;
-                Require(WildformGame.AdjacentForm(first,Vector2Int.left)==last &&
-                    WildformGame.AdjacentForm(last,Vector2Int.right)==first,"variation wrap");
                 for(int index=first;index<=last;index++)
                 {
                     var form=Form.RecipeAt(index);
                     Do(Command.Template,index);
-                    Require(game.OnVariations && game.Recipe==form && game.Displayed.Matches(form.Genome),form.Name+" template");
+                    Require(game.OnForms && game.Row==index && game.Recipe==form && game.Displayed.Matches(form.Genome),form.Name+" template");
                     Do(Command.Recipe);
                     Require(game.RecipeSheets>1 && game.RecipeSheet==0,form.Name+" page count");
                     Do(Command.RecipeSheet,-1);

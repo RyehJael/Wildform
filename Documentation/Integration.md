@@ -225,7 +225,7 @@ Use `design.Swims` and `design.MotionName(speed)` to derive motion labels from a
 
 ### Use the example library
 
-`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies 13 additional recipes. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
+`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies eight additional recipes. The designer groups both sources into Realistic and Mythical using `Form.IsMythical`. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
 
 ```csharp
 var example = System.Array.Find(Variations.All, item => item.Name == "Aurelith");
@@ -235,7 +235,7 @@ foreach (var step in start.StepsTo(example.Genome))
 Debug.Assert(start.Matches(example.Genome));
 ```
 
-Each variation has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
+Each of the eight examples has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
 
 Aurelith uses the Lion as its basis and keeps the default idle stance. `BeamReach` extends the base of the antlers. On palmate antlers it also opens the cups. At zero reach the same Aspect and path still shape the rim, shaft and tines. The antlers use their own surface shader and grow forks within the two skull attachments. `HairSilver` works on both mane types. The light trail comes from Moon's `Aurora` branch and the hanging gold from Sun's `Starfall`. The tufted tail has independent `BrushLength` and `TipCurl` settings. `EyeOpening` adjusts the lids on keen and slit eyes. `MarkBorder` supports in-place surface updates.
 

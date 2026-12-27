@@ -1,29 +1,21 @@
-# Wildform variations
+# Wildform recipes
 
-![Twelve creatures built with the same interchangeable parts](Gallery.jpg)
+![Wildform’s Realistic and Mythical forms](Gallery.jpg)
 
-Open **Forms → Variations** or press **F** twice from the part browser. Choose a portrait to edit the finished animal. To see how it was made, press **I** and choose **Start from**. Press **Space** or **Apply one step** to follow the changes. Hold to repeat. Use **W / S** to browse the pages for a single design. A click on a setting opens its editor if the part is fitted. Close the recipe and use **Z** to undo a step.
+Press **F** to open **Forms**. Press **F** again or controller **Y** to switch between **Realistic** and **Mythical**. Choose a portrait to edit the finished animal. To see how it was made, press **I** and choose **Start from**. Press **Space** or **Apply one step** to follow the changes. Hold to repeat. Use **W / S** to browse the pages for a single design. A click on a setting opens its editor if the part is fitted. Close the recipe and use **Z** to undo a step.
 
 Each name links to a complete `.wildform` file. Open it in a text editor and copy the whole line into Wildform with **Ctrl+V**. [Designs.txt](Designs.txt) lists the parts and settings in each finished design. Settings left at their natural values are omitted.
 
-| Variation | Start | Steps | Try this |
-| --- | --- | ---: | --- |
-| [Tiger](Tiger.wildform) | Lion | [61](Steps/Tiger.txt) | Try a shorter brush on the tail. Vary the scale and edging of Stripes. |
-| [Leopard](Leopard.wildform) | Lion | [59](Steps/Leopard.txt) | Give the same cat a lighter frame and a longer tail. Adjust Rosettes separately from the base coat. |
-| [Flowering Stag](Flowering%20Stag.wildform) | Moose | [72](Steps/Flowering%20Stag.txt) | Choose Bloom on the antlers. Switch Orchard to Briar to trade pink, leaf-shaped tines for curling thorns. |
-| [Dolphin](Dolphin.wildform) | Shark | [118](Steps/Dolphin.txt) | Narrow the muzzle. Try different dorsal positions and fluke angles. |
-| [Dragonfly](Dragonfly.wildform) | Blank | [150](Steps/Dragonfly.txt) | In Veined wings, decrease Taper and increase Separation to spread out the four lobes. |
-| [Sun Moth](Sun%20Moth.wildform) | Blank | [103](Steps/Sun%20Moth.txt) | Compare the veined wing settings with Dragonfly. Try removing the Sun Aspect and Mosaic wings style. |
-| [Crystal Centipede](Crystal%20Centipede.wildform) | Blank | [129](Steps/Crystal%20Centipede.txt) | Add segments without lengthening each one. Change leg pairs and spacing separately. |
-| [Storm Beetle](Storm%20Beetle.wildform) | Blank | [133](Steps/Storm%20Beetle.txt) | Widen the shell. Change Storm on the horn from Lightning to Tempest. |
-| [River Drake](River%20Drake.wildform) | Water Dragon | [99](Steps/River%20Drake.txt) | Change the number of leg pairs along the sinuous body. Watch it crawl. |
-| [Ice Griffin](Ice%20Griffin.wildform) | Griffin | [46](Steps/Ice%20Griffin.txt) | Compare the folded and open feathers. Switch Snowfall to Glacier to see how the ice grows. |
-| [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [78](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Explore the Eclipse path on the plume crest. |
-| [Solar Mare](Solar%20Mare.wildform) | Unicorn | [55](Steps/Solar%20Mare.txt) | Lower the mane stage. Switch Daybreak to Starfall while keeping the tail golden. |
-| [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
-| [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
-| [Sea Turtle](Sea%20Turtle.wildform) | Blank | [104](Steps/Sea%20Turtle.txt) | Turn the turtle over to see how the belly plates meet the rim. Try changing the width. |
-| [Thaloryn](Thaloryn.wildform) | Blue Whale | [337](Steps/Thaloryn.txt) | Try Swim and Burst to see how the paired fins and flukes move. |
+| Category | Form | Start | Steps | Try this |
+| --- | --- | --- | ---: | --- |
+| Realistic | [Tiger](Tiger.wildform) | Lion | [61](Steps/Tiger.txt) | Try a shorter brush on the tail. Vary the scale and edging of Stripes. |
+| Realistic | [Dolphin](Dolphin.wildform) | Shark | [118](Steps/Dolphin.txt) | Narrow the muzzle. Try different dorsal positions and fluke angles. |
+| Realistic | [Dragonfly](Dragonfly.wildform) | Blank | [150](Steps/Dragonfly.txt) | In Veined wings, decrease Taper and increase Separation to spread out the four lobes. |
+| Realistic | [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
+| Realistic | [Sea Turtle](Sea%20Turtle.wildform) | Blank | [104](Steps/Sea%20Turtle.txt) | Turn the turtle over to see how the belly plates meet the rim. Try changing the width. |
+| Mythical | [River Drake](River%20Drake.wildform) | Water Dragon | [99](Steps/River%20Drake.txt) | Change the number of leg pairs along the sinuous body. Watch it crawl. |
+| Mythical | [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
+| Mythical | [Thaloryn](Thaloryn.wildform) | Blue Whale | [337](Steps/Thaloryn.txt) | Try Swim and Burst to see how the paired fins and flukes move. |
 
 ## Thaloryn, the Tideweaver
 
@@ -107,7 +99,7 @@ Choose **Back → Shell** on Ancient Tortoise or Sea Turtle. In **Aspects**, sel
 
 [![Aurelith at rest with a silver mane and a golden crown](Aurelith.jpg)](Aurelith.wildform)
 
-Choose **Aurelith** in the last row of **Forms → Variations**. Use **1** to idle, **2** to walk and **3** to run.
+Choose **Aurelith** in the last row of **Forms → Mythical**. Use **1** to idle, **2** to walk and **3** to run.
 
 Set **Mane** or **Flowing mane** to **Base stage 5** for full, flowing locks. Choose **Aspects → Moon 5 → Aurora 5** to add the light trail. **Silvering** changes the hair color independently. Try **Eclipse** and let the creature stand still. Watch the violet edges trace each tendril as it reaches down and curls around empty air. On a **Tufted tail**, use **Brush length** to bring the long hair toward the hips and **Tip curl** to hook the end. **Edging** also works with Spots and Stripes. The golden drops come from **Sun 5 → Starfall 5** on the antlers. Lower **Beam reach** to zero to bring the cups closer to the ears. [Compare the short and long beams](Beam-reach.jpg).
 
@@ -149,7 +141,7 @@ Compare the [Lion’s ruff](Mane.jpg) with the [Unicorn’s flowing mane](Flowin
 
 Each row shows an Aspect at stage 5 and the two paths that grow from it. Open a sheet for [stag](Stag-antlers.jpg), [spiked](Spiked-antlers.jpg) or [palmate](Palmate-antlers.jpg) antlers.
 
-Try **Moon 5 → Eclipse** on the Flowering Stag. Turn the creature to see how the hooks frame the gaps between its tines. Switch to **Aurora** and follow the ridges back into the longer, iridescent strands. On the wider palms of the Moose, compare the jagged forks of **Lightning** with the backward sweep of **Tempest**.
+On Moose, clear the Palmate antlers style and try **Moon 5 → Eclipse** on the basic antlers. Turn the creature to see how the hooks frame the gaps between its tines. Switch to **Aurora** and follow the ridges back into the longer, iridescent strands. On the wider palms of the Moose, compare the jagged forks of **Lightning** with the backward sweep of **Tempest**.
 
 ## Crown shapes
 
@@ -178,7 +170,7 @@ Compare all five stages on the same horn. Each sheet shows the original Aspect o
 
 ![Change the number of segments, their length and their thickness independently](Segments.jpg)
 
-Start from blank and choose **Body → Segmented body**. The first four views use the same camera scale. Increase **Segments** from 4 to 8. Give **Segment length** three positive steps and then give **Thickness** three. To make the fifth creature, add one more segment, fit **Jointed legs** and raise **Pairs** to 6. For the last creature, open **Variations → Crystal Centipede** to see how the same body looks with 14 segments, 12 pairs of legs, spines and Geode hide.
+Start from blank and choose **Body → Segmented body**. The first four views use the same camera scale. Increase **Segments** from 4 to 8. Give **Segment length** three positive steps and then give **Thickness** three. To make the fifth creature, add one more segment, fit **Jointed legs** and raise **Pairs** to 6. For the last creature, try 14 segments, 12 pairs of legs, spines and Geode hide.
 
 ## Change one color at a time
 

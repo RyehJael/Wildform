@@ -9,6 +9,7 @@ namespace Wildform
         void SpearBill()
         {
             float rank=L(Branch.SpearBeak);
+            var art=new SurfaceArt(genes,Trait.Beak);
             int first=mesh.Count;
             bool crowded=CrowdedNose;
             var seat=Cheek(0,-.168f,-.211f);
@@ -26,7 +27,7 @@ namespace Wildform
                 float y=.113f*u*u-.029f*Sin(PI*u);
                 y+=h*Max(0,(lower?1:-1)*Sin(a))*(lower?-.549f:1);
                 if(lower)y-=.017f*(1-.717f*t);
-                return seat+AspectBill(new Vector3(w*Cos(a)*(lower?.908f:1),y,-span*u),t,a,lower);
+                return seat+AspectBill(art,new Vector3(w*Cos(a)*(lower?.908f:1),y,-span*u),t,a,lower);
             }
             const int sides=40;
             for(int layer=0;layer<2;layer++)
@@ -43,6 +44,7 @@ namespace Wildform
                         var keratin=Mix(amber,bone,.704f*Ease(.068f,.791f,t));
                         keratin=Mix(keratin,Colors.Base,.515f*(1-Ease(.063f,.254f,t)));
                         var c=Mix(keratin,slate,Max(.86f*edge,Ease(.726f,.962f,t)));
+                        if(art.Strength>0)c=MouthPaint(art,c,t,MouthRelief(art,t,a).z-.31f*edge);
                         mesh.Point(Shell(t,a,lower),c,lower?jaw:head,Finish.Enamel,Cos(a),Sin(a),t);
                     }
                     if(row>0)mesh.Band(ring-sides,sides);
@@ -55,10 +57,9 @@ namespace Wildform
                 var p=Shell(.194f,a,false);
                 var axis=Shell(.162f,a,false)-Shell(.235f,a,false);
                 var rot=Quaternion.LookRotation(axis,new Vector3(side,.691f,0));
-                mesh.Oval(p,new Vector3(.071f,.02f,.149f),amber,head,Finish.Enamel,rot,22,12);
+                mesh.Oval(p,new Vector3(.071f,.02f,.149f),Mix(amber,art.Tip,art.Strength),head,Finish.Enamel,rot,22,12);
                 mesh.Oval(p+rot*Vector3.up*.016f,new Vector3(.044f,.014f,.111f),slate,head,Finish.Velvet,rot,22,12);
             }
-            BillInlays(Shell);
             Bud(Trait.Beak,first,seat);
         }
 

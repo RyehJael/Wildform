@@ -508,20 +508,19 @@ Shader "Wildform/Porcelain"
                     return half4(SRGBToLinear(saturate(horn)),1);
                 }
                 int mode=(int)round(i.detail.x);
-                [branch] if(mode==78)return TideSurface(c,n,v,i.detail,i.element.xy,i.path);
-                [branch] if(mode>=69)
+                [branch] if(mode>=64)
                 {
-                    if(mode>=75)
-                    {
-                        // Perspective interpolation can perturb a constant ID
-                        // by a few ulps. Resolve it before both lighting passes.
-                        i.path.x=round(i.path.x);
-                        EarLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
-                    }
+                    // These surfaces have one owner per triangle. Recover both
+                    // IDs after perspective interpolation, before any lighting.
+                    // Shared skin below still needs its coverage-weighted IDs.
+                    i.element.x=round(i.element.x);
+                    i.path.x=round(i.path.x);
+                    [branch] if(mode==78)return TideSurface(c,n,v,i.detail,i.element.xy,i.path);
+                    [branch] if(mode<69)return ShellSurface(c,n,v,i.bind.xyz,i.param,i.detail,i.element.xy,i.path);
+                    if(mode>=75)EarLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
                     else if(mode>=72)FinLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
                     return BackSurface(c,n,v,i.bind.xyz,i.param.xy,i.detail,i.element.xy,i.path);
                 }
-                [branch] if(mode>=64)return ShellSurface(c,n,v,i.bind.xyz,i.param,i.detail,i.element.xy,i.path);
                 [branch] if(mode==63)
                 {
                     // The grooves follow the actual winding and growth

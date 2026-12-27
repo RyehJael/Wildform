@@ -1,4 +1,4 @@
-using System;
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
@@ -7,142 +7,112 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // Apply the same edge and hook to upper and lower mandibles. The
-        // nares, lips and nail all use this function before jaw articulation.
-        Vector3 AspectBill(Vector3 v,float t,float angle,bool lower)
+        // One relief pattern runs through each section of the bite. X is
+        // the change in radius, Y bends the centreline (independent of angle)
+        // and Z picks a pigment on the same ridges. Keep the two jaws aligned.
+        static Vector3 MouthRelief(SurfaceArt art,float t,float a)
         {
-            const Trait part=Trait.Beak;
-            var a=genes.AspectOf(part);
-            if(a==Aspect.None)return v;
-            float power=Power(part);
-            float k=power*Ease(.04f,.45f,t);
-            float swell=Sin(PI*t);
-            float cheek=Abs(Cos(angle));
-            float ridge=Abs(Sin(angle));
-            float side=lower?-1:1;
-            float flute=a switch {
-                Aspect.Fire=>.32f*Sin(15*t+2*ridge),Aspect.Frost=>.19f*Cos(6*angle),
-                Aspect.Bloom=>.44f*swell-.37f*t,Aspect.Storm=>.26f*Sin(t*PI*5),
-                Aspect.Moon=>-.42f*Sin(PI*t),_=>.289f*Cos(4*angle)
+            float arch=Sin(PI*t);
+            float leaf=arch*(1.25f-.57f*t);
+            float flare=Sin(10*t);
+            float facets=Abs(Cos(3*a));
+            float petal=Cos(4*a+3*t);
+            float wave=Cos(2*a-8*t);
+            float point=Pow(Abs(Cos(3*a-4*t)),4);
+            float zig=Asin(.94f*Sin(3*PI*t))*.82f;
+            var form=art.Family switch {
+                Aspect.Fire=>new Vector3(.23f*flare+.14f*wave,.73f*flare,.48f+.23f*wave),
+                Aspect.Frost=>new Vector3(.37f*facets-.17f*t,-.48f*t,.25f+.49f*facets),
+                Aspect.Bloom=>new Vector3(.47f*arch-.24f*t+.13f*petal,.76f*leaf,.52f+.19f*petal),
+                Aspect.Storm=>new Vector3(.18f*zig-.14f*wave,.82f*zig,.51f-.21f*wave),
+                Aspect.Moon=>new Vector3(.17f*Cos(2*a)-.29f*arch,.68f*arch-1.16f*t,.49f+.21f*arch),
+                _=>new Vector3(.28f*point+.18f*arch,.46f*arch,.41f+.39f*point)
             };
-            float hook=a switch {
-                Aspect.Fire=>.131f*t*t,Aspect.Frost=>-.072f*t*t,
-                Aspect.Bloom=>.127f*swell,Aspect.Storm=>.062f*Sin(3*PI*t),
-                Aspect.Moon=>-.27f*t*t+.094f*swell,_=>.068f*Sin(2*PI*t)
+            if(art.Path==AspectBranch.None)return form;
+            float flake=Cos(6*a);
+            float fold=Sin(4*PI*t);
+            float vein=Cos(5*a-8*t);
+            var mature=art.Path switch {
+                AspectBranch.Phoenix=>new Vector3(.48f*leaf+.19f*fold+.12f*vein,1.25f*t-.67f*fold,.57f+.23f*vein),
+                AspectBranch.Caldera=>new Vector3(.24f+.19f*facets+.11f*zig,-.41f*arch+.3f*zig,.19f+.33f*point),
+                AspectBranch.Glacier=>new Vector3(.49f*facets-.37f*t,-.93f*t*t,.26f+.46f*facets),
+                AspectBranch.Snowfall=>new Vector3(.29f*arch+.18f*flake+.14f*fold,.36f*fold,.64f+.18f*flake),
+                AspectBranch.Orchard=>new Vector3(.56f*arch+.19f*petal-.16f*fold,.78f*arch+.31f*fold,.59f+.23f*petal),
+                AspectBranch.Briar=>new Vector3(.11f*vein+.43f*point-.28f*t,-.63f*leaf+.87f*t*t,.29f+.38f*point),
+                AspectBranch.Tempest=>new Vector3(.29f*wave+.19f*leaf,.86f*Sin(2*PI*t),.51f+.26f*wave),
+                AspectBranch.Lightning=>new Vector3(.21f*zig+.17f*facets-.19f*t,1.19f*zig+.32f*t,.32f+.39f*point),
+                AspectBranch.Aurora=>new Vector3(.34f*arch+.19f*wave,.93f*Sin(6*t),.63f+.23f*wave),
+                AspectBranch.Eclipse=>new Vector3(.31f*Cos(2*a)-.31f*leaf,-1.33f*arch+.34f*t,.21f+.28f*point),
+                AspectBranch.Daybreak=>new Vector3(.41f*leaf+.19f*vein,.86f*t+.28f*arch,.57f+.24f*vein),
+                _=>new Vector3(.47f*point-.18f*arch,-.71f*t+.49f*fold,.21f+.53f*point)
             };
-            v.x*=1+k*flute;
-            v.y+=k*(hook+.123f*side*swell*ridge*(1-cheek)*(.71f+flute));
-            v.z*=1+k*(a==Aspect.Frost?.42f:a==Aspect.Moon?.33f:.179f);
+            return Vector3.Lerp(form,mature,art.At(t));
+        }
+
+        static Color MouthPaint(SurfaceArt art,Color natural,float t,float value)
+            =>Mix(natural,art.Paint(value+.19f*t),art.Grow(t));
+
+        // The terminal nail, nostrils and both cutting edges use this same
+        // function, including the hook of a raptor or a broad paddle bill.
+        static Vector3 AspectBill(SurfaceArt art,Vector3 v,float t,float angle,bool lower)
+        {
+            if(art.Family==Aspect.None)return v;
+            float k=art.Grow(t)*Ease(0,.36f,t);
+            float arch=Sin(PI*t);
+            var relief=MouthRelief(art,t,angle);
+            v.x*=1+k*relief.x;
+            float crest=Abs(Sin(angle))*arch*(lower?-.071f:.159f);
+            v.y+=k*(.109f*relief.y+crest*(.68f+relief.x));
+            v.z*=1+k*(art.Family==Aspect.Frost?.36f:art.Family==Aspect.Moon?.29f:.159f);
             return v;
         }
 
-        void BillInlays(Func<float,float,bool,Vector3> surface)
+        List<(int first,int end,Vector3 root)> whiskerRanges;
+        void MarkWhisker(int start,Vector3 root)
         {
-            var a=genes.AspectOf(Trait.Beak);
-            if(a==Aspect.None)return;
-            float k=Power(Trait.Beak);
-            for(int s=-1;s<=1;s+=2)
-            {
-                float angle=s<0?-PI+.99f:-.99f;
-                Vector3 Edge(float t)=>surface(.21f+t*.773f,angle+.396f*Sin(PI*t)*s,false);
-                Thread(Edge,_=>head,.021f*k+.009f,Mid(a),Light(a),a==Aspect.Storm?Detail.Bolt:Detail.Inlay);
-                if(a==Aspect.Fire)
-                    Blaze(t=>Edge(t)+Vector3.up*t*.083f*k,_=>head,Vector3.up,.067f*k,k,s,1,false);
-                if(a==Aspect.Bloom)
-                {
-                    for(int j=0;j<4;j++)
-                    {
-                        float u=.27f+.093f*j;
-                        Thread(t=>surface(u+.212f*t,Lerp(-PI*.5f,angle,t),false),
-                            _=>head,.012f,Light(a),Mid(a),Detail.Inlay,10);
-                    }
-                }
-            }
+            if(genes.AspectRank(Trait.Snout)>0 || genes.AspectRank(Trait.ButtonSnout)>0)
+                (whiskerRanges??=new()).Add((start,mesh.Count,root));
         }
 
-        void AspectNose(Trait part,Vector3 seat,float r)
+        // Apply one continuous warp to the nose leather, the cheeks, the
+        // smile and the whisker follicles. The long snout also owns a band
+        // of the skull loft, so the warp must vanish at that shared seam.
+        void SculptNoseRange(Trait part,Vector3 tip,float radius,int first,int end)
         {
-            var a=genes.AspectOf(part);
-            float k=Power(part);
+            var art=new SurfaceArt(genes,part);
             bool button=part==Trait.ButtonSnout;
-            float size=r*(.64f+.46f*k);
-            var tip=seat+Vector3.back*size*(button?.383f:.39f);
-            if(a==Aspect.Bloom)
+            int hair=0;
+            for(int i=first;i<end;i++)
             {
-                if(button)Daisy(tip,Vector3.back,size*.789f,head,PI*.5f);
-                else
-                    for(int s=-1;s<=1;s+=2)
-                    {
-                        var side=Vector3.right*s;
-                        Vector3 Leaf(float t)=>tip+size*(side*t*1.64f+Vector3.forward*t*t*.711f+
-                            Vector3.up*(.29f*Sin(t*PI)+.318f*t));
-                        Vane(a,Leaf,_=>head,Vector3.up,size*.516f,size*.18f,k);
-                    }
-            }
-            else if(a==Aspect.Fire)
-            {
-                for(int s=-1;s<=1;s+=2)
-                    Blaze(t=>seat+size*new Vector3(s*(.29f+1.29f*t),.397f*t+.66f*t*t,
-                        -.29f+1.384f*t*t),_=>head,Vector3.up,.373f*size,k,s,2,false);
-            }
-            else if(a==Aspect.Moon)
-            {
-                Vector3 Bow(float t)=>tip+size*new Vector3(1.32f*Sin(3.97f*(t-.5f)),
-                    .728f-1.087f*Cos(3.97f*(t-.5f)),.59f*Pow(2*t-1,2));
-                Vane(a,Bow,_=>head,Vector3.up,size*.331f,size*.149f,k);
-            }
-            else
-            {
-                int count=a==Aspect.Storm?2:a==Aspect.Frost?5:9;
-                for(int j=0;j<count;j++)
+                if(!button && aspectOwners[i]!=part)continue;
+                var p=mesh.Position(i);
+                // Sample a whisker at its follicle so even fine tips keep
+                // the original sweep through a ridged or scalloped cheek.
+                var sample=p;
+                if(whiskerRanges!=null && hair<whiskerRanges.Count && i>=whiskerRanges[hair].first)
                 {
-                    float f=j/(float)(count-1)-.5f;
-                    var end=tip+size*new Vector3(1.49f*Sin(PI*f),.79f*Cos(PI*f),.642f);
-                    Vector3 Ray(float t)=>Vector3.Lerp(tip,end,t)+Vector3.up*
-                        (a==Aspect.Storm?.39f*size*Sin(3*PI*t):0);
-                    Vane(a,Ray,_=>head,Vector3.up,.328f*size,.19f*size,k);
-                    if(a==Aspect.Storm)Thread(Ray,_=>head,.146f*size,Mid(a),Light(a),Detail.Bolt);
+                    sample=whiskerRanges[hair].root;
+                    if(i+1==whiskerRanges[hair].end)hair++;
                 }
+                var q=(sample-tip)/radius;
+                float x=Clamp(q.x,-1.55f,1.55f);
+                float y=Clamp(q.y,-1.14f,1.14f);
+                float t=button?Ease(1.92f,-.43f,q.z):Ease(.784f,1.037f,-sample.z/nose);
+                float k=art.Grow(t)*(button?Ease(2.04f,.87f,q.z):Ease(.784f,.902f,-sample.z/nose));
+                float a=Atan2(y,Abs(x)+.04f);
+                var cut=MouthRelief(art,t,a);
+                float cheek=Ease(.03f,1.17f,Abs(x));
+                float rim=Clamp01(x*x+y*y);
+                float flare=cut.x*rim+.19f*Sin(PI*t);
+                p.x+=radius*k*x*(.51f*flare+.09f*cheek);
+                p.y+=radius*k*(.33f*cut.y+.38f*y*flare+.16f*cheek);
+                p.z-=radius*k*(.24f+.28f*flare+.16f*t);
+                mesh.SetPosition(i,p);
+                bool crease=mesh.FinishAt(i)==Finish.Velvet || button && mesh.FinishAt(i)==Finish.Enamel;
+                float pigment=crease?.09f+.21f*cut.z:cut.z+.14f*y+.15f*t;
+                mesh.Tint(i,art.Paint(pigment),k*(mesh.FinishAt(i)==Finish.Velvet?.76f:1));
             }
-            if(a!=Aspect.Bloom || !button)
-                Jewel(tip,Vector3.Scale(new Vector3(.71f,.51f,.357f),Vector3.one*size),head,a);
-        }
-
-        void Trumpet(Func<float,float,Vector3> section,Func<float,Vector3> axis,float blend)
-        {
-            const Trait part=Trait.Trunk;
-            var a=genes.AspectOf(part);
-            float power=Power(part);
-            float r=.091f+.092f*power;
-            int ribs=a switch {
-                Aspect.Bloom=>3,Aspect.Storm=>2,Aspect.Fire=>4,Aspect.Frost=>6,Aspect.Moon=>2,_=>8
-            };
-            for(int j=0;j<ribs;j++)
-            {
-                float phi=2*PI*j/ribs;
-                float winding=a switch {
-                    Aspect.Bloom=>10.71f,Aspect.Sun=>1.21f,Aspect.Frost=>0,
-                    Aspect.Moon=>6.27f,Aspect.Storm=>4.66f,_=>4.38f
-                };
-                float U(float t)=>Lerp(blend,1,t);
-                Skin Grip(float t)=>Chain(trunk,t);
-                Vector3 Runner(float t)
-                {
-                    float pulse=a==Aspect.Storm?.619f*Sin(19*t):0;
-                    return section(U(t),phi+winding*t+pulse);
-                }
-                Thread(Runner,Grip,.032f+.024f*power,Deep(a),Light(a),
-                    a==Aspect.Storm?Detail.Bolt:Detail.Inlay,58,.53f,phi);
-                var root=Runner(.883f);
-                var dir=(Runner(1)-axis(1)).normalized;
-                var reach=(axis(1)-axis(.946f)).normalized;
-                Vector3 Bell(float t)=>Curve(root,Runner(1)+reach*r*.61f,axis(1)+
-                    (reach*1.42f+dir*1.23f)*r,t);
-                var side=Vector3.Cross(dir,reach);
-                if(a==Aspect.Fire)Blaze(Bell,_=>trunk[^1],side,.466f*r,power,phi,1,false);
-                else Vane(a,Bell,_=>trunk[^1],side,r*(a==Aspect.Bloom?.81f:.46f),r*.21f,power,
-                    phi,0,a==Aspect.Moon);
-            }
+            whiskerRanges=null;
         }
     }
 }

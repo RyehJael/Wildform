@@ -36,6 +36,9 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render fan ear aspects")]
         public static void FanEarAspects()=>RenderRank(Catalogue.MaxRank,selection:"fanears");
 
+        [MenuItem("Wildform/Render all fitted aspects")]
+        public static void Fitted()=>RenderRank(Catalogue.MaxRank,selection:"fitted");
+
         public static void RenderRank(int rank,string folder=null,string selection=null)
         {
             if(rank<1 || rank>Catalogue.MaxRank)throw new ArgumentOutOfRangeException(nameof(rank));
@@ -46,6 +49,7 @@ namespace Wildform.EditorTools
                 return at<0?fallback:args[at+1];
             }
             var root=folder??Option("-studyFolder","Builds/Aspects");
+            bool fitted=selection=="fitted";
             Directory.CreateDirectory(root);
             var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,whale,4,5,6,8,9,10,11")).Split(',');
             var scene=EditorSceneManager.NewPreviewScene();
@@ -72,7 +76,7 @@ namespace Wildform.EditorTools
                     MotionSpeed motion=MotionSpeed.Idle,bool nearSide=false)
                 {
                     using var animal=new Creature(group.transform,g,shader);
-                    for(int i=0;i<24;i++)animal.Animate(1/30f,motion,null,1,1);
+                    for(int i=0;i<(fitted?4:24);i++)animal.Animate(1/30f,motion,null,1,1);
                     var rot=Quaternion.Euler(angle,-yaw,0);
                     var inverse=Quaternion.Inverse(rot);
                     var renderer=animal.Root.GetComponent<SkinnedMeshRenderer>();
@@ -90,7 +94,18 @@ namespace Wildform.EditorTools
                     }
                     var min=Vector3.positiveInfinity;
                     var max=Vector3.negativeInfinity;
-                    for(int i=0;i<points.Count;i++)
+                    int firstPoint=0,lastPoint=points.Count;
+                    if(fitted && target.HasValue && Catalogue.Get(target.Value).Slot==Slot.Feet)
+                    {
+                        // Keep the rear pair from shifting the front toes out
+                        // of a perspective close-up as the stride changes.
+                        var front=animal.AttachmentRanges().First(b=>b.part==Trait.Striders);
+                        firstPoint=front.first;
+                        lastPoint=front.end;
+                        nearSide=false;
+                        if(points[firstPoint].x<0)inverse=Quaternion.Inverse(rot=Quaternion.Euler(angle,yaw,0));
+                    }
+                    for(int i=firstPoint;i<lastPoint;i++)
                     {
                         if(target.HasValue && (ownership[i].w<.09f ||
                             RoundToInt(ownership[i].z/ownership[i].w)!=1+(int)target.Value))continue;
@@ -105,10 +120,10 @@ namespace Wildform.EditorTools
                     {
                         cam.targetTexture=texture;
                         cam.aspect=w/(float)h;
-                        cam.orthographicSize=Max(.29f,Max((max.x-min.x)/cam.aspect,max.y-min.y)*(target.HasValue?.643f:.545f));
+                        cam.orthographicSize=Max(.29f,Max((max.x-min.x)/cam.aspect,max.y-min.y)*(fitted?.709f:target.HasValue?.643f:.545f));
                         // The live perspective camera exposes shading artifacts
                         // which a flat catalogue projection can conceal.
-                        cam.orthographic=selection!="fanears";
+                        cam.orthographic=!fitted && selection!="fanears";
                         cam.fieldOfView=20;
                         float distance=cam.orthographic?22:cam.orthographicSize/Tan(.5f*cam.fieldOfView*Deg2Rad);
                         cam.transform.SetPositionAndRotation(rot*((min+max)*.5f-Vector3.forward*distance),rot);
@@ -134,6 +149,38 @@ namespace Wildform.EditorTools
                 }
                 foreach(string entry in pages)
                 {
+                    if(entry=="fitted")
+                    {
+                        const int width=208,height=172;
+                        var only=Option("-studyParts","").Split(',');
+                        foreach(var part in Catalogue.Groups.SelectMany(group=>group).Where(Aspects.Supports))
+                        {
+                            var slot=Catalogue.Get(part).Slot;
+                            if(only[0]!="" && !only.Contains(part.ToString()) && !only.Contains(slot.ToString()))continue;
+                            var basis=new Genome().With(Trait.Length,3).With(part,5);
+                            if(slot==Slot.Feet)basis=basis.With(Trait.Striders,4);
+                            if(part==Trait.Trunk)basis=basis.With(Trait.Pillars,4);
+                            var (yaw,pitch)=slot switch {
+                                Slot.Tail=>(118,25), Slot.Back=>(55,29), Slot.Crown=>(27,12),
+                                Slot.Sides=>(54,29),Slot.Feet=>(19,20),Slot.Ears=>(22,7),
+                                _ when part==Trait.Maw=>(28,-10),_=>(32,12)
+                            };
+                            bool near=slot is Slot.Ears or Slot.Sides or Slot.Feet;
+                            var matrix=new Texture2D(width*Aspects.All.Length,height*3,TextureFormat.RGB24,false);
+                            for(int col=0;col<Aspects.All.Length;col++)
+                            {
+                                var family=Aspects.All[col];
+                                var g=basis.WithAspect(part,family,rank);
+                                Draw(g,part,yaw,pitch,matrix,col,0,width,height,nearSide:near);
+                                int row=1;
+                                foreach(var path in AspectBranches.For(family))
+                                    Draw(g.WithAspectBranch(part,path.Id,rank),part,yaw,pitch,
+                                        matrix,col,row++,width,height,nearSide:near);
+                            }
+                            Save(matrix,part.ToString());
+                        }
+                        continue;
+                    }
                     if(entry=="shells")
                     {
                         const int width=560,height=420;

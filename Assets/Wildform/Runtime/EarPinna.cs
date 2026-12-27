@@ -99,7 +99,7 @@ namespace Wildform
 
         // The bright ridge follows the roll into the bowl instead of
         // sitting on its outline. The reverse side has a darker spine.
-        Color PinnaLining(SurfaceArt art,float t,float v,float f,float wave,Color natural)
+        static Color PinnaLining(SurfaceArt art,float t,float v,float f,float wave)
         {
             float side=Abs(v);
             float curl=Pow(.5f+.5f*Cos(18*t+3*v+1.3f*Sin(12*t+5*v)),4);
@@ -136,7 +136,7 @@ namespace Wildform
             float intensity=Lerp(dye,mature,q)-.21f*thin*Ease(0,.42f,t)*(1-Ease(.42f,.91f,t));
             intensity*=.68f+.32f*thin;
             intensity+=.1f*thin*wave+.24f*border*Ease(-.07f,.36f,f);
-            return Mix(natural,art.Paint(intensity),art.Grow(t)*Ease(.015f,.24f,t));
+            return Shade(art.Paint(intensity),.71f+.29f*art.Grow(t));
         }
 
         void CarvePinna(int s,Vector3 seat,int joint,float rank,bool lateral,bool crown,SurfaceArt art)
@@ -148,7 +148,6 @@ namespace Wildform
             float age=Ease(.23f,1,rank);
             float reach=height0*(.76f+.24f*age);
             float sweep=Has(Trait.EquineHead)?.276f:.352f;
-            var lining=Mix(Colors.Belly,Hex(0xf7928a),lateral?.33f:.79f);
             Skin Bind(float t)=>new Skin(head,joint,Ease(.026f,.305f,t));
             float wind=art.Path is AspectBranch.Phoenix or AspectBranch.Starfall?5.2f:3.1f;
             float sway=reach*(crown?.053f:.085f);
@@ -161,7 +160,7 @@ namespace Wildform
                 var station=new EarStation(t);
                 var shape=lateral?station.Scoop(art):station.Point(art);
                 float sine=Max(0,Sin(t*PI));
-                float k=art.Grow(t)*Ease(0,.27f,t);
+                float k=.43f+.57f*art.Grow(t);
                 float q=art.At(t);
                 float nativeHeight=lateral?.257f*t+.128f*t*t:height0*((sweep+.087f*t)*t+
                     .143f*age*(.711f*t*t-.319f*sine));
@@ -170,9 +169,9 @@ namespace Wildform
                 float radius=lateral?Pow(sine,.63f):Pow(sine,.58f)*(.96f-.19f*t)+.58f*Pow(1-t,4);
                 float bend=Lerp(nativeHeight,shape.lean*reach,k);
                 if(!lateral && crown)bend+=.19f*Sin(1.44f*t)+.19f*k*t;
-                float length=height0*t*Lerp(1,shape.span,art.Grow(t));
+                float length=height0*t*Lerp(1,shape.span,k);
                 float z=Lerp(lateral?.116f*t:.14f*height0*t*t*t+.043f*t-.073f*sine,
-                    (.076f*t+shape.turn)*reach,k);
+                    (.076f*t+shape.turn*Ease(0,.13f,t))*reach,k);
                 float dome=Lerp(.56f,.34f+.19f*age,k);
                 float flare=art.Path switch {
                     AspectBranch.Orchard=>.29f, AspectBranch.Briar=>.14f,
@@ -183,9 +182,7 @@ namespace Wildform
                     float a=j*Tau/sides,v=Sin(a),f=Cos(a);
                     float wave=.5f+.5f*Cos(23*t-4*Abs(v)+1.4f*Sin(9*t));
                     float edge=Lerp(shape.lower,shape.upper,Ease(-.29f,.29f,v));
-                    // Let the lower fold flow into a broad cuff at the root.
-                    // Isolate the lobes above it, even at full strength.
-                    if(!lateral)edge=Lerp(.95f,edge,Ease(.11f,.46f,t));
+                    // Taper the same two margins through the ear socket.
                     float r=w*Lerp(nativeWidth,radius*edge,k);
                     if(!lateral)r*=Lerp(.76f,1,Ease(.1f,.38f,t))*Sqrt(Ease(0,.135f,t));
                     float u=bend+r*v;
@@ -211,8 +208,7 @@ namespace Wildform
                     var point=lateral?new Vector3(length-.114f,u,depth):
                         new Vector3(u-.089f,length-.142f,depth+.036f);
                     point.x*=s;
-                    var baseColour=Mix(Mix(Colors.Base,Colors.Ink,.39f*outer),lining,bowl*Ease(.129f,.34f,t));
-                    mesh.Point(seat+point,PinnaLining(art,t,v,f,wave,baseColour),Bind(t),Finish.Petal,v,f,t);
+                    mesh.Point(seat+point,PinnaLining(art,t,v,f,wave),Bind(t),Finish.Petal,v,f,t);
                 }
                 if(i>0)mesh.Band(start-sides,sides,lateral?s<0:s>0);
             }

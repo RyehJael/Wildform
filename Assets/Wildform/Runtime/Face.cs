@@ -437,7 +437,14 @@ namespace Wildform
                         float dx=s*half*(j==0?.342f:.107f);
                         float size=(.416f+mature*.689f)*(j==0?.149f:.091f);
                         var tooth=Front(dx,Smile(dx),.022f);
-                        mesh.Tube(t=>tooth+new Vector3(-.012f*s*t,.012f-size*t,-.037f*Sin(t*PI)),
+                        Vector3 Incisor(float t)=>tooth+new Vector3(-.012f*s*t,.012f-size*t,-.037f*Sin(t*PI));
+                        if(genes.AspectRank(Trait.Fangs)>0)
+                        {
+                            float w=.027f+.019f*mature;
+                            AspectQuill(Trait.Fangs,Incisor,_=>head,Vector3.right,w,w,s);
+                            continue;
+                        }
+                        mesh.Tube(Incisor,
                             t=>Vector2.one*(.027f+.019f*mature)*Pow(1-t,.694f),
                             t=>Mix(Shade(Bone,.672f),Bone,Ease(.04f,.463f,t)),_=>head,Finish.Enamel,12,10);
                     }
@@ -488,6 +495,7 @@ namespace Wildform
             bool crowded=CrowdedNose;
             var basePoint=Cheek(0,crowded?-.144f:.102f,-.148f);
             float rank=L(Trait.Trunk);
+            var art=new SurfaceArt(genes,Trait.Trunk);
             float reach=nose*(.36f+.605f*rank)*genes.Scale(Modifier.MuzzleLength);
             float mature=Ease(.18f,1,rank);
             float rim=genes.AspectRank(Trait.Trunk)>0?.046f+.055f*Power(Trait.Trunk):0;
@@ -509,6 +517,12 @@ namespace Wildform
                 tip.x+=(.087f-.23f*mature)*reach*lift;
                 tip.y+=.027f*genes[Modifier.MuzzleCurve]*reach*t*t+(.387f*mature-.138f)*down*lift*lift;
                 tip.z+=.192f*mature*reach*lift*lift*lift;
+                if(art.Strength>0)
+                {
+                    float bend=art.Grow(t)*Ease(.14f,.82f,t)*MouthRelief(art,t,0).y;
+                    tip.x+=.106f*reach*bend;
+                    tip.y+=.139f*down*lift*bend;
+                }
                 return tip;
             }
             for (int i=0;i<trunk.Length;i++)
@@ -525,12 +539,9 @@ namespace Wildform
                 var tangent=(Nose(Min(1,t+.003f))-Nose(Max(0,t-.003f))).normalized;
                 var x=Vector3.ProjectOnPlane(Vector3.right,tangent).normalized;
                 var y=Vector3.Cross(x,tangent);
-                float ribs=genes.AspectOf(Trait.Trunk) switch {
-                    Aspect.Fire=>.132f*Sin(4*a-12*t),Aspect.Frost=>.147f*Cos(6*a),
-                    Aspect.Bloom=>.19f*Cos(3*(a-11*t)),Aspect.Moon=>.193f*Cos(2*a+5*t),
-                    Aspect.Storm=>.17f*Sin(28*t+2*a),Aspect.Sun=>.156f*Sin(8*a),_=>0
-                };
-                return Nose(t)+(x*Cos(a)+y*(.883f*Sin(a)))*(Radius(t)*(1+Power(Trait.Trunk)*ribs));
+                float k=art.Grow(t);
+                float ribs=k>0?MouthRelief(art,t,a).x:0;
+                return Nose(t)+(x*Cos(a)+y*(.883f*Sin(a)))*(Radius(t)*(1+.73f*k*ribs));
             }
             var origin=new Vector3[BodySides];
             var tangentIn=new Vector3[BodySides];
@@ -558,6 +569,12 @@ namespace Wildform
                     float a=j*2*PI/BodySides;
                     var p=i<bridge?Curve(origin[j],tangentIn[j],tangentOut[j],shoulder[j],t/blend):Section(t,a);
                     var c=i<bridge?Mix(CoatAt(TrunkSeam(a),a),shade,t/blend):shade;
+                    if(art.Strength>0)
+                    {
+                        var cut=MouthRelief(art,t,a);
+                        float stripe=.43f*cut.x+.053f*Fold(t);
+                        c=Mix(c,MouthPaint(art,c,t,cut.z+stripe),Ease(0,.097f,t));
+                    }
                     mesh.Point(p,c,skin,Finish.Satin,Cos(a),Sin(a),t);
                 }
                 mesh.Join(last,start,BodySides,true);
@@ -566,7 +583,8 @@ namespace Wildform
             var outwards=(Nose(1)-Nose(.98f)).normalized;
             var rot=Quaternion.LookRotation(outwards);
             float radius=Radius(1);
-            var cap=mesh.Point(Nose(1)+outwards*(radius*.184f),Mix(Colors.Belly,Colors.Base,.674f),trunk[^1],Finish.Satin);
+            var cap=mesh.Point(Nose(1)+outwards*(radius*.184f),
+                MouthPaint(art,Mix(Colors.Belly,Colors.Base,.674f),1,.42f),trunk[^1],Finish.Satin);
             for(int j=0;j<BodySides;j++)mesh.Tri(cap,last+(j+1)%BodySides,last+j);
             // A prehensile lip curls just beyond the paired nostrils.
             var end=Nose(1);
@@ -574,16 +592,15 @@ namespace Wildform
             mesh.Tube(t=>Curve(end+finger*.397f-outwards*.041f,end+finger*1.129f,
                     end+finger*.879f+outwards*radius*.75f,t),
                 t=>new Vector2(.592f,.35f)*radius*Sqrt(1-t*t),
-                t=>Mix(Colors.Base,Colors.Belly,.247f*t),_=>trunk[^1],Finish.Satin,13,16);
+                t=>MouthPaint(art,Mix(Colors.Base,Colors.Belly,.247f*t),1,.32f+.45f*t),_=>trunk[^1],Finish.Satin,13,16);
             if(genes[Trait.Trunk]>=4)
                 mesh.Tube(t=>Curve(end-finger*.396f,end-finger*1.17f,
                         end-finger*.692f+outwards*radius*(.561f+.587f*mature),t),
                     t=>new Vector2(.415f,.34f)*radius*Sqrt(1-t*t),
-                    t=>Mix(Colors.Base,Colors.Belly,.329f*t),_=>trunk[^1],Finish.Satin,13,12);
+                    t=>MouthPaint(art,Mix(Colors.Base,Colors.Belly,.329f*t),1,.36f+.38f*t),_=>trunk[^1],Finish.Satin,13,12);
             for(int s=-1;s<=1;s+=2)
                 mesh.Oval(end+rot*Vector3.right*(s*radius*.389f)+outwards*radius*.169f,
                     new Vector3(.246f,.372f,.068f)*radius,Mouth,trunk[^1],Finish.Velvet,rot);
-            if(genes.AspectRank(Trait.Trunk)>0)Trumpet(Section,Nose,blend);
             Bud(Trait.Trunk,first,basePoint);
         }
     }

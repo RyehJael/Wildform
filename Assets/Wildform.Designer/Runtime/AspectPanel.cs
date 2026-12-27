@@ -78,7 +78,7 @@ namespace Wildform
                 _ when Catalogue.Get(part).Slot==Slot.Ears=>EarIcon(part),
                 Trait.DorsalFin when game.Displayed[Branch.Rorqual]>0=>
                     whaleDorsalIcons??=Resources.Load<Texture2D>("Wildform/WhaleDorsalPaths"),
-                _ when part==Trait.Barbels || Catalogue.Get(part).Slot is Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
+                _ when Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet or Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
                 _=>AspectIcons
             };
             if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
