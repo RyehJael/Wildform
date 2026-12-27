@@ -45,6 +45,7 @@ namespace Wildform.EditorTools
                 var points=new List<Vector3>();
                 var owners=new List<Vector4>();
                 var detail=new List<Vector4>();
+                var parameters=new List<Vector4>();
                 var similar=new List<string>();
                 int designs=0;
                 foreach(var (part,basis,name,frontView,crossView) in Cases(slot))
@@ -68,6 +69,7 @@ namespace Wildform.EditorTools
                         Require(CreatureCode.TryDecode(CreatureCode.Encode(g),out var saved) && saved.Matches(g),"share code");
                         m.GetUVs(4,owners);
                         m.GetUVs(5,detail);
+                        if(part==FanEars)m.GetUVs(0,parameters);
                         m.GetVertices(points);
                         Require(points.Count==detail.Count && owners.Count==points.Count,"missing surface");
                         ulong hash=14695981039346656037UL;
@@ -78,15 +80,28 @@ namespace Wildform.EditorTools
                             if(owner!=part)continue;
                             count++;
                             if(end-first>limit-main){main=first;limit=end;}
+                            int hinges=0;
                             for(int i=first;i<end;i++)
                             {
                                 var o=owners[i];
                                 Require(o.w>.99f && Mathf.RoundToInt(o.z)==1+(int)part,"lost ownership");
                                 Require(float.IsFinite(points[i].sqrMagnitude+detail[i].sqrMagnitude),"nonfinite mesh");
                                 var kind=detail[i].x;
+                                if(part==FanEars)
+                                {
+                                    Require(parameters[i].z!=(int)Finish.InnerEar && kind is 75 or 76 or 77,"natural fan underneath folds");
+                                    // Each complete fold goes from the fixed hinge
+                                    // to a free tip. A single stretched cup fails.
+                                    if(kind!=76 && detail[i].y==0 && (i==first || detail[i-1].y==1))
+                                    {
+                                        Require((points[i]-points[first]).sqrMagnitude<.001f,"detached fan fold");
+                                        hinges++;
+                                    }
+                                }
                                 if(part==Barbels?kind>0:slot==Slot.Ears?kind>=75 && kind<=77:slot==Slot.Sides?(kind>=72 && kind<=74 || kind==78):hair?kind>=40 && kind<=46:kind>=69 && kind<=71)active++;
                                 unchecked{hash=(hash^(uint)points[i].GetHashCode())*1099511628211UL;}
                             }
+                            if(part==FanEars)Require(hinges>=2,"missing folds at ear socket");
                         }
                         Require(active>0,"missing fitted aspect");
                         if(paired)

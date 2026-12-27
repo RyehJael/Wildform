@@ -243,7 +243,7 @@ namespace Wildform.EditorTools
                 }
                 foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Crowns.jpg","Colors.jpg","Segments.jpg",
                     "Thaloryn - Fire.wildform","Thaloryn-Comparison.jpg",
-                    "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg",
+                    "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg","FanEarAspects.jpg",
                     "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",
                     "Mane.jpg","Flowing-mane.jpg","Beam-reach.jpg","Stag-antlers.jpg","Palmate-antlers.jpg","Spiked-antlers.jpg","README.md"})
                     if(File.Exists(Path.Combine(examples,file)))File.Copy(Path.Combine(examples,file),Path.Combine(target,file),true);

@@ -7,8 +7,8 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // Each costal shield opens into a leaf. The upper whorl remains
-        // tender, and can unfold into a flower or harden into woody runners.
+        // The low rosette wraps the ribs. Its tender center can open into
+        // a flower or harden into woody runners.
         void ShellGarden(ShellForm f)
         {
             float bloom=f.K;
@@ -16,7 +16,7 @@ namespace Wildform
             float wood=f.Path==AspectBranch.Briar?f.P:0;
             float spike=f.Thorn, plate=f.Plate;
             float swell=Ease(.17f,1,bloom);
-            float high=f.H;
+            float high=f.H*.87f;
             float width=f.W*(f.Crowded?.78f:1);
             float depth=f.D;
             float unit=Min(high,Min(width*1.38f,depth*1.71f));
@@ -31,6 +31,33 @@ namespace Wildform
             var rose=Hex(0xbc1a47);
             var honey=Hex(0xffb81b);
 
+            // Slip a second row of smaller leaves between the long ones.
+            // Set their tips at different heights so the silhouette breaks
+            // into clusters even when looking straight across the back.
+            int pairs=4+RoundToInt(spike+2*plate);
+            float unfurl=Ease(.2f,.87f,bloom);
+            if(unfurl>0)
+            for(int s=-1;s<=1;s+=2)
+            for(int j=0;j<pairs;j++)
+            {
+                float u=(j+1f)/(pairs+1);
+                float phase=3.82f*j+.74f*s;
+                float tilt=Sin(phase);
+                float outer=.79f+.08f*tilt-.12f*spike;
+                var side=Vector3.left*s;
+                var bud=f.At(u,.23f*s)-up*.055f*unit;
+                var bend=f.At(u,.49f*s)+up*(.35f+.24f*spike)*unit;
+                var elbow=f.At(u,.67f*s)+(.37f*side+up*(.29f+.14f*tilt))*unit;
+                var tip=f.At(u+.045f*tilt,outer*s)+unit*(side*(.28f+.12f*tilt)+up*(.08f+.27f*spike));
+                var tint=Mix(Mix(jade,lime,.26f+.16f*tilt),Hex(0x922b44),wood);
+                var edge=Mix(lime,Hex(0xfa7a54),wood);
+                var skin=Backbone(bud.z);
+                float breadth=Min(unit*.32f,depth*1.17f/pairs)*(1-.29f*spike+.14f*plate);
+                GardenBlade(bud,Vector3.Lerp(bud,bend,unfurl),Vector3.Lerp(bud,elbow,unfurl),
+                    Vector3.Lerp(bud,tip,unfurl),Vector3.forward*s,breadth*unfurl,phase,
+                    Mix(pine,heartwood,wood),tint,edge,spike,plate,false,_=>skin,.044f*unfurl*unit);
+            }
+
             // Offsetting alternate leaves exposes the ribs beneath. Sharp
             // shells lengthen the spear, while plated shells stack wide fans.
             void Whorl(int row,int count,float age)
@@ -41,8 +68,8 @@ namespace Wildform
                 {
                     float phase=(i+.393f*row+.224f)*2*PI/count;
                     float x=Cos(phase),z=Sin(phase);
-                    float a=(skirt?.64f:.26f/row)*x;
-                    float u=.5f+(skirt?.31f:.124f/row)*z;
+                    float a=(skirt?.47f:.26f/row)*x;
+                    float u=.5f+(skirt?.25f:.124f/row)*z;
                     var start=f.At(u,-a);
                     var skin=Backbone(start.z);
                     var axis=RadialBlade(phase);
@@ -51,7 +78,7 @@ namespace Wildform
                     float stagger=1+.087f*Cos(phase*3.19f+row);
                     float spread=skirt?1.24f:row==1?1.15f:row==2?.78f:.38f;
                     spread*=stagger*(1-.16f*spike+.13f*plate);
-                    float rise=skirt?-.31f:row==1?.29f:row==2?.79f:1.113f;
+                    float rise=skirt?-.43f:row==1?.12f:row==2?.69f:1.113f;
                     rise+=(skirt?.49f:.71f)*spike-.19f*plate-.16f*wood;
                     float arch=(skirt?.21f:row==1?.58f:.73f)*high;
                     var outer=root+new Vector3(x*spread*width,high*rise*stagger,
@@ -69,7 +96,7 @@ namespace Wildform
                         p3-=up*high*(flower*(.18f+.054f*row)+wood*.24f);
                     }
                     Vector3 Grow(Vector3 target)=>Vector3.Lerp(p0,target,age);
-                    float size=skirt?.341f:row==1?.467f:row==2?.376f:.28f;
+                    float size=skirt?.446f:row==1?.51f:row==2?.394f:.28f;
                     size*=age*(1-.43f*spike+.23f*plate)*(.88f+.12f*stagger);
                     var baseColor=Mix(pine,heartwood,wood);
                     var shade=Mix(jade,lime,.11f*row+.093f*Sin(i*2.4f));
@@ -79,7 +106,7 @@ namespace Wildform
                         baseColor,shade,edge,spike,plate,false,_=>skin,.071f*age*unit);
                 }
             }
-            Whorl(0,10+RoundToInt(4*spike+2*plate),.30f+.70f*swell);
+            Whorl(0,10+RoundToInt(4*spike+2*plate),.51f+.49f*swell);
             Whorl(1,8+RoundToInt(3*spike),Ease(.21f,.80f,bloom));
             Whorl(2,6+RoundToInt(3*spike),Ease(.46f,1,bloom)*(1-.35f*flower-.53f*wood));
             Whorl(3,4+RoundToInt(2*spike),Ease(.76f,1,bloom)*(1-Max(flower,wood)));
@@ -123,7 +150,7 @@ namespace Wildform
                     t=>Mix(pine,jade,t),Stem,Finish.Satin,16,20,Vector3.right,.047f);
                 ShellMark(first);
 
-                // The short calyx rises from the middle shields. A slight
+                // The short calyx rises from the inner leaves. A slight
                 // forward tilt shows the heart from the creature's eye level.
                 float pitch=.33f-.17f*spike+.087f*plate-.11f*lean;
                 var normal=new Vector3(0,Cos(pitch),-Sin(pitch));
@@ -199,7 +226,7 @@ namespace Wildform
                 var sap=Hex(0xc75437);
                 var ivory=Hex(0xffb97b);
 
-                // Shoots lift out from the side shields. On a dome they
+                // Shoots lift out of the outer rosette. On a dome they
                 // spiral around a hollow heart. Thorn shoots retain long
                 // hooked spears. Scutes pull each pair into a transverse rib.
                 for(int i=0;i<count;i++)

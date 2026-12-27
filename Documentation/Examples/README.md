@@ -46,7 +46,7 @@ Each of these parts works on other creatures. Select the fitted part and open As
 Choose **Ears**, then open **Aspects**. Grow an Aspect to tier 5 to unlock its two paths. Each path develops over five more steps. Try the same choice on several shapes and use the listening action to see how the rim responds.
 
 - Start with **Pointed ears** on Kitsune. Try **Leaf ears** for branching folds or **Split ears** for two listening cups on each side. The plain pointed ear grows sideways on Giraffe and Moose to clear the crown.
-- Compare **Round ears** on Lion and Gorilla with **Fan ears** on Elephant. Try **Orchard** for a soft petal cup or **Caldera** for folded basalt with glowing seams.
+- Try **Orchard** on Lion’s **Round ears** for soft petal cups. On Elephant’s [**Fan ears**](FanEarAspects.jpg), each petal reaches the cheek. Switch to **Caldera** for slabs of basalt with glowing seams, or **Aurora** for translucent ribbons.
 - Compare **Long ears**, **Frilled ears** and **Tufted ears** with **Eclipse**. Watch the tip of the long ear, the individual rays of the frill and the tufts at the margin.
 
 ## Side Aspects
@@ -90,16 +90,16 @@ For the Sea Turtle's long front flippers and short rear paddles, choose **Sea tu
 
 ## Shell Aspects
 
-![Caldera, Glacier, Orchard, Tempest, Aurora and Daybreak on six different shells](ShellAspects.jpg)
+![Tier 5 Fire, Frost, Bloom, Storm, Moon and Sun shells on Ancient Tortoise, Sea Turtle and Mossbell](ShellAspects.jpg)
 
-Choose **Back → Shell** on Ancient Tortoise or Sea Turtle. Keep the base shell, or choose **Thorn shell** or **Plated shell**. In **Aspects**, select the shell and raise an Aspect to level 5. Pick either path and grow it through another five steps. The shell profile stays active throughout.
+Choose **Back → Shell** on Ancient Tortoise or Sea Turtle. In **Aspects**, select the shell. The first level replaces the plates and rim, and the new shape unfolds through level 5. Pick either path for another five steps. The profile still controls the arch. Try **Thorn shell** for pointed tips or **Plated shell** for broader, overlapping layers. Remove the Aspect to restore the original shell.
 
 | Aspect | First path | Second path |
 | --- | --- | --- |
-| Fire raises tongues of flame from the seams. | Phoenix sweeps them out into two fans. | Caldera opens a lava lake. Streams divide around basalt teeth or flow over plated shelves. |
-| Frost lifts a mantle of cut ice. | Glacier raises columns of turquoise ice. | Snowfall rolls drifts over the icicles. |
-| Bloom opens a leafy rosette. | Orchard grows a flower above the leaves. Try a lily on Thorn shell or a peony on Plated shell. | Briar draws woody hooks into a cage. |
-| Storm banks the shields in a gust. | Tempest wraps the shell in low storm clouds that circle a calm eye. | Lightning splits each ridge into flashing forks. |
+| Fire turns the shell into curling tongues of flame. | Phoenix sweeps them out into two fans. | Caldera opens a lava lake. Streams divide around basalt teeth or flow over plated shelves. |
+| Frost shapes the flanks into cut ice. | Glacier raises columns of turquoise ice. | Snowfall rolls drifts over the icicles. |
+| Bloom wraps the back in overlapping leaves. | Orchard opens a flower among the leaves. Try a lily on Thorn shell or a peony on Plated shell. | Briar draws woody hooks into a cage. |
+| Storm folds the shell into windblown vanes. | Tempest turns the vanes into low clouds that circle a calm eye. | Lightning splits each ridge into flashing forks. |
 | Moon rolls pale, pearly scrolls along the back. | Aurora unwinds fine curtains of light. | Eclipse draws the coils into grasping tendrils. |
 | Sun raises a ribbed golden vault. | Daybreak opens the ribs like a fan. | Starfall trails quills of amber light. |
 

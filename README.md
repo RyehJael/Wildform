@@ -98,7 +98,7 @@ Each of the 324 part and element combinations has its own geometry. Try these pa
 | [Feather wings](Documentation/Examples/FeatheredFlight.jpg) | Bloom | Watch Orchard’s rounded petals stack against the flank. Switch to Briar to see hooked tips. |
 | [Membrane wings](Documentation/Examples/MembraneFlight.jpg) | Fire | Phoenix draws flames behind the fingers. Caldera opens bright seams in dark glass. |
 | [Veined wings](Documentation/Examples/VeinedFlight.jpg) | Moon | Rotate the creature to see through the shifting film between the opaque veins. [Compare both poses](Documentation/Examples/README.md#wing-aspects). |
-| Shell | Bloom or Fire | At Bloom 5, choose Orchard to open a flower above the leaves. At Fire 5, choose Caldera for a crater with streams of lava. |
+| Shell | Bloom or Fire | The plates become leaves or flames from the first rank. At Bloom 5, choose Orchard to open a flower among the leaves. At Fire 5, choose Caldera for a crater with streams of lava. |
 
 Try the **Butterfly** recipe. Leave the anatomy in place and remove **Melanism**, **Amber pigment** and **Pearl dust** to see the bare wings. Add **Moon** under Affinity for a violet variation. **Snake** gets its greens from **Leaf camouflage** over Scales and its bands from Crossbands.
 
@@ -311,6 +311,7 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Check attachment clearance** tests 41 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
 - **Wildform → Check mane aspects** compares the solid locks through all 180 stages and paths on both manes and bakes 540 growth poses.
 - **Wildform → Check shell growth** checks the changing dimensions, belly coverage, growth transitions and saved profiles. **Render shell stages** recreates the [five stages](Documentation/Examples/ShellStages.png) and [adult views](Documentation/Examples/ShellViews.png) in `Builds/Aspects`.
+- **Wildform → Check shell aspects** checks all 540 combinations of profile, style, Aspect or path, and rank for solid coverage and distinct shapes. **Render shell aspects** shows the six Aspects and twelve paths on Ancient Tortoise and Sea Turtle, plus each rank on Mossbell.
 - **Wildform → Check part growth** checks visible pair counts, skull and neck shapes, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and geometry after manual reconstruction.
 - **Wildform → Render aspect comparisons** writes rank-five designs, examples of rank progression, a Frost tail comparison, a fish comparison, body, head and neck profiles and example portraits to `Builds/Aspects`. The six columns on the Aspect sheets follow the menu order from Fire to Sun.
 - **Wildform → Render catalogue portraits** regenerates the four menu sheets. Use an editor with graphics enabled.

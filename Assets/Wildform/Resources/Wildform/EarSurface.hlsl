@@ -64,7 +64,7 @@ void EarBend(inout float3 p,float4 d,float family,float path)
     p+=float3(s,1,-1)*flex*(motion*(1+.36*cue)+float3(.23,.18,.4)*cue);
 }
 
-void EarLight(inout float3 c,float3 n,float3 v,inout float4 d,float2 family,float2 path)
+void EarLight(inout float3 c,float3 n,float3 v,float2 uv,inout float4 d,float2 family,float2 path)
 {
     float u=saturate(d.y),phase=d.z;
     float time=_AspectCue.z;
@@ -77,6 +77,43 @@ void EarLight(inout float3 c,float3 n,float3 v,inout float4 d,float2 family,floa
     if(path.x==9)hue=lerp(hue,lerp(float3(.36,.94,.86),float3(.97,.65,1),breath),path.y);
     if(path.x==12)glow+=.34*pow(breath,8)*lace*path.y;
     c+=hue*glow;
+    // Each fan blade carries its own cross section. Keep the fine lines
+    // in the same space as the moving fold on both faces of the ear.
+    if(_EarStyle.x==6)
+    {
+        float x=abs(uv.x);
+        float spine=1-smoothstep(.018,.093,x);
+        float hem=smoothstep(.83,.98,x);
+        float3 trim=0;
+        if(family.x<1.5)
+        {
+            float fire=abs(uv.x+.21*sin(9*u+phase)*sin(3.14159*u));
+            float seam=path.x==2?path.y:0;
+            float core=lerp(1-smoothstep(.04,.36,fire),hem,seam);
+            trim=float3(1,.56,.11)*core*(.31+.46*breath);
+        }
+        else if(family.x<2.5)
+        {
+            float cut=1-smoothstep(0,.057,abs(frac(3.4*u-.28*x+.11*sin(phase))-.5));
+            trim=float3(.59,.95,1)*(.28*hem+.14*spine+.29*cut)*(path.x==4?1-path.y:1);
+        }
+        else if(family.x<3.5)
+        {
+            float vein=1-smoothstep(.025,.17,abs(sin(19*u-4*x+1.15*x*x)));
+            trim=float3(.85,1,.38)*(.48*spine+.22*vein+.14*hem)*(1-path.y);
+        }
+        else if(family.x<4.5)
+        {
+            float strike=path.x==8?path.y:0;
+            float arc=abs(uv.x+.48*strike*(abs(2*frac(3*u)-1)-.5));
+            trim=float3(.57,.91,1)*(.24*hem+(1-smoothstep(.025,.12,arc))*(.14+strike));
+        }
+        else if(family.x<5.5)
+            trim=lerp(float3(1,.57,.92),float3(.36,1,.94),breath)*(.46*hem+.17*lace);
+        else
+            trim=float3(1,.86,.44)*(.38*hem+spine*(.53+.38*breath));
+        c+=trim*(.23+.57*family.y)*smoothstep(.045,.37,u);
+    }
     d.z+=.23*sin(3*u+phase);
     // Share the six palettes without borrowing the dorsal motion.
     d.x-=6;

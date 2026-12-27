@@ -135,10 +135,11 @@ namespace Wildform
                         float t=Abs(2*station-1);
                         float edgeLine=Ease(.75f,1,Abs(a));
                         float gleam=Pow(1-Abs(a),8);
-                        var baseTone=Mix(dark,enamel,.64f-.46f*t);
+                        var baseTone=Mix(dark,enamel,.54f-.41f*t);
                         if(shadow)baseTone=Mix(baseTone,Hex(0x1e073d),p);
                         var light=shadow?Mix(nacre,Hex(0xbd5cff),p):nacre;
-                        return Mix(baseTone,light,.59f*edgeLine+.72f*gleam+.24f*t*t);
+                        float ripple=.5f+.5f*Cos(14*a+phase+5*t);
+                        return Mix(baseTone,light,.69f*edgeLine+.72f*gleam+.18f*t*t+.18f*ripple);
                     }
                     Carve(Seam,Vector3.forward,Arc,Inlay,phase,.008f*edge,
                         shadow?.08f:.21f,fold:.49f,rings:44,fitted:true);
@@ -160,7 +161,7 @@ namespace Wildform
                     float s=middle?0:((index-folds)%2==0?-1:1);
                     float u=middle?(index+.5f)/folds:((index-folds)/2+1f)/(pairs+1);
                     float rise=.54f+.46f*Rise(u);
-                    float power=middle?1-.33f*plate-.46f*thorn:.54f+.36f*thorn;
+                    float power=middle?1-.23f*plate-.46f*thorn:.64f+.26f*thorn;
                     float size=rise*power*gild;
                     float a=s*(.43f+.117f*Sin(PI*u));
                     var root=f.At(u,a);
@@ -175,7 +176,7 @@ namespace Wildform
                         float y=(1-Cos(w)*radius)*(.686f-.077f*marine)+.21f*t;
                         float sweep=middle?coil*(.66f-.42f*plate)+yaw*t:
                             t*(.23f+.46f*marine)+.093f*coil;
-                        float x=-s*room*(.24f*t+(.47f+.39f*thorn)*coil);
+                        float x=-s*room*(.24f*t+(.62f+.24f*thorn)*coil);
                         return root+size*new Vector3(x*breadth,y*height,sweep*depth);
                     }
                     Vector2 Cross(float t)
@@ -214,9 +215,9 @@ namespace Wildform
                     Vector3 Cusp(float t)
                     {
                         var foot=f.At(.19f+.72f*t,0);
-                        float scallop=.06f*Cos(4*PI*t);
+                        float scallop=.098f*Cos(4*PI*t);
                         return foot+keel*Rise(t)*new Vector3(0,
-                            height*(.39f+growth*(.24f+.88f*t+scallop)),
+                            height*(.34f+growth*(.16f+.77f*t+scallop)),
                             depth*(.064f+.35f*t+.27f*marine));
                     }
                     Carve(Cusp,Vector3.right,

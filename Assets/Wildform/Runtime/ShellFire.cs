@@ -6,7 +6,7 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // Hot seams open between the costals. A Phoenix carries them out
+        // Hot seams open between the folds. A Phoenix carries them out
         // into long swept vanes. A Caldera welds the banks into one crater.
         void ShellFire(ShellForm f)
         {
@@ -31,32 +31,32 @@ namespace Wildform
                     float phase=5*u+side+r*8;
                     float root=r*.87f;
                     float size=(.68f+.41f*mid)*(.94f+.17f*flicker);
-                    float height=h*grow*size*(1-.53f*r)*(.78f+thorn*.62f+phoenix*(.59f+1.03f*mid)-.19f*plates);
+                    float height=h*grow*size*(1-.53f*r)*(.95f+thorn*.62f+phoenix*(.42f+1.03f*mid)-.19f*plates);
                     height*=1-.49f*phoenix*Ease(.63f,1,u);
                     float span=(f.Sea?1.14f:1)*width*grow*(f.Crowded?.57f:1);
                     float reach=span*(.18f+.24f*r+phoenix*(.63f+.55f*mid))*(1-.41f*thorn);
-                    float breadth=Max(.014f,Min(.205f*width,f.D*.92f/rows)*(.91f+.39f*plates-.34f*thorn)*(1-.41f*phoenix))*grow;
+                    float breadth=Max(.014f,Min(.27f*width,f.D*1.21f/rows)*(.94f+.39f*plates-.34f*thorn)*(1-.34f*phoenix))*grow;
                     float lean=(f.Sea?.35f:.17f)+phoenix*(.64f+.73f*u);
-                    float tail=Min(f.D*.71f,h)*lean*grow;
+                    float tail=Min(f.D*.71f,h)*(lean+.23f*(1-phoenix))*grow;
                     Vector3 Plume(float t)
                     {
                         float curve=Sin(PI*t);
                         float curl=Sin(2*PI*t-.51f+.67f*flicker)*t*(1-.72f*thorn);
-                        var seat=f.At(u,side*(root+.14f*Sin(PI*t)*plates));
+                        var seat=f.At(u,side*(root+.14f*curve*plates));
                         return seat+new Vector3(-side*reach*(t+.21f*curve+.61f*curl),
                             height*(t+.18f*curve-.056f*curl)-.047f*(1-t),
                             tail*(t*t+.154f*Sin(2*PI*t+phase)*t));
                     }
                     int first=mesh.Count;
                     mesh.Tube(Plume,t=>{
-                        float lobe=Pow(1-t,.94f)*(.84f+.86f*Sin(PI*t))*(1+.22f*Sin(11*t+phase));
+                        float lobe=Pow(1-t,1.08f)*(1.05f+.76f*Sin(PI*t))*(1+.17f*Sin(11*t+phase));
                         return new Vector2(breadth,.071f*h*grow*(1+.45f*plates))*lobe;
-                    },t=>Mix(red,gold,t),t=>Backbone(Plume(t).z),Finish.Petal,19,10,Vector3.forward,0,(t,a)=>{
+                    },t=>Mix(red,gold,t),t=>Backbone(Plume(t).z),Finish.Petal,19,12,Vector3.forward,0,(t,a)=>{
                         float edge=Abs(Cos(a));
                         var c=Mix(Mix(coal,red,Ease(-.08f,.38f,t)),heart,Ease(.26f,.88f,t));
-                        float vein=Max(.86f*Pow(edge,7),Ease(.25f,0,edge));
+                        float vein=Max(.78f*Pow(edge,7),Ease(.56f,.03f,edge));
                         c=Mix(c,Hex(0xd70e4d),phoenix*.58f*Ease(.94f,.27f,t));
-                        return Mix(c,gold,Clamp01(.61f*vein*t+.81f*Ease(.61f,1,t)));
+                        return Mix(c,gold,vein*(.59f+.23f*t)*Ease(.02f,.47f,t)+.81f*Ease(.61f,1,t));
                     });
                     float sway=(.115f+.045f*phoenix)*grow*h;
                     ShellMark(first,phase,sway,.27f+.17f*r);
@@ -71,8 +71,8 @@ namespace Wildform
                             height*(.16f*v+.074f*q),breadth*(.79f*q+.85f*v));
                     }
                     first=mesh.Count;
-                    mesh.Tube(Tongue,v=>new Vector2(.39f,.16f)*breadth*(.39f+phoenix)*
-                        Pow(1-v,.87f)*(.36f+Sin(PI*v)),v=>Mix(heart,gold,v),
+                    mesh.Tube(Tongue,v=>new Vector2(.42f,.18f)*breadth*(.76f+.63f*phoenix)*
+                        Pow(1-v,.78f)*(.43f+Sin(PI*v)),v=>Mix(heart,gold,v),
                         v=>Backbone(Tongue(v).z),Finish.Petal,13,7,Vector3.forward);
                     DetailRange(first,Detail.Shell,19+.99f*Repeat(phase/(2*PI),1),sway,.31f,1);
                 }
@@ -122,8 +122,8 @@ namespace Wildform
             }
 
             // Radial rings run from a sunken, glowing lake, up the inner
-            // cliff and over the broken rim. The outer skirt sinks into
-            // the underlying plates. Each ring follows the spine.
+            // cliff and over the broken rim. The skirt sinks into the
+            // basalt folds. Each ring follows the spine.
             const int lake=8,rim=13,end=rim+32;
             int first=mesh.Count;
             for(int i=0;i<=end;i++)

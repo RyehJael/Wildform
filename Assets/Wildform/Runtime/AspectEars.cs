@@ -38,9 +38,11 @@ namespace Wildform
             float rank=L(part);
             switch(earProfile)
             {
-                case EarProfile.Round:
                 case EarProfile.Fan:
-                    Conch(s,seat,joint,rank,earProfile==EarProfile.Fan,earArt);
+                    SculptFan(s,seat,joint,rank,crown,earArt);
+                    break;
+                case EarProfile.Round:
+                    Conch(s,seat,joint,rank,false,earArt);
                     break;
                 case EarProfile.Long:
                 case EarProfile.Tufted:

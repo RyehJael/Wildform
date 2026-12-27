@@ -7,12 +7,6 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        void ShellWeather(ShellForm f)
-        {
-            if(f.Family==Aspect.Frost)FrozenShell(f);
-            else GaleShell(f);
-        }
-
         // A crystal has six cut faces, a narrow bright bevel and a slanted
         // table. Keep independent vertices at each arris for a sharp break
         // in the reflection. Bands of trapped air follow the cut, not world Y.
@@ -25,7 +19,7 @@ namespace Wildform
             if(x.sqrMagnitude<.001f)x=Vector3.Cross(axis,Abs(axis.y)>.94f?Vector3.forward:Vector3.up).normalized;
             var y=Vector3.Cross(axis,x);
             var baseColor=Mix(Hex(0x233d93),Hex(0x07577a),glacier);
-            var mid=Mix(Hex(0x76cbff),Hex(0x1db9b6),glacier);
+            var mid=Mix(Hex(0x58cfff),Hex(0x1db9b6),glacier);
             var cap=Mix(Hex(0xe2ffff),Hex(0xade5fd),glacier);
             baseColor=Mix(baseColor,Hex(0x735ca4),snow);
             mid=Mix(mid,Hex(0xcecdea),snow);
@@ -86,8 +80,8 @@ namespace Wildform
                     var near=f.At(u,-s*width*.59f);
                     var root=Vector3.Lerp(seat,near,mass)-Vector3.up*f.H*.107f;
                     float spread=(.17f+.29f*crown+.16f*thorn)*(1-.55f*glacier);
-                    float crest=(.27f+.25f*thorn+.17f*plate+.23f*crown)*uneven;
-                    float turn=.49f+1.14f*glacier+.36f*thorn;
+                    float crest=(.35f+.25f*thorn+.17f*plate+.23f*crown)*uneven;
+                    float turn=.68f+.95f*glacier+.36f*thorn;
                     var top=seat+new Vector3(s*w*mass*spread,
                         h*crest*turn,d*mass*(rake+.16f*plate));
                     // A wind-loaded rim overhangs the old facet. Its point
@@ -127,11 +121,11 @@ namespace Wildform
                 var basePoint=f.At(u,lateral);
                 float summit=(.34f+.28f*bulge+.27f*thorn+.11f*plate)+
                     glacier*(.23f+1.11f*bulge)*(.69f+.31f*Cos(3.2f*i));
-                float lift=h*summit*(1-.69f*snow);
+                float lift=h*summit*(1-.69f*snow)*(1+.19f*plate);
                 float span=w*(.28f+.26f*plate-.11f*thorn+.1f*glacier)*(.48f+.52f*mass);
                 var tip=basePoint+new Vector3(-w*mass*lateral,lift,d*(rake+.07f+thorn*.16f)*mass);
                 ShellPrism(basePoint-Vector3.up*f.H*.11f,tip,Vector3.right,span,d/ridges*.98f,
-                    .28f+.62f*thorn-.18f*glacier,i*1.36f,glacier,snow,h);
+                    .54f+.44f*thorn-.42f*glacier,i*1.36f,glacier,snow,h);
                 if(glacier>0)
                 for(int s=-1;s<=1;s+=2)
                 {
@@ -199,14 +193,18 @@ namespace Wildform
         {
             var shadow=Mix(Mix(Hex(0x12112e),Hex(0x091d39),wind),Hex(0x17042c),arc);
             var body=Mix(Mix(Hex(0x51569c),Hex(0x0a898f),wind),Hex(0x40207a),arc);
-            var enamel=Mix(Mix(Hex(0xcacbff),Hex(0x79ecde),wind),Hex(0xc18aff),arc);
+            var enamel=Mix(Mix(Hex(0x8de8ff),Hex(0x79ecde),wind),Hex(0xc18aff),arc);
             Color Paint(float t,float a)
             {
                 float side=Abs(Cos(a));
                 float mark=Ease(.72f+.19f*arc,.98f,side);
                 float ripple=.5f+.5f*Cos(13*a+phase+3*t);
-                var color=Mix(shadow,body,.16f+.32f*ripple+.54f*t);
-                color=Mix(color,enamel,mark*.84f+.33f*Ease(.72f,1,t)+.27f*Ease(.43f,.2f,side)*t);
+                // Twin streamlines converge into a bright point. The
+                // outside one kinks into a fork on charged vanes.
+                float streak=Pow(.5f+.5f*Cos(4*a+.91f*Sin(9*t+phase)),6);
+                float surge=Ease(.04f,.47f,t)*(.47f+.23f*ripple+.21f*arc);
+                var color=Mix(shadow,body,.12f+.25f*ripple+.54f*t);
+                color=Mix(color,enamel,mark*.84f+.36f*Ease(.63f,1,t)+surge*streak);
                 return Mix(color,Hex(0xedffff),(.28f+.58f*arc)*Ease(.9f,.99f,side)*(.43f+.57f*t));
             }
             int start=mesh.Count;

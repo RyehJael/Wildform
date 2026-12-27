@@ -30,6 +30,12 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render shell stages")]
         public static void Shells()=>RenderRank(Catalogue.MaxRank,selection:"shells");
 
+        [MenuItem("Wildform/Render shell aspects")]
+        public static void ShellAspects()=>RenderRank(Catalogue.MaxRank,selection:"shellaspects");
+
+        [MenuItem("Wildform/Render fan ear aspects")]
+        public static void FanEarAspects()=>RenderRank(Catalogue.MaxRank,selection:"fanears");
+
         public static void RenderRank(int rank,string folder=null,string selection=null)
         {
             if(rank<1 || rank>Catalogue.MaxRank)throw new ArgumentOutOfRangeException(nameof(rank));
@@ -73,6 +79,15 @@ namespace Wildform.EditorTools
                     renderer.BakeMesh(baked);
                     animal.Model.GetUVs(4,ownership);
                     baked.GetVertices(points);
+                    // Plain ears have no Aspect ownership stream. Frame them
+                    // using the same socket ranges used for growth.
+                    if(target.HasValue && g.AspectRank(target.Value)==0)
+                    {
+                        ownership.Clear();
+                        for(int i=0;i<points.Count;i++)ownership.Add(Vector4.zero);
+                        foreach(var (part,first,end) in animal.AttachmentRanges())
+                            if(part==target)for(int i=first;i<end;i++)ownership[i]=new Vector4(0,0,1+(int)part,1);
+                    }
                     var min=Vector3.positiveInfinity;
                     var max=Vector3.negativeInfinity;
                     for(int i=0;i<points.Count;i++)
@@ -91,7 +106,12 @@ namespace Wildform.EditorTools
                         cam.targetTexture=texture;
                         cam.aspect=w/(float)h;
                         cam.orthographicSize=Max(.29f,Max((max.x-min.x)/cam.aspect,max.y-min.y)*(target.HasValue?.643f:.545f));
-                        cam.transform.SetPositionAndRotation(rot*((min+max)*.5f-Vector3.forward*22),rot);
+                        // The live perspective camera exposes shading artifacts
+                        // which a flat catalogue projection can conceal.
+                        cam.orthographic=selection!="fanears";
+                        cam.fieldOfView=20;
+                        float distance=cam.orthographic?22:cam.orthographicSize/Tan(.5f*cam.fieldOfView*Deg2Rad);
+                        cam.transform.SetPositionAndRotation(rot*((min+max)*.5f-Vector3.forward*distance),rot);
                         cam.Render();
                         Graphics.Blit(texture,resolved);
                         RenderTexture.active=resolved;
@@ -134,6 +154,69 @@ namespace Wildform.EditorTools
                         }
                         Save(stages,"ShellStages");
                         Save(angles,"ShellViews");
+                        continue;
+                    }
+                    if(entry=="shellaspects")
+                    {
+                        const int width=352,height=276;
+                        int columns=Aspects.All.Length;
+                        // Keep the full body in frame so the join at the rim is visible.
+                        // Each column shows one Aspect above its two paths.
+                        foreach(var (name,file) in new[]{("Ancient Tortoise","TortoiseAspects"),("Sea Turtle","SeaTurtleAspects")})
+                        {
+                            var form=Variations.All.Single(f=>f.Name==name);
+                            var chart=new Texture2D(columns*width,3*height,TextureFormat.RGB24,false);
+                            for(int col=0;col<columns;col++)
+                            {
+                                var family=Aspects.All[col];
+                                var mature=form.Genome.WithAspect(Trait.Shell,family,AspectBranches.UnlockRank);
+                                Draw(mature,null,form.Angle,form.Elevation,chart,col,0,width,height);
+                                int row=1;
+                                foreach(var path in AspectBranches.For(family))
+                                    Draw(mature.WithAspectBranch(Trait.Shell,path.Id,rank),null,
+                                        form.Angle,form.Elevation,chart,col,row++,width,height);
+                            }
+                            Save(chart,file);
+                        }
+                        var mossbell=Form.All.Single(f=>f.Name=="Mossbell").Genome;
+                        var stages=new Texture2D(columns*width,Catalogue.MaxRank*height,TextureFormat.RGB24,false);
+                        for(int col=0;col<columns;col++)
+                        for(int stage=1;stage<=Catalogue.MaxRank;stage++)
+                            Draw(mossbell.WithAspect(Trait.Shell,Aspects.All[col],stage),null,
+                                62,25,stages,col,stage-1,width,height);
+                        Save(stages,"ShellAspectRanks");
+                        continue;
+                    }
+                    if(entry=="fanears")
+                    {
+                        const int width=384,height=352;
+                        const Trait part=Trait.FanEars;
+                        var basis=EarAspectValidation.Basis(EarProfile.Fan).With(Trait.BeadEyes,3);
+                        int columns=Aspects.All.Length;
+                        // Fit the near ear alone to keep the hinge and adjacent cheek
+                        // in view. Check the outer face from behind the shoulder too.
+                        foreach(var (yaw,pitch,file) in new[]{(19,7,"FanEarAspects"),(141,16,"FanEarBacks")})
+                        {
+                            var chart=new Texture2D(columns*width,3*height,TextureFormat.RGB24,false);
+                            for(int col=0;col<columns;col++)
+                            {
+                                var family=Aspects.All[col];
+                                var mature=basis.WithAspect(part,family,AspectBranches.UnlockRank);
+                                Draw(mature,part,yaw,pitch,chart,col,0,width,height,nearSide:true);
+                                int row=1;
+                                foreach(var path in AspectBranches.For(family))
+                                    Draw(mature.WithAspectBranch(part,path.Id,rank),part,yaw,pitch,
+                                        chart,col,row++,width,height,nearSide:true);
+                            }
+                            Save(chart,file);
+                        }
+                        // Each column starts with the same natural fan for comparison.
+                        var stages=new Texture2D(columns*width,(Catalogue.MaxRank+1)*height,TextureFormat.RGB24,false);
+                        for(int col=0;col<columns;col++)
+                        for(int stage=0;stage<=Catalogue.MaxRank;stage++)
+                            Draw(basis.WithAspect(part,Aspects.All[col],stage),part,19,7,
+                                stages,col,stage,width,height,nearSide:true);
+                        Save(stages,"FanEarRanks");
                         continue;
                     }
                     if(entry=="surfaces")

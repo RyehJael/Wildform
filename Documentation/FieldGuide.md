@@ -283,7 +283,7 @@ Step slowly to see the legs alternate in two sets of three. Press **3** for flig
 
 ## Mossbell
 
-A copper woodland creature with leaf-shaped ears and a green crest along its tapered tail. Select **Shell** and lower its **Bloom** rank to one to close the lotus. Choose **Moon** on Shell to grow a night lily.
+A copper woodland creature with leaf-shaped ears and a green crest along its tapered tail. Lower **Bloom** on **Shell** to rank one for a close wrap of leaves. At rank five the whole back becomes a leafy rosette. Choose **Orchard** to open a flower at its center, or switch to **Moon** for pearly scrolls.
 
 | Category | Upgrade and rank |
 | --- | --- |

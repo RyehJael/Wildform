@@ -61,6 +61,7 @@ namespace Wildform.EditorTools
                 var shader=Resources.Load<Shader>("Wildform/Porcelain");
                 var unique=new HashSet<ulong>();
                 var points=new List<Vector3>();
+                var parameters=new List<Vector4>();
                 var regions=new List<Vector4>();
                 var material=new List<Vector4>();
                 var similar=new List<string>();
@@ -85,12 +86,16 @@ namespace Wildform.EditorTools
                         Require(!m.HasVertexAttribute(VertexAttribute.TexCoord7),"unexpected orbit");
                         Require(m.GetBlendShapeIndex("Growth")>=0,"missing growth");
                         Require(CreatureCode.TryDecode(CreatureCode.Encode(g),out var saved) && saved.Matches(g),"share code");
+                        m.GetUVs(0,parameters);
                         m.GetUVs(4,regions);
                         m.GetUVs(5,material);
                         m.GetVertices(points);
-                        Require(points.Count==material.Count && regions.Count==points.Count,"missing surface");
+                        Require(parameters.Count==points.Count && points.Count==material.Count && regions.Count==points.Count,"missing surface");
                         ulong hash=14695981039346656037UL;
-                        int plates=0,art=0;
+                        var bellyLo=Vector3.positiveInfinity;
+                        var bellyHi=Vector3.negativeInfinity;
+                        var flankLo=Vector3.positiveInfinity;
+                        var flankHi=Vector3.negativeInfinity;
                         foreach(var (owner,first,last) in c.AttachmentRanges())
                         {
                             if(owner!=part)continue;
@@ -99,13 +104,35 @@ namespace Wildform.EditorTools
                                 var o=regions[i];
                                 Require(o.w>.99f && Mathf.RoundToInt(o.z)==1+(int)part,"lost ownership");
                                 Require(float.IsFinite(points[i].sqrMagnitude+material[i].sqrMagnitude),"invalid bind pose");
-                                if(material[i].x==66)plates++;
-                                if(material[i].x is 64 or 67 or 68)art++;
-                                if(material[i].x==65)continue;
+                                // Only the underside may use the plate shader. Even the first
+                                // Aspect tier replaces the entire upper shell, including its rim.
+                                var d=material[i];
+                                if(d.x==65)continue;
+                                if(d.x==66)
+                                {
+                                    Require(d.z==-1 && parameters[i].z==(int)Finish.Shell,"unexpected shell plate");
+                                    bellyLo=Vector3.Min(bellyLo,points[i]);
+                                    bellyHi=Vector3.Max(bellyHi,points[i]);
+                                }
+                                else
+                                {
+                                    Require(d.x is 64 or 67 or 68,"unexpected material on the upper shell");
+                                    if(parameters[i].z==(int)Finish.Shell)
+                                    {
+                                        flankLo=Vector3.Min(flankLo,points[i]);
+                                        flankHi=Vector3.Max(flankHi,points[i]);
+                                    }
+                                }
                                 unchecked{hash=(hash^(uint)points[i].GetHashCode())*1099511628211UL;}
                             }
                         }
-                        Require(plates>0 && art>0,"missing shell or solid relief");
+                        // Keeping only the old ornaments would also remove the
+                        // plates. Require solid flanks along the whole torso.
+                        var bellySpan=bellyHi-bellyLo;
+                        var flankSpan=flankHi-flankLo;
+                        Require(bellySpan.z>0,"missing belly shield");
+                        Require(flankLo.x<0 && flankHi.x>0 && flankSpan.z>.78f*bellySpan.z,
+                            "missing or incomplete Aspect shell");
                         Require(unique.Add(hash),"repeated geometry");
                         if(rank==AspectBranches.MaxRank && g.AspectBranchOf(part)==AspectBranch.Tempest)
                         {

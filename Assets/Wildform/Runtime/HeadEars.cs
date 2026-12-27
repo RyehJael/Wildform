@@ -89,12 +89,11 @@ namespace Wildform
             bool grown=art.Family!=Aspect.None;
             bool sheer=art.Path==AspectBranch.Aurora && art.Power>=.4f;
             bool crowned=grown && CrownSpreadsEars;
-            bool shield=grown && fan && Has(Trait.Shell);
             int sides=grown?160:fan?76:52;
             int rings=grown?44:30;
             float flex=Min(w,h)*(fan?.096f:.14f);
             var ribs=grown?new ConchRib[sides]:null;
-            if(grown)for(int j=0;j<sides;j++)ribs[j]=new ConchRib(art,fan,Tau*j/sides);
+            if(grown)for(int j=0;j<sides;j++)ribs[j]=new ConchRib(art,Tau*j/sides);
             for(int i=0;i<=rings;i++)
             {
                 float a=PI*i/rings;
@@ -162,7 +161,7 @@ namespace Wildform
                         pigment=Mix(pigment,Colors.Ink,edge*(stage==5?.57f:.28f));
                         if(stage==5) pigment=Mix(pigment,Colors.Belly,.79f*Rounded((r-.936f)/.019f));
                     }
-                    if(grown)ribs[j].Shape(art,fan,ape,felineRank,crowned,w,h,u,v,r,front,
+                    if(grown)ribs[j].Shape(art,ape,felineRank,crowned,w,h,u,v,r,front,
                         ref x,ref y,ref depth,ref pigment);
                     // On a knuckle walker the near deltoid rises beside
                     // the cheek. Turn the free lip forwards and upwards.
@@ -172,10 +171,6 @@ namespace Wildform
                         depth-=.55f*reach;
                         y+=.22f*reach;
                     }
-                    // Roll the rear folds away from the front skirt of
-                    // a shell without flattening the face of the fan.
-                    if(shield && depth>.073f)
-                        depth=.073f+.14f*(1-Exp((.073f-depth)/.14f));
                     var point=center+new Vector3(s*x,y,depth);
                     mesh.Point(point,pigment,new Skin(head,joint,Ease(-.71f,-.171f,u)),
                         Finish.InnerEar,u,grown?v:inside,grown?r*Ease(-.6f,.18f,u):.468f);

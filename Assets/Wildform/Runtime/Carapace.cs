@@ -44,8 +44,7 @@ namespace Wildform
             // normally occupied by the front of the bridge.
             else if(Has(Trait.Paws))arc*=.76f;
             crown*=domeHeight;
-            var art=new ShellForm(genes,sea,crowded,(.49f+.59f*growth)*domeHeight*(sea?.77f:1));
-            bool infused=art.Family!=Aspect.None;
+            bool infused=genes.AspectOf(Trait.Shell)!=Aspect.None;
 
             // Pull the corners back from the neck and forward from the tail.
             // The marginal plates turn up over the forelimbs and haunches.
@@ -59,7 +58,6 @@ namespace Wildform
             }
             Vector3 Top(float u,float a,float relief)
             {
-                if(infused)relief+=art.Relief(u,a);
                 float z=Z(u,a);
                 float angle=a*Arc(u);
                 var p=Surface(z,PI*.5f+angle);
@@ -72,7 +70,7 @@ namespace Wildform
                 float ribs=growth*arch;
                 lateral+=ribs*Max(0,width*CrossSection(z)-Abs(Surface(z,0).x));
                 rise+=ribs*Max(0,AxisY(z)+height*CrossSection(z)-Surface(z,PI*.5f).y);
-                float edge=Ease(.77f,1,Abs(a));
+                float edge=infused?0:Ease(.77f,1,Abs(a));
                 float scallop=.5f-.5f*Cos(20*PI*u);
                 lateral+=edge*growth*(.063f+.045f*scallop);
                 p.x-=Sin(angle)*(.032f+lateral+relief);
@@ -96,7 +94,7 @@ namespace Wildform
                 float opening=manyLegs || crowded?.28f:HasLegs?breast:.731f;
                 // Turn the bridge into the inner face of the lip, including
                 // on the shallower marine arch.
-                float angle=a*Lerp(opening,PI-Arc(u)+.207f,bridge);
+                float angle=a*Lerp(opening,PI-Arc(u)+(infused?.62f:.207f),bridge);
                 float turn=1.5f*PI-angle;
                 var p=Surface(z,turn);
                 float reveal=stage==5?1:Ease(.39f,.75f,v)*(crowded || manyLegs?1:bridge);
@@ -107,18 +105,41 @@ namespace Wildform
                 return p;
             }
 
+            var socketCenter=Surface((startZ+endZ)*.5f,PI*.5f)-Vector3.up*.13f;
+            bool underside=!crowded || !HasLegs;
+            if(infused)
+            {
+                // This arch is only a guide. Reserve space inside the dome
+                // for the depth of the leaves, ice, flames and other folds.
+                var art=new ShellForm(genes,sea,crowded,(.49f+.59f*growth)*domeHeight*(sea?.77f:1));
+                crown*=art.Vault;
+                flare*=.8f;
+                art.Fit((u,a)=>Top(u,a,0));
+                ShellFlanks(art,Arc);
+                if(underside)
+                {
+                    int bellyStart=mesh.Count;
+                    ShellUnderbelly(art,Belly);
+                    if(stage==5)plastron=(bellyStart,mesh.Count);
+                }
+                switch(art.Family)
+                {
+                    case Aspect.Fire: ShellFire(art);break;
+                    case Aspect.Bloom: ShellGarden(art);break;
+                    case Aspect.Frost: FrozenShell(art);break;
+                    case Aspect.Storm: GaleShell(art);break;
+                    default: ShellLight(art);break;
+                }
+                RecordBud(Trait.Shell,from,socketCenter);
+                return;
+            }
+
             var horn=Mix(Hex(sea?0x557a4d:0x865430),Colors.Accent,.18f);
             var shell=Mix(horn,Colors.Ink,.48f);
             var bone=Mix(Hex(0xe8bf79),Colors.Belly,.25f);
             var rim=Mix(shell,bone,.34f);
             float maturity=Ease(1,4,stage);
             float relief=(sea?.057f:.091f)*(.09f+.91f*growth);
-            if(infused)
-            {
-                art.Fit((u,a)=>Top(u,a,relief*.74f));
-                rim=Mix(rim,art.Edge,art.K*.78f);
-                bone=Mix(bone,art.Edge,art.K*.59f);
-            }
             // Bevel each polygon from a raised center to a shared recessed seam.
             // Use identical subdivisions along every adjoining pair of edges.
             void Plate(bool lower,float lift,Color color,float definition,params Vector2[] outline)
@@ -132,8 +153,7 @@ namespace Wildform
                 {
                     float h=lift*(1-.49f*r*r)*(1-Ease(.805f,1,r));
                     var p=lower?Belly(at.y,at.x,h):Top(at.y,at.x,h);
-                    var tint=infused?art.Pigment(color,at,r,lower):color;
-                    return mesh.Point(p,tint,Backbone(p.z),Finish.Shell,r,definition,sea?-growth:growth);
+                    return mesh.Point(p,color,Backbone(p.z),Finish.Shell,r,definition,sea?-growth:growth);
                 }
                 int hub=Vertex(center,0);
                 for(int k=1;k<=rings;k++)
@@ -157,7 +177,6 @@ namespace Wildform
 
                 // Roll the free edge back into the skin. Its color and normal
                 // break at the lip, without any open sheet seen from below.
-                if(infused)DetailRange(hub,Detail.ShellPlate,lower?-1:center.y);
                 if(lower)return;
                 int start=mesh.Count-count;
                 for(int i=0;i<outline.Length;i++)
@@ -216,7 +235,7 @@ namespace Wildform
 
             // Legs plus a second set of side attachments occupy both rows
             // of sockets. Keep the armor above the moving limbs in that case.
-            if(!crowded || !HasLegs)
+            if(underside)
             {
                 int bellyStart=mesh.Count;
                 for(int s=-1;s<=1;s+=2)
@@ -230,8 +249,7 @@ namespace Wildform
             }
 
             Vector3 Dome(float t,float a)=>Top(t,a,relief*.49f);
-            float retain=1-art.K*art.K;
-            if(Has(Branch.ThornShell) && retain>0)
+            if(Has(Branch.ThornShell))
             {
                 float strength=L(Branch.ThornShell);
                 int rows=2+genes[Branch.ThornShell];
@@ -242,15 +260,15 @@ namespace Wildform
                     float lateral=col*.48f;
                     var socket=Dome(u,lateral);
                     var outward=new Vector3(-lateral,.979f,.184f).normalized;
-                    float extent=retain*(.194f+.364f*strength)*(1-.215f*Abs(col))*(.78f+.26f*Sin(PI*u));
+                    float extent=(.194f+.364f*strength)*(1-.215f*Abs(col))*(.78f+.26f*Sin(PI*u));
                     Vector3 point=socket+outward*extent;
-                    float r=Sqrt(retain)*Min(.136f,(endZ-startZ)/(rows+1)*.393f);
+                    float r=Min(.136f,(endZ-startZ)/(rows+1)*.393f);
                     mesh.Oval(socket,Vector3.one*(r*1.13f),Colors.Ink,Backbone(socket.z),Finish.Enamel);
                     mesh.Stem(socket,socket+outward*extent*.63f,point+Vector3.forward*.112f,
                         r,0,Mix(Colors.Ink,Gold,.37f),Bone,Backbone(socket.z),Finish.Enamel,11,11);
                 }
             }
-            if(Has(Branch.ScuteShell) && retain>0)
+            if(Has(Branch.ScuteShell))
             {
                 float strength=L(Branch.ScuteShell);
                 int rows=3+genes[Branch.ScuteShell];
@@ -263,24 +281,13 @@ namespace Wildform
                         float a=2*t-1;
                         float u=f+(.257f-.47f*Abs(a))/rows;
                         var center=Dome(u,a*reach);
-                        return center+Vector3.up*(.021f+.033f*strength)*(1-a*a)*retain;
-                    },t=>new Vector2((endZ-startZ)*.549f/rows,(.058f+.108f*strength)*retain)*
+                        return center+Vector3.up*(.021f+.033f*strength)*(1-a*a);
+                    },t=>new Vector2((endZ-startZ)*.549f/rows,.058f+.108f*strength)*
                         Pow(Clamp01(Sin(t*PI)),.41f),_=>shell,t=>Backbone(Dome(f,(2*t-1)*reach).z),Finish.Enamel,
                         32,18,Vector3.forward,0,(t,a)=>Mix(shell,edge,.72f*Ease(.45f,.98f,Cos(a))));
                 }
             }
-            if(infused)
-            {
-                switch(art.Family)
-                {
-                    case Aspect.Fire: ShellFire(art);break;
-                    case Aspect.Bloom: ShellGarden(art);break;
-                    case Aspect.Frost:
-                    case Aspect.Storm: ShellWeather(art);break;
-                    default: ShellLight(art);break;
-                }
-            }
-            RecordBud(Trait.Shell,from,Surface((startZ+endZ)*.5f,PI*.5f)-Vector3.up*.13f);
+            RecordBud(Trait.Shell,from,socketCenter);
         }
     }
 }

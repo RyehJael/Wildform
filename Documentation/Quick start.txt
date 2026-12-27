@@ -36,6 +36,9 @@ two to four details. The entire set fits on one screen.
 Choose Ancient Tortoise or Sea Turtle from Variations. Open Back →
 Shell and switch Profile. Lower Base stage to 1, then raise it to 5.
 Rotate the animal to look under the rim at the belly plates.
+With Shell selected, press V and choose Bloom. The plates turn into
+leaves. Raise Bloom to 5 for a full rosette, then try Orchard or Briar.
+Compare all six transformations in Examples/ShellAspects.jpg.
 
 Try Body → Segmented body. Set Segments to 8, then press + three
 times on Segment length for 1.3×. Increase Thickness. Add a ninth

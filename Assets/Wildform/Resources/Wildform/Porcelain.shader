@@ -511,7 +511,13 @@ Shader "Wildform/Porcelain"
                 [branch] if(mode==78)return TideSurface(c,n,v,i.detail,i.element.xy,i.path);
                 [branch] if(mode>=69)
                 {
-                    if(mode>=75)EarLight(c,n,v,i.detail,i.element.xy,i.path);
+                    if(mode>=75)
+                    {
+                        // Perspective interpolation can perturb a constant ID
+                        // by a few ulps. Resolve it before both lighting passes.
+                        i.path.x=round(i.path.x);
+                        EarLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
+                    }
                     else if(mode>=72)FinLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
                     return BackSurface(c,n,v,i.bind.xyz,i.param.xy,i.detail,i.element.xy,i.path);
                 }

@@ -7,16 +7,23 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // All growth uses the same fitted arch as the costal plates. The
-        // native coordinates retain the waist, leg openings and marine taper.
+        // The analytic arch locates the roots of each form in body space.
+        // It is never tessellated into a second shell under the Aspect.
         sealed class ShellForm
         {
             public readonly Aspect Family;
             public readonly AspectBranch Path;
             public readonly float K,P,Thorn,Plate,H;
             public readonly bool Sea,Crowded;
-            public readonly Color Edge;
-            readonly Color rock,deep;
+            public readonly Color Ink,Body,Edge,Light;
+            public float Vault=>Family switch {
+                Aspect.Bloom=>.26f+.12f*Plate,
+                Aspect.Fire=>.38f-.19f*(Path==AspectBranch.Caldera?P:0),
+                Aspect.Frost=>.43f+.16f*(Path==AspectBranch.Snowfall?P:0),
+                Aspect.Storm=>.37f+.44f*(Path==AspectBranch.Tempest?P:0),
+                Aspect.Moon=>.47f+.16f*(Path==AspectBranch.Aurora?P:0),
+                _=>.42f+.11f*Plate
+            };
             public float W {get;private set;}
             public float D {get;private set;}
             public Vector3 Center {get;private set;}
@@ -33,18 +40,12 @@ namespace Wildform
                 H=h;
                 Sea=sea;
                 Crowded=crowded;
-                // Orchard flowers keep a living green calyx and green
-                // lower shields even when the petals are at full color.
-                if(Path==AspectBranch.Orchard)
-                {
-                    deep=Hex(0x0a3529);
-                    Edge=Hex(0xa3e05c);
-                    rock=Hex(0x237745);
-                    return;
-                }
-                deep=art.Ink;
-                Edge=art.Tip;
-                rock=Mix(deep,art.Body,Family==Aspect.Fire?.41f:.76f);
+                // The flower opens inside a living green calyx.
+                bool green=Family==Aspect.Bloom && Path!=AspectBranch.Briar;
+                Ink=green?Hex(0x05392f):art.Ink;
+                Body=green?Hex(sea?0x09957d:0x22853e):art.Body;
+                Edge=green?Hex(sea?0x9dfaa5:0xb4e645):art.Tip;
+                Light=green?Hex(0xf5ff9c):art.Light;
             }
             public void Fit(Func<float,float,Vector3> top)
             {
@@ -54,37 +55,38 @@ namespace Wildform
                 D=.5f*(At(1,0).z-At(0,0).z);
             }
             public Vector3 At(float u,float a)=>arch(Clamp01(u),Clamp(a,-1,1));
+        }
 
-            // The seams remain closed because their displacement depends
-            // only on the shared surface coordinates, never on plate index.
-            public float Relief(float u,float a)
+        // One continuous breast lining turns into the skin at all four
+        // edges. Keep the support surface clear of the leg sockets.
+        void ShellUnderbelly(ShellForm f,Func<float,float,float,Vector3> belly)
+        {
+            const int rows=60,cols=32;
+            int first=mesh.Count;
+            for(int i=0;i<=rows;i++)
             {
-                float x=Abs(a), y=Sin(PI*u), r=PI*(2*u-1);
-                float age=K*K;
-                float arch=age*H*Max(0,y)*Ease(.93f,.48f,x);
-                float sweep=6*r+(2.13f+Plate)*x;
-                float scale=.5f+.5f*Cos(sweep);
-                float profile=Family switch {
-                    Aspect.Fire=>.084f*scale-.095f*P*(Path==AspectBranch.Caldera?1:0),
-                    Aspect.Frost=>.114f*Abs(Cos(sweep*.66f)),
-                    Aspect.Bloom=>.11f*Cos(3*r+x*4)*x-.117f,
-                    Aspect.Storm=>.089f*Sin(3*r-5*a)*(Path==AspectBranch.Tempest?1-.85f*P:1),
-                    Aspect.Moon=>.105f*Sin(2*r+4*x),
-                    _=>.113f*scale*scale
-                };
-                return arch*(profile+.069f*Thorn*scale*scale);
+                float u=i/(float)rows;
+                for(int j=0;j<=cols;j++)
+                {
+                    float a=2f*j/cols-1,v=Abs(a);
+                    float sweep=f.Family switch {
+                        Aspect.Fire=>.21f*Sin(11*v+9*u)-.83f*v,
+                        Aspect.Frost=>.7f*Abs(v-.56f),
+                        Aspect.Bloom=>-1.22f*v+.46f*v*v,
+                        Aspect.Storm=>.74f*a+.24f*Sin(5*a),
+                        Aspect.Moon=>.61f*Cos(PI*v),
+                        _=>.76f*v
+                    };
+                    float wave=.5f+.5f*Cos(2*PI*((5+2*f.Plate)*u+sweep));
+                    float line=Max(Pow(wave,5),Pow(1-v,16));
+                    var p=belly(u,a,.008f+.016f*line);
+                    var shade=Mix(f.Ink,f.Body,.34f+.26f*wave);
+                    var tint=Mix(shade,f.Edge,line*(.27f+.36f*f.K));
+                    mesh.Point(p,tint,Backbone(p.z),Finish.Shell,line,u,v);
+                }
+                if(i>0)mesh.Band(mesh.Count-2*(cols+1),cols+1,true,false);
             }
-
-            public Color Pigment(Color horn,Vector2 uv,float r,bool lower)
-            {
-                float flank=Abs(uv.x);
-                float band=Cos(PI*(uv.y*(8+6*Plate)+flank*(1.8f+Thorn)));
-                var baseColor=Mix(rock,deep,.19f+.24f*flank+.08f*band);
-                float edge=.24f*Ease(.92f,.56f,r)+.12f*Plate+.12f*Thorn*Ease(.29f,.15f,r);
-                if(lower)baseColor=Mix(baseColor,horn,.36f);
-                var lit=Mix(baseColor,Edge,edge*(Family==Aspect.Fire?.35f:1));
-                return Mix(horn,Mix(lit,deep,.77f*Ease(.82f,1,r)),K*(lower?.76f:1));
-            }
+            DetailRange(first,Detail.ShellPlate,-1);
         }
 
         // Keep glow and phase in one channel, leaving the full precision

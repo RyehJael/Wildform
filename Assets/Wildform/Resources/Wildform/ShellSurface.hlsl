@@ -79,47 +79,61 @@ void ShellBend(inout float3 p,float4 d,float element,float path)
     p+=d.w*u*u*offset;
 }
 
-half4 ShellSurface(float3 c,float3 n,float3 v,float3 pos,float4 uv,float4 d,float2 element,float2 path)
+half4 ShellFold(float3 c,float3 n,float4 uv,float4 d,float2 element,float2 path,
+    float grain,float sun,float gloss,float edge)
 {
     float time=_AspectCue.z;
     int mode=(int)round(d.x);
-    [branch] if(mode==68)return TempestSurface(n,v,uv.xy,d);
     float u=saturate(d.y),a=frac(d.z)*6.34665;
-    float face=saturate(abs(dot(n,v)));
-    float edge=pow(1-face,2.1);
-    float sun=saturate(dot(n,normalize(float3(-.51,.86,-.46))));
-    float gloss=pow(saturate(dot(n,normalize(float3(-.4,.84,-.63)+v))),21);
     float weight=floor(d.z+.001)/31.0;
-    float grain=sin(pos.x*32+sin(pos.z*29)+pos.y*14);
     float t=1.36*time-7*u+a;
     float pulse=.5+.5*cos(t);
     float shine=.21+.34*pulse;
-    if(mode==67)
+    // The cross section is local to a single fold, from its root at the
+    // spine to its free end. Keep fine inlays locked to the animated mesh.
+    if(round(uv.z)==6)
     {
-        // Heat advects out of the lake, across the lip and through each
-        // channel. The narrow banks cool much faster than the core.
-        float rush=19*u-time*3.6;
-        float boil=.5+.5*cos(rush+sin(uv.y*19+uv.x*8)+1.25*grain);
-        float lake=1-step(.01,abs(d.z));
-        float core=lerp(1-smoothstep(.44,.98,abs(uv.x)),1-.36*u,lake);
-        float heat=core*(.39+.41*boil+.26*sin(1.71*rush+uv.y*4));
-        c=lerp(c*.88,float3(1,.89,.32),saturate(heat));
-        c.r+=.29*core;
-        return half4(SRGBToLinear(saturate(c)),1);
-    }
-    if(mode==66)
-    {
-        float r=uv.x;
-        float groove=smoothstep(.88,1,r)*uv.y;
-        float ring=.5+.5*sin(39*r+.59*grain);
-        float vein=smoothstep(.79,.92,r)*(1-groove);
-        float3 color=c*(.67+.41*sun+.12*n.y+.057*ring+.032*grain)*(1-.48*groove);
-        float3 seam=element.x<1.5?float3(1,.22,.018):c+.34;
-        float live=.5+.5*cos(time*2.24-12*d.z-r*4);
-        if(path.x==8) live=pow(.5+.5*sin(time*5+d.z),8)*2;
-        float factor=d.z<0?.11:element.x<1.5?.62:.23;
-        color+=element.y*seam*vein*factor*(.35+.84*live)+.09*gloss;
-        return half4(SRGBToLinear(saturate(color)),1);
+        float x=uv.x,r=abs(x);
+        float midrib=1-smoothstep(.018,.068,r);
+        float border=smoothstep(.83,.96,r);
+        float3 inlay=0;
+        if(element.x<1.5)
+        {
+            float core=abs(x+.29*sin(11*u+a)*sin(3.14159*u));
+            float heat=.5+.5*sin(7*u+2*grain-4*time+a);
+            inlay=float3(1,.51,.08)*(.4+.6*heat)*(1-smoothstep(.03,.32,core));
+        }
+        else if(element.x<2.5)
+        {
+            float cut=abs(frac(4.2*u+.33*x+.14*sin(a))-.5);
+            inlay=float3(.58,.96,1)*(.38*border+.42*(1-smoothstep(0,.045,cut)));
+        }
+        else if(element.x<3.5)
+        {
+            float vein=abs(sin(16*u-3.5*r+r*r));
+            float branch=(1-smoothstep(.02,.16,vein))*(1-border);
+            inlay=float3(.8,1,.32)*(.68*midrib+.33*branch+.19*border);
+            if(path.x==6)inlay=lerp(inlay,inlay.rbg,path.y);
+        }
+        else if(element.x<4.5)
+        {
+            float arc=path.x==8?path.y:0;
+            float flash=pow(.5+.5*cos(4*t+x),6);
+            float crack=abs(x-.53*arc*(abs(frac(3*u)*2-1)-.5));
+            inlay=float3(.69,.88,1)*(.31*border+(1-smoothstep(.02,.09,crack))*(.3+1.3*flash));
+        }
+        else if(element.x<5.5)
+        {
+            float stria=.5+.5*cos(27*u+6*x*x-time);
+            inlay=lerp(float3(.98,.51,.99),float3(.35,.98,1),stria)*(.27+.54*edge+.37*border);
+            if(path.x==10)inlay*=1-.74*path.y;
+        }
+        else
+        {
+            float flare=pow(.5+.5*cos(14*u-2*time+a),5);
+            inlay=float3(1,.85,.37)*(.39*border+midrib*(.7+.72*flare));
+        }
+        c+=inlay*(.34+.31*element.y)*saturate(.26+uv.y);
     }
     if(element.x<1.5)shine=.68+.38*sin(t*3.5+grain*1.2);
     else if(element.x<2.5)shine=.22+.33*pulse+edge*.51;
@@ -134,16 +148,54 @@ half4 ShellSurface(float3 c,float3 n,float3 v,float3 pos,float4 uv,float4 d,floa
     float3 shaded=c*(.64+.44*sun+.07*n.y+.045*grain);
     float3 light=lerp(c,sqrt(saturate(c)),.46);
     shaded+=light*(weight*(shine+.21*edge)+.14*edge)+gloss*(element.x==3?.09:.19);
+    float alpha=1,brightness=1;
     if(mode==65)
     {
         float ribbon=.5+.5*sin(14*u+3.7*uv.x+a-1.69*time+grain*.32);
-        float alpha=.13+.22*ribbon+.17*edge;
+        alpha=.13+.22*ribbon+.17*edge;
         if(path.x==9)
         {
             shaded=lerp(shaded,lerp(float3(.78,.61,1),float3(.51,.95,.91),ribbon),.53);
             alpha*=.85-.36*u;
         }
-        return half4(SRGBToLinear(saturate(shaded))*(alpha+.037*edge),alpha);
+        brightness=alpha+.037*edge;
     }
-    return half4(SRGBToLinear(saturate(shaded)),1);
+    return half4(SRGBToLinear(saturate(shaded))*brightness,alpha);
+}
+
+half4 ShellSurface(float3 c,float3 n,float3 v,float3 pos,float4 uv,float4 d,float2 element,float2 path)
+{
+    float time=_AspectCue.z;
+    int mode=(int)round(d.x);
+    float u=saturate(d.y);
+    float edge=pow(1-saturate(abs(dot(n,v))),2.1);
+    float sun=saturate(dot(n,normalize(float3(-.51,.86,-.46))));
+    float gloss=pow(saturate(dot(n,normalize(float3(-.4,.84,-.63)+v))),21);
+    float grain=sin(pos.x*32+sin(pos.z*29)+pos.y*14);
+    half4 result=0;
+    [branch] if(mode==68)
+        result=TempestSurface(n,v,uv.xy,d);
+    else if(mode==67)
+    {
+        // Heat advects out of the lake, across the lip and through each
+        // channel. The narrow banks cool much faster than the core.
+        float rush=19*u-time*3.6;
+        float boil=.5+.5*cos(rush+sin(uv.y*19+uv.x*8)+1.25*grain);
+        float lake=1-step(.01,abs(d.z));
+        float core=lerp(1-smoothstep(.44,.98,abs(uv.x)),1-.36*u,lake);
+        float heat=core*(.39+.41*boil+.26*sin(1.71*rush+uv.y*4));
+        c=lerp(c*.88,float3(1,.89,.32),saturate(heat));
+        c.r+=.29*core;
+        result=half4(SRGBToLinear(saturate(c)),1);
+    }
+    else if(mode==66)
+    {
+        // Light follows the ridges in the continuous belly lining.
+        float live=.5+.5*cos(time*2.24-12*uv.y-u*4);
+        float3 color=c*(.72+.37*sun+.06*n.y+.032*grain);
+        color+=element.y*(c+.28)*uv.x*(.04+.13*live)+.09*gloss;
+        result=half4(SRGBToLinear(saturate(color)),1);
+    }
+    else result=ShellFold(c,n,uv,d,element,path,grain,sun,gloss,edge);
+    return result;
 }

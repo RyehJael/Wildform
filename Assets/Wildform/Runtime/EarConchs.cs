@@ -24,12 +24,11 @@ namespace Wildform
 
             // The four coordinates are the reach of the lip, the
             // amount it winds around the bowl, its relief and the
-            // strength of the underlying rib. The round and elephant
-            // profiles use the same construction but distinct cuts.
-            public ConchRib(SurfaceArt art,bool fan,float q)
+            // strength of the underlying rib.
+            public ConchRib(SurfaceArt art,float q)
             {
                 angle=q>PI?q-Tau:q;
-                form=fan?Fan(art,angle):Cup(art,angle);
+                form=Cup(art,angle);
             }
 
             static Vector4 Cup(SurfaceArt art,float q)
@@ -79,66 +78,15 @@ namespace Wildform
                 return Vector4.Lerp(basis,path,art.Power);
             }
 
-            static Vector4 Fan(SurfaceArt art,float q)
-            {
-                float v=Sin(q);
-                float heat=Wave(9*q+Sin(3*q));
-                float shard=Saw(12*q+.58f);
-                float leaf=Cut(q,.55f,1.02f);
-                float veins=Wave(15*q);
-                float gust=Wave(3*q+.56f);
-                float horn=Curl(q,.92f,.76f)+.91f*Curl(q,-.87f,.79f);
-                float pleat=Wave(17*q);
-                Vector4 basis=art.Family switch {
-                    Aspect.Fire=>new(.81f+heat*(.39f+.26f*v)+.21f*v,.33f,.16f*Sin(9*q),heat),
-                    Aspect.Frost=>new(.83f+.5f*shard-.19f*v,-.1f,.23f*shard,shard),
-                    Aspect.Bloom=>new(.53f+1.19f*leaf+.049f*veins,.11f,.066f*veins-.21f*leaf,veins),
-                    Aspect.Storm=>new(.57f+.97f*gust,-.42f,.27f*Sin(3*q+.56f),gust),
-                    Aspect.Moon=>new(.44f+1.2f*horn,.04f,.11f-.37f*horn,horn),
-                    _=>new(1.1f+.15f*pleat+.09f*v,.03f,.14f*pleat,pleat)
-                };
-                if(art.Power==0)return basis;
-                float plume=Pow(Wave(12*q-.47f),.86f);
-                float lava=Ease(.18f,.42f,Wave(9*q+Sin(2*q)));
-                float keel=Cut(q,.54f,.68f)+.64f*Cut(q,-.35f,.49f)+.73f*Cut(q,1.29f,.54f);
-                float drifts=Pow(Wave(6*q+.53f),.49f);
-                float petal=Pow(Wave(8*q-.62f),.43f);
-                float hook=Pow(Saw(9*q+.31f),1.97f);
-                float swell=Pow(Wave(11*q+.49f),.36f);
-                float fork=Cut(q,.16f,.32f)+.87f*Cut(q,-.53f,.49f)+.76f*Cut(q,1.03f,.26f);
-                float wake=Wave(5*q-.27f);
-                float claws=Pow(Wave(8*q+.81f),1.67f);
-                float sun=Pow(Saw(14*q+1.79f),1.56f);
-                float gold=Pow(Wave(10*q),1.42f);
-                Vector4 path=art.Path switch {
-                    AspectBranch.Phoenix=>new(.62f+plume*(.78f+.18f*v),-.29f,-.19f*plume,plume),
-                    AspectBranch.Caldera=>new(.71f+.29f*lava+.26f*v,.13f,.21f-.33f*lava,1-lava),
-                    AspectBranch.Glacier=>new(.59f+.98f*keel,-.08f,.29f*keel,keel),
-                    AspectBranch.Snowfall=>new(.96f+.36f*drifts-.31f*v,-.21f,-.13f*drifts,drifts),
-                    AspectBranch.Orchard=>new(.63f+.71f*petal,.12f,.18f*petal,petal),
-                    AspectBranch.Briar=>new(.58f+.91f*hook+.15f*v,-.24f,.13f*hook,hook),
-                    AspectBranch.Tempest=>new(.77f+.24f*swell+.48f*Wave(2*q-.24f),.38f,.19f*Sin(8*q),swell),
-                    AspectBranch.Lightning=>new(.56f+.96f*fork,.09f,.19f-.38f*fork,fork),
-                    AspectBranch.Aurora=>new(.75f+.79f*wake,-.31f,.37f*Sin(5*q-.27f),wake),
-                    AspectBranch.Eclipse=>new(.52f+.87f*claws,-.53f,-.24f*claws,claws),
-                    AspectBranch.Daybreak=>new(.71f+.25f*v+sun*(.55f+.16f*v),.19f,-.17f*sun,sun),
-                    _=>new(.72f+gold*(.56f-.39f*v),-.32f,.26f*gold,gold)
-                };
-                return Vector4.Lerp(basis,path,art.Power);
-            }
-
             // Curl by distance from the bowl. A long flame turns farther
             // than either side of its cleft, without crossing its neighbour.
-            public void Shape(SurfaceArt art,bool fan,float ape,float lion,bool crown,
+            public void Shape(SurfaceArt art,float ape,float lion,bool crown,
                 float w,float h,float u,float v,float r,float front,
                 ref float x,ref float y,ref float z,ref Color colour)
             {
                 float a=art.Grow(r),b=art.At(r);
                 float free=Ease(-.57f,.07f,u);
                 float k=a*free;
-                // The base of the broad fan has a soft lobe. Gather the
-                // lowest rays into it, keeping them clear of the shoulder.
-                if(fan)k*=1-.84f*Ease(.46f,-.19f,u)*Ease(-.44f,-.94f,v);
                 float reach=Lerp(1,form.x,k);
                 float distance=r*reach;
                 float twist=k*form.y*(distance-.43f);
@@ -147,27 +95,15 @@ namespace Wildform
                 float safe=1-.35f*ape;
                 float edge=Ease(.7f,1,r);
                 float arc=Ease(.13f,1,r);
-                // Keep the angle of a lion's upper cup, the lower gorilla
-                // socket and the shoulder fold on a walking large animal.
-                float targetX,targetY;
-                if(fan)
-                {
-                    float low=Ease(.13f,-.57f,dy);
-                    float inside=low*Ease(.25f,-.63f,dx);
-                    targetX=dx*(dx<0?.69f:1.02f)+low*.13f+inside*.22f+.04f*arc;
-                    targetY=dy*(dy<0?.79f:1)+inside*.22f+.13f*dx+.12f*arc;
-                }
-                else
-                {
-                    targetX=dx*(1-.16f*lion)+.18f*distance+(.13f+.24f*lion)*dy;
-                    targetY=dy*1.03f+.21f*distance;
-                }
+                // Keep the angle of a lion's upper cup and the lower gorilla socket.
+                float targetX=dx*(1-.16f*lion)+.18f*distance+(.13f+.24f*lion)*dy;
+                float targetY=dy*1.03f+.21f*distance;
                 float unfold=.9f*Ease(-.68f,-.18f,u)*safe*a;
                 x=Lerp(x,w*targetX,unfold);
                 y=Lerp(y,h*targetY,unfold);
                 if(crown && v>0)
                 {
-                    x+=w*k*v*(fan?.26f:.37f);
+                    x+=w*k*v*.37f;
                     y-=h*k*.21f*v;
                 }
                 float size=Min(w,h);
@@ -214,22 +150,10 @@ namespace Wildform
                     (shade+.22f*rib*arc)*(art.Path==AspectBranch.Eclipse?1-.83f*b:1));
                 if(art.Path==AspectBranch.Orchard)
                     pigment=Mix(pigment,Hex(0x377043),b*(1-Ease(.13f,.53f,r)));
-                if(fan && art.Family==Aspect.Bloom)
-                {
-                    // The broad green blade keeps a central midrib. Smaller
-                    // veins branch off it, following the curl of the lamina.
-                    float delta=angle-.55f;
-                    float across=Abs(Sin(delta))*r;
-                    float branch=Pow(Wave(32*r*Cos(delta)-17*across-11*across*across),8);
-                    float thread=1-Ease(.009f,.045f,across);
-                    float leaf=Max(thread,.72f*branch)*Ease(1.62f,.54f,Abs(delta))*(1-b);
-                    pigment=Mix(pigment,art.Light,.86f*leaf);
-                    z-=size*k*arc*.047f*leaf;
-                }
                 // Keep a deep, smooth well at the hinge. Pleat colours
                 // merge before meeting at the common pole of the cup.
                 var well=art.Paint(art.Path==AspectBranch.Aurora?.16f+.45f*b:.16f);
-                pigment=Mix(well,pigment,Ease(0,fan?.43f:.61f,r));
+                pigment=Mix(well,pigment,Ease(0,.61f,r));
                 colour=Mix(colour,pigment,a*(.37f+.63f*free));
             }
 
