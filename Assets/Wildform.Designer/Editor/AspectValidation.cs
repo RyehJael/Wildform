@@ -10,6 +10,8 @@ namespace Wildform.EditorTools
 {
     public static class AspectValidation
     {
+        const int ExpectedTargets=57;
+
         static void Check(bool valid,string reason)
         {
             if(!valid)throw new InvalidOperationException("Part aspect: "+reason);
@@ -18,9 +20,12 @@ namespace Wildform.EditorTools
         public static void Rules()
         {
             int targets=0, cases=0;
+            var pages=new[]{"Ears","Mouth","Crown","Feet","Tails","Sides","Back"};
             var blank=new Genome();
             foreach(Trait part in Enum.GetValues(typeof(Trait)))
             {
+                Check(Aspects.Supports(part)==pages.Contains(Catalogue.Pages[Catalogue.PageOf(part)]),
+                    "aspect availability on "+part);
                 Check(blank.WithAspect(part,Aspect.Moon,1)==blank,"missing target "+part);
                 var start=blank.With(part,1);
                 if(!Aspects.Supports(part))
@@ -90,7 +95,7 @@ namespace Wildform.EditorTools
             legacyPaths[69]='2';
             Check(!Genome.TryDecode(Legacy(),out _),"two retired paths");
             legacyPaths[68]='0';
-            var legacyEffects=new string('0',Genome.SavedParts).ToCharArray();
+            var legacyEffects=new string('0',legacyParts.Length).ToCharArray();
             legacyEffects[112]='7';
             Check(Genome.TryDecode(Legacy()+"~"+new string(legacyEffects),out var lily) &&
                 lily.AspectOf(Trait.Shell)==Aspect.Moon && lily.AspectRank(Trait.Shell)==2 &&
@@ -99,7 +104,7 @@ namespace Wildform.EditorTools
             legacyParts[(int)Trait.Ears]='1';
             Check(!Genome.TryDecode(Legacy(),out _),"conflicting retired ear");
             // Reconstruct a journal written by the previous game's Mossbell.
-            var original=new string('0',Genome.SavedParts).ToCharArray();
+            var original=new string('0',legacyParts.Length).ToCharArray();
             original[7]='1'; original[86]='2'; original[92]='2'; original[109]='5';
             original[110]='4'; original[38]='2'; original[9]='3'; original[12]='2';
             original[112]='4'; original[111]='5';
@@ -111,7 +116,7 @@ namespace Wildform.EditorTools
             original[7]='2';
             Check(Genome.TryDecode(Mossbell(),out var custom) && !custom.Has(Trait.Amber),
                 "preserve custom coat");
-            Check(targets==89,"catalogue target count");
+            Check(targets==ExpectedTargets,"catalogue target count");
             var white=new Palette(blank);
             foreach(var shape in new[]{Trait.Sinuous,Trait.Segmented})
             for(int rank=1;rank<=Catalogue.MaxRank;rank++)
@@ -143,8 +148,7 @@ namespace Wildform.EditorTools
         public static void Designs()=>CheckDesigns(null,null);
 
         [MenuItem("Wildform/Check whale aspects")]
-        public static void Whale()=>CheckDesigns(_=>false,
-            path=>path is Branch.Rorqual or Branch.BaleenHead or Branch.FlukeTail);
+        public static void Whale()=>CheckDesigns(_=>false,path=>path is Branch.Rorqual or Branch.FlukeTail);
 
         // A focused run can exercise the same shape, ownership and skinning
         // checks while iterating on a particular set of upgrades or paths.
@@ -247,21 +251,23 @@ namespace Wildform.EditorTools
                         if(paths==null || paths(branch.Id))
                             Test(g.With(branch.Id,Catalogue.MaxRank),part,branch.Id.ToString(),true);
                 }
-                // The hydrofoils and dorsal sickle only exist with the
-                // whale build. Also exercise the three paths on the full rig.
+                // Exercise the flukes, hydrofoils and dorsal sickle together
+                // with the whale's Rorqual build and baleen head.
                 if(paths==null || paths(Branch.Rorqual))
                 {
                     var whale=Form.All.Single(f=>f.Genome[Branch.Rorqual]>0).Genome;
-                    foreach(var part in new[]{Trait.Streamlined,Trait.BroadHead,Trait.CrescentTail,Trait.BladeFins,Trait.DorsalFin,Trait.BeadEyes})
+                    var attachments=new[]{Trait.CrescentTail,Trait.BladeFins,Trait.DorsalFin};
+                    foreach(var part in attachments)
                         Test(whale,part,"Blue Whale "+part,true,true);
-                    Check(whaleModels==6*Aspects.All.Length*Catalogue.MaxRank,"incomplete whale study");
+                    Check(whaleModels==attachments.Length*Aspects.All.Length*Catalogue.MaxRank,"incomplete whale study");
                 }
                 if(failures.Count>0)throw new InvalidOperationException("Duplicate geometry ("+
                     failures.Count+"): "+string.Join(", ",failures));
                 if(parts==null && paths==null)
                 {
                     int eligible=Branches.All.Count(path=>Aspects.Supports(path.Parent));
-                    Check(targets==89 && models==13350 && variants==eligible*Aspects.All.Length*Catalogue.MaxRank,
+                    int stages=Aspects.All.Length*Catalogue.MaxRank;
+                    Check(targets==ExpectedTargets && models==targets*Catalogue.MaxRank*stages && variants==eligible*stages,
                         "incomplete design study");
                 }
                 Debug.Log($"Wildform aspect designs passed. {targets} targets, {models} ranked models, {variants} specialized models, {whaleModels} whale models.");
@@ -336,7 +342,9 @@ namespace Wildform.EditorTools
                 {
                     using var c=new Creature(root.transform,g,shader);
                     c.Model.GetUVs(4,field);
-                    Check(field.Count==c.Model.vertexCount,"no surface channel");
+                    // A form with no eligible parts can omit the channel entirely.
+                    Check(field.Count==c.Model.vertexCount || g.AspectCount==0 && field.Count==0,
+                        "missing or incomplete surface channel "+g.Encode());
                     var active=new HashSet<Trait>();
                     foreach(var v in field)
                     {
@@ -346,6 +354,7 @@ namespace Wildform.EditorTools
                             Mathf.Abs(5*v.y/v.w-g.AspectRank(trait))<.001f,"foreign pigment "+trait);
                         active.Add(trait);
                     }
+                    Check(active.Count==g.AspectCount,"surface count "+g.Encode());
                     foreach(var group in Catalogue.Groups)
                     foreach(var part in group)
                         if(g.AspectRank(part)>0)

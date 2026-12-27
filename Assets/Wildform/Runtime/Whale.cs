@@ -160,7 +160,7 @@ namespace Wildform
                 mesh.Tube(t=>Surface(-nose*Lerp(.306f,.387f,t),PI*.5f-s*(.047f+.047f*t))+
                     Vector3.up*.031f*baleen,t=>Vector2.one*(baleen*.033f*Sin(PI*t)),
                     t=>dark,_=>head,Finish.Velvet,24,9,Vector3.right);
-                if(HasSlot(Slot.Mouth))continue;
+                if(HasMouthpiece)continue;
 
                 Vector3 Lip(float t,float offset)
                 {

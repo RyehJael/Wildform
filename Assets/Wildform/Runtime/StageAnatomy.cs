@@ -79,6 +79,7 @@ namespace Wildform
         void SkullContours(float u,float up,ref float lateral,ref float y)
         {
             if(headRank<.4f || u<=.14f || baleen>0)return;
+            float baseWidth=lateral;
             float age=LateGrowth(headRank);
             float cap=Rounded((u-.59f)/.263f);
             float temple=Rounded((u-.477f)/.176f);
@@ -137,6 +138,14 @@ namespace Wildform
                     crest=.163f*cap*roof+.091f*crown-.114f*jawline+.142f*mature*bridge*chin;
                     break;
             }
+            // The rear of the cheek crosses into a flush swimmer's neck.
+            // Bring the brow and jowls in gradually from the contour cutoff.
+            if(streamlinedNeck>0 && u < -Occiput/nose)
+            {
+                float blend=Lerp(1,Ease(.14f,-Occiput/nose,u),streamlinedNeck);
+                lateral=Lerp(baseWidth,lateral,blend);
+                crest*=blend;
+            }
             y+=height*skullHeight*age*crest;
         }
 
@@ -171,6 +180,8 @@ namespace Wildform
                     vertical+=age*height*(.166f*ridge*s+.154f*keel*chest-.084f*keel*s);
                     break;
                 case Trait.FlushNeck:
+                    // Fade the transverse folds as the body streamlines.
+                    age*=1-streamlinedNeck;
                     horizontal*=1+age*(.163f*roll-.104f*s+.063f*Cos(9*PI*s+up));
                     vertical+=age*height*(.177f*ridge*chest+.096f*keel-.061f*Sin(5*PI*s));
                     break;

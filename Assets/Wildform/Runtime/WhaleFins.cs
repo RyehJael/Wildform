@@ -28,8 +28,8 @@ namespace Wildform
                 return seat+new Vector3(s*outboard,-depth,sweep);
             }
             int first=mesh.Count;
-            int joint=wings[i]=Joint("Wing root "+i,seat,body,waveRoot:true);
-            int tip=wingTips[i]=Joint("Wing tip "+i,Center(.581f),joint);
+            int joint=FinRoots[i]=Joint(FinBone+" root "+i,seat,body,waveRoot:true);
+            int tip=FinTips[i]=Joint(FinBone+" tip "+i,Center(.581f),joint);
             Skin Bind(float t)=>new Skin(joint,tip,Ease(.412f,.816f,t));
 
             float heightAtShoulder=Max(.22f,.5f*(Reshape(Surface(mount,PI*.5f)).y-Reshape(Surface(mount,-PI*.5f)).y));
@@ -108,8 +108,8 @@ namespace Wildform
                 float bank=1.61f*turn+2.47f*effort*Sin(wave-.45f)-2.43f*(1-swim)+glide*4;
                 float sweep=2*turn-effort*(3.57f+1.87f*Cos(wave));
                 float flex=1.37f*Sin(age*.974f-.51f)+2.66f*effort*Sin(wave-1.12f);
-                bones[wings[i]].localRotation=Quaternion.Euler(-.36f*bank,s*sweep,s*bank);
-                bones[wingTips[i]].localRotation=Quaternion.Euler(-.47f*flex,-s*.74f*flex,s*flex);
+                bones[FinRoots[i]].localRotation=Quaternion.Euler(-.36f*bank,s*sweep,s*bank);
+                bones[FinTips[i]].localRotation=Quaternion.Euler(-.47f*flex,-s*.74f*flex,s*flex);
             }
         }
 

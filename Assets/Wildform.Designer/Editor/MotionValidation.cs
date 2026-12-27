@@ -129,6 +129,53 @@ namespace Wildform.EditorTools
             }
         }
 
+        // A raised fork can swivel in place even though the trunk is swimming.
+        // Track the stock and the two free lobes independently. Their heights
+        // should trace a loop as the tips follow the hinge through each turn.
+        static void CheckForkStroke(Transform parent,Shader shader)
+        {
+            var form=Variations.All.Single(v=>v.Name=="Thaloryn").Genome;
+            foreach(bool fire in new[]{false,true})
+            {
+                var g=fire?form.WithAspect(Trait.ForkedTail,Aspect.Fire,5):form;
+                using var c=new Creature(parent,g,shader);
+                var bones=c.Root.GetComponent<SkinnedMeshRenderer>().bones;
+                Transform Joint(string name)=>bones.Single(b=>b.name==name);
+                var baseJoint=Joint("Tail 1");
+                var hinge=Joint("Fluke hinge");
+                var port=Joint("Port fluke 6");
+                var starboard=Joint("Starboard fluke 6");
+                Vector3 Blade()=>.5f*(port.position+starboard.position)-hinge.position;
+                const float dt=1/60f;
+                c.Animate(dt,MotionSpeed.Idle,null,1,1);
+                float length=Blade().magnitude;
+                foreach(var speed in new[]{MotionSpeed.Slow,MotionSpeed.Fast})
+                {
+                    float area=0;
+                    Vector2 last=default,first=default;
+                    for(int i=-72;i<240;i++)
+                    {
+                        c.Animate(dt,speed,null,1,1);
+                        if(i<0)continue;
+                        var blade=Blade();
+                        if(!(blade.z>.33f*length))
+                            throw new InvalidOperationException($"Fork did not trail the swimmer at {speed} frame {i} ({blade}).");
+                        var stroke=new Vector2(hinge.position.y-baseJoint.position.y,blade.y);
+                        if(i==0)first=stroke;
+                        var a=last-first;
+                        var b=stroke-first;
+                        area+=a.x*b.y-a.y*b.x;
+                        last=stroke;
+                    }
+                    if(!(area>.1f*length*length))
+                        throw new InvalidOperationException($"Missing fork follow-through at {speed} (area {area}).");
+                }
+                for(int i=0;i<100;i++)c.Animate(dt,MotionSpeed.Idle,null,1,1);
+                if(Blade().y<.7f*length)
+                    throw new InvalidOperationException("Fork failed to return to its resting curve.");
+            }
+        }
+
         [MenuItem("Wildform/Check movement")]
         public static void Run()
         {
@@ -468,6 +515,7 @@ namespace Wildform.EditorTools
                     Check(lowBody.With(wings,5),"Low shoulders / "+wings,true);
                 }
                 CheckWalkingBend(parent.transform,shader);
+                CheckForkStroke(parent.transform,shader);
                 Debug.Log($"Wildform motion checks passed. {designs} designs, {frames} animation frames and {meshes} mesh poses.");
             }
             finally

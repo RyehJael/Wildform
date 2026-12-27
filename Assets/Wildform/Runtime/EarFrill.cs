@@ -11,8 +11,8 @@ namespace Wildform
         // the skin into a scallop, a deep notch or a soft hanging fold.
         readonly struct FrillSector
         {
-            readonly float span,turn,arch,pleat;
-            public FrillSector(SurfaceArt art,float f,int gaps,float rank,float room)
+            readonly float span,turn,arch,pleat,flame;
+            public FrillSector(SurfaceArt art,float f,int gaps,float rank,float room,bool whiskers)
             {
                 float cord=f*gaps;
                 float crease=Abs(Sin(PI*cord));
@@ -26,6 +26,10 @@ namespace Wildform
                 float lobe=Pow(.5f+.5f*Cos(2*Tau*f),.6f);
                 float peak=PeakAt(f,.26f,.31f);
                 float fork=PeakAt(f,.74f,.17f);
+                // A shorter lower fold clears the sensory fan while the
+                // upper ribs carry the trailing edge.
+                float low=whiskers?Ease(.45f,.95f,f):0;
+                float train=.53f+.87f*f+.21f*bend-low*.72f;
                 // Radial span, elevation, twist, depth of the fold.
                 var native=new Vector4(1-(.089f+.248f*rank)*crease+rank*rank*.187f*Cos(3*PI*f),0,0,.093f);
                 var basis=art.Family switch {
@@ -48,7 +52,7 @@ namespace Wildform
                     AspectBranch.Aurora=>new Vector4(.75f+.56f*f+.31f*path+.28f*bulge,-.12f-.47f*f,.44f*Sin(8*f),.17f),
                     AspectBranch.Eclipse=>new Vector4(.28f+(.76f+.61f*f)*Pow(edge,.87f),-.39f,.23f*row,.12f),
                     AspectBranch.Daybreak=>new Vector4(.48f+(.64f+.72f*(1-f))*tooth,.32f*bend,-.13f*f,.08f),
-                    AspectBranch.Starfall=>new Vector4(.36f+(.23f+1.38f*f)*Pow(bulge,1.62f),-.35f-.16f*f,.26f*f,.14f),
+                    AspectBranch.Starfall=>new Vector4(.46f+train*Pow(bulge,1.47f),-.28f-.15f*f+.48f*low,.19f+.23f*bend,.14f),
                     _=>basis
                 };
                 var v=Vector4.Lerp(native,Vector4.Lerp(basis,branch,art.Power),art.Strength);
@@ -56,13 +60,14 @@ namespace Wildform
                 turn=v.y*room;
                 arch=v.z;
                 pleat=v.w*row;
+                flame=art.Family==Aspect.Fire?art.Strength*(1-art.Power)*(.09f+.04f*row):0;
             }
             static float PeakAt(float f,float t,float w)=>Max(0,1-Abs(f-t)/w);
 
             public Vector3 Offset(float t,float theta,float k)
             {
                 float u=t*Lerp(1,span,Ease(.02f,.79f,t));
-                float slope=theta+turn*t*t;
+                float slope=theta+turn*t*t+flame*t*Sin(2.3f*PI*t);
                 float y=arch*t*t*t+pleat*t*(1-.46f*t);
                 return new Vector3(Cos(slope)*u,Sin(slope)*u,y+.073f*k*Sin(Tau*t)*u);
             }
@@ -81,12 +86,13 @@ namespace Wildform
             Skin Bind(float t)=>new Skin(head,joint,Ease(0,.26f,t));
             int cols=gaps*steps;
             float wide=CrownSpreadsEars?.59f:1;
+            bool whiskers=Has(Trait.Barbels);
             for(int i=0;i<=cols;i++)
             {
                 float f=i/(float)cols;
                 float theta=Lerp(.78f+.53f*rank,-.48f-.39f*rank,f);
                 theta-=power*Max(0,theta-.67f)*(1-wide);
-                var sector=new FrillSector(art,f,gaps,rank,wide);
+                var sector=new FrillSector(art,f,gaps,rank,wide,whiskers);
                 float pleat=Sin(PI*f*gaps);
                 float ridge=Pow(Abs(Cos(PI*f*gaps)),8);
                 int start=mesh.Count;
@@ -100,6 +106,7 @@ namespace Wildform
                         AspectBranch.Orchard=>.29f*Sin(5*t+1.4f),
                         AspectBranch.Tempest=>.36f*Sin(6*t-7*f),
                         AspectBranch.Aurora=>.26f*Sin(5*t-11*f),
+                        AspectBranch.Starfall=>.17f*Sin(PI*t)+.24f*t*t,
                         AspectBranch.Lightning=>.11f*Abs(2*PingPong(3*t+f,1)-1),
                         _=>.12f*Sin(PI*t)
                     };
@@ -112,6 +119,8 @@ namespace Wildform
                     var natural=Mix(Colors.Ink,Colors.Accent,.27f+.64f*t);
                     var colour=PinnaLining(art,t,pleat*.79f,Sin(phi),wave,natural);
                     colour=Mix(colour,art.Light,power*ridge*t*.37f);
+                    if(art.Family==Aspect.Fire || art.Path==AspectBranch.Starfall)
+                        colour=art.RadiantWeb(colour,t,pleat,wave);
                     mesh.Point(p,colour,Bind(t),Finish.Petal,f,Sin(phi),t);
                 }
                 if(i>0)mesh.Band(start-sides,sides,s<0);

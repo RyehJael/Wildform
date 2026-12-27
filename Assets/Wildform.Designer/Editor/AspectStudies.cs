@@ -41,7 +41,7 @@ namespace Wildform.EditorTools
             }
             var root=folder??Option("-studyFolder","Builds/Aspects");
             Directory.CreateDirectory(root);
-            var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,whale,0,1,2,3,4,5,6,7,8,9,10,11")).Split(',');
+            var pages=(selection??Option("-studyPages","forms,reef,profiles,ranks,paddle,whale,4,5,6,8,9,10,11")).Split(',');
             var scene=EditorSceneManager.NewPreviewScene();
             var previous=RenderTexture.active;
             var shader=Resources.Load<Shader>("Wildform/Porcelain");
@@ -147,8 +147,7 @@ namespace Wildform.EditorTools
                             .With(Trait.TaperTail,3).With(Trait.Striders,3).With(Trait.Paws,3);
                         for(int index=0;index<Catalogue.Groups.Length;index++)
                         {
-                            var rows=Catalogue.Groups[index].Where(t=>!Aspects.Supports(t) &&
-                                t is not (Trait.Length or Trait.Bulk)).ToArray();
+                            var rows=Catalogue.Groups[index].Where(t=>!ShapeValidation.HasStageGeometry(t)).ToArray();
                             if(rows.Length==0)continue;
                             int stride=width*stages;
                             var table=new Texture2D(stride,height*rows.Length,TextureFormat.RGB24,false);
@@ -182,8 +181,7 @@ namespace Wildform.EditorTools
                     {
                         var whale=Form.All.Single(f=>f.Genome[Branch.Rorqual]>0).Genome;
                         var views=new (Trait part,float yaw,float pitch)[]{
-                            (Trait.Streamlined,71,16),(Trait.BroadHead,54,23),(Trait.CrescentTail,122,59),
-                            (Trait.BladeFins,93,32),(Trait.DorsalFin,78,10),(Trait.BeadEyes,90,0)
+                            (Trait.CrescentTail,122,59),(Trait.BladeFins,93,32),(Trait.DorsalFin,78,10)
                         };
                         var chart=new Texture2D(6*375,views.Length*250,TextureFormat.RGB24,false);
                         var lineup=new Texture2D(2*960,3*408,TextureFormat.RGB24,false);
@@ -196,7 +194,7 @@ namespace Wildform.EditorTools
                                 var (part,yaw,pitch)=views[i];
                                 full=full.WithAspect(part,a,rank);
                                 Draw(whale.WithAspect(part,a,rank),part,yaw,pitch,chart,j,i,375,250,
-                                    nearSide:part is Trait.BeadEyes or Trait.BladeFins);
+                                    nearSide:part==Trait.BladeFins);
                             }
                             Draw(full,null,64,18,lineup,j%2,j/2,960,408);
                         }
@@ -267,8 +265,8 @@ namespace Wildform.EditorTools
                     if(entry=="ranks")
                     {
                         var examples=new (Trait part,Aspect effect,float yaw,float angle)[]{
-                            (Trait.Tail,Aspect.Frost,76,17),(Trait.HeavyNeck,Aspect.Bloom,61,10),
-                            (Trait.Lithe,Aspect.Fire,72,14),(Trait.Pillars,Aspect.Frost,34,8),
+                            (Trait.Tail,Aspect.Frost,76,17),(Trait.Antlers,Aspect.Bloom,27,15),
+                            (Trait.Trunk,Aspect.Fire,53,12),(Trait.Talons,Aspect.Frost,23,33),
                             (Trait.FanEars,Aspect.Bloom,9,8),(Trait.LongEars,Aspect.Bloom,9,9),
                             (Trait.SpadeTail,Aspect.Fire,84,8),(Trait.SpiritTails,Aspect.Fire,27,12),
                             (Trait.FlowMane,Aspect.Storm,67,12),(Trait.FlowMane,Aspect.Bloom,58,13),
@@ -280,6 +278,7 @@ namespace Wildform.EditorTools
                             var (trait,element,yaw,elevation)=examples[i];
                             var plain=new Genome().With(trait,5);
                             if(trait==Trait.Tail)plain=plain.With(Branch.PaddleTail,5).With(Trait.Striders,3);
+                            if(trait==Trait.Talons)plain=plain.With(Trait.Striders,3);
                             if(trait==Trait.FlowMane)plain=plain.With(Trait.ArchNeck,5).With(Trait.Length,3);
                             if(trait==Trait.SpadeTail)plain=plain.With(Trait.Striders,4);
                             for(int stage=0;stage<=Catalogue.MaxRank;stage++)
@@ -311,6 +310,7 @@ namespace Wildform.EditorTools
                     }
                     int page=int.Parse(entry);
                     var parts=Catalogue.Groups[page].Where(Aspects.Supports).ToArray();
+                    if(parts.Length==0)continue;
                     const int w=304,h=233;
                     var sheet=new Texture2D(6*w,h*parts.Length,TextureFormat.RGB24,false);
                     for(int i=0;i<parts.Length;i++)
@@ -321,16 +321,15 @@ namespace Wildform.EditorTools
                         if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,5).With(Trait.Length,3);
                         if(slot==Slot.Tail && part!=Trait.SpiritTails)g=g.With(Trait.Striders,3);
                         if(slot==Slot.Feet)g=g.With(Trait.Striders,3);
-                        if(slot==Slot.Neck)g=g.With(Trait.WedgeHead,3);
                         (float yaw,float tilt)=slot switch {
-                            Slot.Eyes=>(9,6),Slot.Ears=>(8,9),Slot.Crown=>(27,15),
+                            Slot.Ears=>(8,9),Slot.Crown=>(27,15),
                             Slot.Mouth=>(part==Trait.Trunk || part==Trait.Coil?53:24,12),
-                            Slot.Legs=>(39,12),Slot.Feet=>(23,33),
+                            Slot.Feet=>(23,33),
                             Slot.Tail=>(part==Trait.SpiritTails?165:part==Trait.PlumeTail?41:77,part==Trait.PlumeTail?40:11),
                             Slot.Sides when part==Trait.Fins=>(164,23),
                             Slot.Sides=>(23,part is Trait.MothWings or Trait.BladeFins or Trait.MantleFins?48:26),
-                            Slot.Back=>(49,23),Slot.Neck=>(69,14),Slot.Head=>(36,15),
-                            _=>(59,part==Trait.Sinuous?44:17)
+                            Slot.Back=>(49,23),
+                            _=>(59,17)
                         };
                         for(int j=0;j<6;j++)
                             Draw(g.WithAspect(part,Aspects.All[j],rank),part,yaw,tilt,sheet,j,i,w,h);

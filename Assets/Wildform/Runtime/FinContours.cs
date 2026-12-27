@@ -210,7 +210,7 @@ namespace Wildform
                     AspectBranch.Aurora=>.23f+.77f*s+.663f*Peak(u,.227f,.13f)+.17f*Sin(PI*5*u),
                     AspectBranch.Eclipse=>.17f+1.52f*Peak(u,.234f,.112f)+1.26f*Peak(u,.681f,.099f)+.67f*Peak(u,.91f,.041f),
                     AspectBranch.Daybreak=>.21f+(.43f+1.14f*u)*(.49f+.51f*Abs(Cos(PI*9*u))),
-                    AspectBranch.Starfall=>.286f+(1.61f*Pow(1-u,2)+.21f)*(.54f+.46f*Abs(Cos(PI*11*u))),
+                    AspectBranch.Starfall=>.21f+(1.31f*Pow(1-u,2)+.28f)*(.56f+.44f*Abs(Cos(PI*11*u))),
                     _=>h
                 };
                 float b=a.At(t),y=t*Lerp(h,edge,b);

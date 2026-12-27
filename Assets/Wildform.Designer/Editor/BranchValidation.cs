@@ -43,7 +43,7 @@ namespace Wildform.EditorTools
             Check(!Genome.TryDecode(face[0]+"~"+face[1].Substring(0,79)+"~",out _),"Truncated feline path save");
             var cat=feline.With(Trait.Haunches,5).With(Branch.CatStride,5);
             Check(Genome.TryDecode(cat.Encode(),out var fullCat) && fullCat.Matches(cat),"Both feline paths");
-            var marked=cat.WithAspect(Trait.Haunches,Aspect.Sun,3).With(Trait.Dusting,2);
+            var marked=cat.WithAspect(Trait.Snout,Aspect.Sun,3).With(Trait.Dusting,2);
             var previous=marked.Encode().Split('~');
             string beforeReef=previous[0].Substring(0,119)+"~"+previous[1].Substring(0,80)+"~";
             Check(Genome.TryDecode(beforeReef+previous[2].Substring(0,119),out var migratedCat) &&
@@ -56,7 +56,7 @@ namespace Wildform.EditorTools
                 Genome.SaveIndex(Branch.FlukeTail)==96,"Whale journal indices");
             var bull=new Genome().With(Trait.HeavyNeck,5).With(Branch.BullNeck,4);
             foreach(var design in new[]{bull,bull.With(Proportion.NeckLength,21),
-                bull.WithAspect(Trait.HeavyNeck,Aspect.Storm,2).With(Proportion.NeckLength,21)})
+                bull.With(Trait.Ears,3).WithAspect(Trait.Ears,Aspect.Storm,2).With(Proportion.NeckLength,21)})
             {
                 string code=CreatureCode.Encode(design);
                 Check(code.Split('~')[1]==new string('0',88)+"4" &&
@@ -113,7 +113,7 @@ namespace Wildform.EditorTools
                     Check(swap[id]==0 && swap[sibling.Id]==1 && swap.Growth==6,label+" swap");
                     // Use the longer field when testing siblings from different catalogues.
                     var data=(id>sibling.Id?route:swap).Encode().ToCharArray();
-                    data[Genome.SavedParts+1+Math.Min(Genome.SaveIndex(id),Genome.SaveIndex(sibling.Id))]='2';
+                    data[Array.IndexOf(data,'~')+1+Math.Min(Genome.SaveIndex(id),Genome.SaveIndex(sibling.Id))]='2';
                     Check(!Genome.TryDecode(new string(data),out _),label+" duplicate");
                 }
                 foreach(var other in Catalogue.Items.Select((m,i)=>(Trait)i))
@@ -123,7 +123,7 @@ namespace Wildform.EditorTools
                 {
                     if(other.Parent==parent)continue;
                     var combined=route.With(other.Parent,5).With(other.Id,3);
-                    if(Catalogue.Get(parent).Slot==Catalogue.Get(other.Parent).Slot &&
+                    if(Catalogue.SocketOf(parent)==Catalogue.SocketOf(other.Parent) &&
                         Catalogue.Get(parent).Slot!=Slot.Free)
                         Check(!combined.Has(parent) && combined[id]==0,label+" replaced by "+other.Id);
                     else

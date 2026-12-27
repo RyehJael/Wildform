@@ -13,7 +13,7 @@ namespace Wildform
         internal struct MotionState
         {
             public float travel, pace, ground, launch, wing, wave, skyWave, fin, cruise, level, starting;
-            public float paddle, dive, strideSpeed, flow;
+            public float paddle, dive, strideSpeed, flow, forkStream;
             public Vector2 direction;
         }
 
@@ -86,7 +86,7 @@ namespace Wildform
         void FitMotion(int interval)
         {
             Aquatic=genes.Swims;
-            if(Aquatic && (FittedFins || genes.HasChanges(Modifier.TailCurve) ||
+            if(Aquatic && (Has(Trait.VeiledFins) || Has(Trait.ForkedTail) || FittedFins || genes.HasChanges(Modifier.TailCurve) ||
                 genes.HasChanges(Modifier.TailPlane) || genes.HasChanges(Modifier.BackHeight)))
             {
                 // SettleBelly aligns the ventral strip with the waterline.
@@ -94,7 +94,7 @@ namespace Wildform
                 // bank of the mobile flippers and the trailing anal rays.
                 float belly=float.MaxValue;
                 foreach(var sample in underside)belly=Min(belly,sample.p.y);
-                float bank=Has(Trait.Fins)||Has(Trait.BladeFins)?.118f*Bounds.extents.x:.061f;
+                float bank=Has(Trait.Fins)||Has(Trait.VeiledFins)||Has(Trait.BladeFins)?.118f*Bounds.extents.x:.061f;
                 veilLift=Max(veilLift,belly-Bounds.min.y+bank);
             }
             flukeStroke=Axial && !Has(Trait.Sinuous) && !Has(Trait.Mantled)?
@@ -299,6 +299,11 @@ namespace Wildform
             run=Ease(0,1,motion.pace);
             decelerating=Max(0,decelerating-run);
             swim=driven?motion.paddle*walk:Aquatic?walk:0;
+            // The raised fork takes longer to trail out and recover than the
+            // torso takes to start moving. Keep that transition on the track.
+            if(Has(Trait.ForkedTail))
+                motion.forkStream=MoveTowards(motion.forkStream,swim,
+                    dt*(swim>motion.forkStream?1.43f:1.08f)/Max(.8f,Sqrt(tailScale)));
             stepReach=Lerp(slowStep,fastStep,run);
             supportScale=1;
             float phaseSpeed=HasLegs && motion.travel>0?

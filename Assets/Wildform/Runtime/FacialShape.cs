@@ -16,7 +16,7 @@ namespace Wildform
                 // up in the neck coat before the last few spacing changes.
                 float offset=genes[Modifier.EyeSpacing];
                 float limit=Sqrt(.92f-y*y);
-                if(Has(Trait.EquineHead) && !HasSlot(Slot.Mouth))
+                if(Has(Trait.EquineHead) && !HasMouthpiece)
                     limit=Min(limit,.825f);
                 float room=offset>0?limit-Abs(x):Abs(x)-.085f;
                 x+=Sign(x)*offset*Clamp(room*.1f,0,.031f);
@@ -37,16 +37,17 @@ namespace Wildform
             var slot=Catalogue.Get(part).Slot;
             bool ear=slot==Slot.Ears;
             bool crown=slot==Slot.Crown && part!=Trait.Antlers;
-            bool mouth=slot==Slot.Mouth && part is not (Trait.Snout or Trait.ArmCrown or Trait.Trunk) &&
+            bool mouth=slot==Slot.Mouth && part is not (Trait.Snout or Trait.ArmCrown or Trait.Trunk or Trait.Barbels) &&
                 !(longJaw && part is Trait.Maw or Trait.Fangs);
             if(!ear && !mouth && !crown || first==mesh.Count)return;
 
-            var lengthId=ear?Modifier.EarLength:crown?Modifier.CrownLength:Modifier.MuzzleLength;
-            var widthId=ear?Modifier.EarWidth:crown?Modifier.CrownThickness:Modifier.MuzzleWidth;
+            var lengthId=ear?Modifier.EarLength:crown?Modifiers.LocalDial(part,Modifier.CrownLength):Modifier.MuzzleLength;
+            var widthId=ear?Modifier.EarWidth:crown?Modifiers.LocalDial(part,Modifier.CrownThickness):Modifier.MuzzleWidth;
             float length=genes.Scale(lengthId);
             float width=genes.Scale(widthId);
-            float curve=genes[ear?Modifier.EarTilt:crown?Modifier.CrownCurve:Modifier.MuzzleCurve];
-            float spread=ear?genes[Modifier.EarSpread]:crown?genes[Modifier.CrownSpread]:0;
+            float curve=genes[ear?Modifier.EarTilt:crown?Modifiers.LocalDial(part,Modifier.CrownCurve):Modifier.MuzzleCurve];
+            var spreadId=Modifiers.LocalDial(part,Modifier.CrownSpread);
+            float spread=ear?genes[Modifier.EarSpread]:crown?genes[spreadId]:0;
             if(length==1 && width==1 && curve==0 && spread==0)return;
             Vector3 axis=Vector3.zero;
             float range=.01f;
@@ -87,7 +88,7 @@ namespace Wildform
                 if(ear)return socket+rotate*shape;
                 if(crown)
                 {
-                    shape.x*=Lerp(1,genes.Scale(Modifier.CrownSpread),taper);
+                    shape.x*=Lerp(1,genes.Scale(spreadId),taper);
                     shape.z+=.035f*curve*extent*length*u*u;
                 }
                 else shape.y+=.033f*curve*extent*length*u*u;

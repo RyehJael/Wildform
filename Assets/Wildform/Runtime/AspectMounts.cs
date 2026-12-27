@@ -65,7 +65,7 @@ namespace Wildform
             {
                 if(suspended[i] || aspectCoverage[i]<.2f || aspectOwners[i] is not Trait owner ||
                     // These parts branch directly from their own fitted anatomy.
-                    Catalogue.Get(owner).Slot is Slot.Ears or Slot.Sides or Slot.Back or Slot.Tail or Slot.Crown || genes.AspectRank(owner)<2)continue;
+                    owner==Trait.Barbels || Catalogue.Get(owner).Slot is Slot.Ears or Slot.Sides or Slot.Back or Slot.Tail or Slot.Crown || genes.AspectRank(owner)<2)continue;
                 (vertices[(int)owner]??=new List<int>()).Add(i);
             }
             for(int t=0;t<vertices.Length;t++)

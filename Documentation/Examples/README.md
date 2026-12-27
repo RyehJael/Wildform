@@ -18,11 +18,26 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 | [Storm Beetle](Storm%20Beetle.wildform) | Blank | [133](Steps/Storm%20Beetle.txt) | Widen the shell. Change Storm on the horn from Lightning to Tempest. |
 | [River Drake](River%20Drake.wildform) | Water Dragon | [99](Steps/River%20Drake.txt) | Change the number of leg pairs along the sinuous body. Watch it crawl. |
 | [Ice Griffin](Ice%20Griffin.wildform) | Griffin | [46](Steps/Ice%20Griffin.txt) | Compare the folded and open feathers. Switch Snowfall to Glacier to see how the ice grows. |
-| [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [81](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Choose Moon on the crest to see the orbiting moons of Eclipse. |
+| [Moon Octopus](Moon%20Octopus.wildform) | Octopus | [78](Steps/Moon%20Octopus.txt) | Change the number and curl of tentacles. Explore the Eclipse path on the plume crest. |
 | [Solar Mare](Solar%20Mare.wildform) | Unicorn | [55](Steps/Solar%20Mare.txt) | Lower the mane stage. Switch Daybreak to Starfall while keeping the tail golden. |
 | [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
 | [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
 | [Sea Turtle](Sea%20Turtle.wildform) | Blank | [104](Steps/Sea%20Turtle.txt) | Turn the turtle over to see how the belly plates meet the rim. Try changing the width. |
+| [Thaloryn](Thaloryn.wildform) | Blue Whale | [337](Steps/Thaloryn.txt) | Try Swim and Burst to see how the paired fins and flukes move. |
+
+## Thaloryn, the Tideweaver
+
+Thaloryn keeps the Blue Whale’s pleated Baleen head. An Arched neck lifts the head above a Sinuous body. Turquoise seams follow the dark scales. **Sun 5 → Starfall 5** draws copper folds and traveling gold highlights through the Frilled ears, Dorsal sail, Veiled fins and Forked tail.
+
+Import the [Fire version](Thaloryn%20-%20Fire.wildform) to see the same four parts at **Fire 5**. Watch the gold cores pulse through curling scarlet edges as the fins open and the flukes turn. Both designs use the same proportions and swimming motion.
+
+![Starfall and Fire on Thaloryn at rest and swimming](Thaloryn-Comparison.jpg)
+
+- **Mouth → Barbels** trails six pairs of ivory whiskers from the cheeks and chin. Adjust Pairs, Length, Spread and Curl. Add a mouth part to see the whiskers stay fitted.
+- **Sides → Veiled fins** stretches translucent webbing between long rays. Both fins start at their natural angle. Adjust either tilt independently or add wings above them.
+- **Tails → Forked tail** carries two curling flukes high on a flexible stalk. Change Left curl or Right curl, then switch between idle, Swim and Burst to see the stroke.
+
+Each of these parts works on other creatures. Select the fitted part and open Aspects to try all six elements. Each element unlocks two paths at rank five.
 
 ## Ear Aspects
 

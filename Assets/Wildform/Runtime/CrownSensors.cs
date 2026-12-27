@@ -7,19 +7,31 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        int[][] sensors;
-        CrownArt sensorArt;
+        // Upper and lower sensors can have unrelated paths and timing.
+        // Their left and right chains must keep separate roots.
+        sealed class SensorPair
+        {
+            public readonly int[][] chains=new int[2][];
+            public readonly CrownArt art;
+            public readonly bool ivory;
+            public SensorPair(Genome g,Trait part)
+            {
+                art=new CrownArt(g,part);
+                ivory=part==Trait.Tusks;
+            }
+        }
+        SensorPair antennae,tusks;
 
         // The first segment shares its socket with the natural antenna.
         // Changes to Crown length, thickness and spread carry these same
         // pivots along with the fitted surface through ShapeRange.
-        int[] SensorRig(int side,int antenna,Func<float,Vector3> stem,bool ivory)
+        int[] SensorRig(SensorPair pair,int side,int antenna,Func<float,Vector3> stem)
         {
-            sensors??=new int[2][];
-            var chain=sensors[side>0?1:0]=new int[6];
+            var chain=pair.chains[side>0?1:0]=new int[6];
             chain[0]=head;
+            string label=pair.ivory && Has(Trait.Feelers)?"Sensor tusk ":"Sensor ";
             for(int i=1;i<chain.Length;i++)
-                chain[i]=i==1 && !ivory?antenna:Joint("Sensor "+side+"."+i,stem((i-.73f)/5),chain[i-1]);
+                chain[i]=i==1 && !pair.ivory?antenna:Joint(label+side+"."+i,stem((i-.73f)/5),chain[i-1]);
             return chain;
         }
 
@@ -61,21 +73,20 @@ namespace Wildform
             return Vector3.Lerp(parent,path,a.At(u));
         }
 
-        void PoseSensors(float time,float travel)
+        void PoseSensors(SensorPair pair,float time,float travel)
         {
-            if(sensors==null)return;
-            bool ivory=Has(Trait.Tusks);
-            var a=sensorArt;
+            var a=pair.art;
+            bool ivory=pair.ivory;
             float fan=L(Branch.FanFeelers),club=L(Branch.ClubFeelers),lure=L(Branch.BeaconFeelers);
             float blade=L(Branch.BladeTusks),curl=L(Branch.CurledTusks);
             for(int k=0;k<2;k++)
             {
                 int s=2*k-1;
-                var rig=sensors[k];
+                var rig=pair.chains[k];
                 for(int i=1;i<rig.Length;i++)
                 {
                     float u=i/(rig.Length-1f);
-                    float lag=u*(.14f*curl+.12f*fan+.26f*lure+.16f*club);
+                    float lag=u*(ivory?.14f*curl:.12f*fan+.26f*lure+.16f*club);
                     var force=SensorMotion(a,time-lag,u,s);
                     if(ivory)
                     {
@@ -100,7 +111,7 @@ namespace Wildform
                     var bone=bones[rig[i]];
                     bone.localRotation=i==1 && !ivory?bone.localRotation*q:q;
                 }
-                if(lures[k]==0)continue;
+                if(ivory || lures[k]==0)continue;
                 var f=SensorMotion(a,time-.29f,1,s);
                 bones[lures[k]].localRotation*=Quaternion.Euler(f.x*2.1f,s*f.y*1.46f,s*f.z*1.7f);
             }

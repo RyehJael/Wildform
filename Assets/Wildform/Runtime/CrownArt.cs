@@ -61,14 +61,14 @@ namespace Wildform
 
         void PoseCrown()
         {
-            if(genes.Equipped(Slot.Crown) is not Trait part || genes.AspectRank(part)==0)return;
+            if(antennae!=null)PoseSensors(antennae,age,walk);
+            if(tusks!=null)PoseSensors(tusks,age,walk);
+            if(genes.AtSocket(Slot.Crown) is not Trait part || genes.AspectRank(part)==0)return;
             switch(part)
             {
                 case Trait.Antlers: PoseRack(age,walk);break;
                 case Trait.Horn:
                 case Trait.SweptHorns: PoseHorns(age,walk);break;
-                case Trait.Tusks:
-                case Trait.Feelers: PoseSensors(age,walk);break;
                 case Trait.PlumeCrest:
                 case Trait.CranialBlade: PoseCrests(age,walk);break;
             }

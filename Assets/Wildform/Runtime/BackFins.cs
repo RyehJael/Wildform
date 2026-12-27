@@ -110,6 +110,11 @@ namespace Wildform
                     float taper=hydrofoil?Pow(1-t,.59f):1-t*t*t;
                     float width=thickness*camber*taper*(.86f+flute+billow*a.At(t));
                     Color tone=FinMarbling(a,u,t,ribs,channel,veil);
+                    if(!veil && !hydrofoil && (a.Family==Aspect.Fire || a.Path==AspectBranch.Starfall))
+                    {
+                        float pulse=.5f+.5f*Cos(24*t-16*u+Sin(34*u));
+                        tone=a.RadiantWeb(tone,t,channel,pulse);
+                    }
                     var facing=Vector3.right*width;
                     mesh.Point(p+facing,tone,skin,Finish.Petal,u,t,t);
                     mesh.Point(p-facing,tone,skin,Finish.Petal,u,t,t);
@@ -173,6 +178,11 @@ namespace Wildform
             var lit=a.Paint(hushed?.78f:.946f);
             var baseInk=Mix(Colors.Ink,a.Paint(volcanic?.628f:.252f),a.Strength);
             var seam=a.Paint(hushed?.489f:.692f);
+            if(!veil && !hydrofoil && a.Path==AspectBranch.Starfall)
+            {
+                seam=Mix(seam,Hex(0xdd7049),a.Power);
+                lit=Mix(lit,Hex(0xffecae),a.Power);
+            }
             if(!polar)
                 Trace(u=>new Vector2(u,1),0,cols,line,volcanic?a.Body:seam,lit,true);
             if(small)return;

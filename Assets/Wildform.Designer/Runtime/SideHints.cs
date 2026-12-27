@@ -13,6 +13,7 @@ namespace Wildform
                 FinProfile.Blade or FinProfile.Flipper or FinProfile.Paddle=>Blades(row,rank,profile-FinProfile.Blade),
                 FinProfile.Frill=>Frills(row,rank),
                 FinProfile.Mantle=>Mantle(row,rank),
+                FinProfile.Veiled=>veiledGrowth[row][rank],
                 _=>null
             };
         }

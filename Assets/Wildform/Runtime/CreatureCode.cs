@@ -19,7 +19,7 @@ namespace Wildform
             var data=code.Substring(Prefix.Length);
             // The journal supports older and retired fields. Shared files must be
             // complete, canonical records so damage cannot look like a legacy save.
-            if (data.IndexOf('~')!=Genome.SavedParts || !Genome.TryDecode(data,out var parsed,true)) return false;
+            if (!Genome.CompleteWidth(data.IndexOf('~')) || !Genome.TryDecode(data,out var parsed,true)) return false;
             design=parsed;
             return true;
         }

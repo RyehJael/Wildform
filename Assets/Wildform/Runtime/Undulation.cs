@@ -204,7 +204,9 @@ namespace Wildform
             float spacing=(end-bendMin)/(BendSamples-3);
             bendDensity=1/spacing;
             float phase=motion.wave*Tau;
-            float fork=Has(Trait.CrescentTail)?TailJoin()+CrescentLength*genes.Scale(Proportion.TailLength):
+            bool divided=Has(Trait.ForkedTail) && Aquatic;
+            float fork=divided?pivots[foilRays[0]].z:
+                Has(Trait.CrescentTail)?TailJoin()+CrescentLength*genes.Scale(Proportion.TailLength):
                 Has(Trait.FanTail)?pivots[tail[^1]].z:end;
             float scale=BendScale;
             float waveNumber=Clamp(5.872f/(fork+1.05f),.904f/scale,1.7f);
@@ -290,12 +292,16 @@ namespace Wildform
                 return envelope*rise+Max(z-fork,0)*bladePitch;
             }
 
+            // Keep the wavelength stable on long forked swimmers. Changing
+            // frequency already accelerates the stroke. Also shortening the
+            // wavelength can reverse the wave at the far end during a burst.
+            float waterK=(divided?.87f:Lerp(.87f,1.117f,run*swim))*curve/scale;
             float Serpent(float s,float z)
             {
                 float envelope=breadth*Ease(.08f*scale,rampEnd,z);
                 if(!Aquatic)return envelope*Slither(s,z);
                 // In water the caudal end pushes a larger wave.
-                float k=Lerp(.87f,1.117f,run*swim)*curve/scale;
+                float k=waterK;
                 float power=(Lerp(.68f,.87f,swim)+.046f*run)*Flex(.28f);
                 float drive=power*Lerp(.83f,1.06f,Ease(.21f*fork,fork,z));
                 float angle=k*s-phase-.42f;
@@ -332,6 +338,9 @@ namespace Wildform
                 spine=root.worldToLocalMatrix*bones[body].localToWorldMatrix*Matrix4x4.Translate(-pivots[body]);
             }
 
+            // Sample the propulsive phase at the common hinge, in the same
+            // arc length coordinates used to displace the trunk below.
+            int hinge=divided?CeilToInt((fork-bendMin)*bendDensity)+1:-1;
             float along=bendMin-spacing;
             float correction=0;
             float still=RestBend(along,serpent);
@@ -343,6 +352,11 @@ namespace Wildform
                 float rest=RestBend(z,serpent);
                 float segment=Sqrt(spacing*spacing+(rest-still)*(rest-still));
                 along+=segment;
+                if(i==hinge)
+                {
+                    float station=along-(z-fork)*bendDensity*segment;
+                    forkBeat=serpent>0?phase+.42f-waterK*station:phase-waveNumber*fork;
+                }
                 float x=stepping?StepBend(z,rest):HasLegs?rest:serpent>0?Serpent(along,z):Swim(z);
                 float y=0;
                 if(inFlight)

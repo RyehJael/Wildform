@@ -104,6 +104,8 @@ namespace Wildform.EditorTools
                 if(selection is Selection.All or Selection.BackPaths)
                     foreach(var (part,variant) in BackAspectValidation.Styles())
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part,variant:variant);
+                if(selection==Selection.All)
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.Barbels);
                 if(selection is Selection.All or Selection.SidePaths)
                     foreach(var profile in SideAspectValidation.Styles())
                         RenderSheet(camera,parent.transform,output,false,
@@ -180,6 +182,42 @@ namespace Wildform.EditorTools
             Trait.Wings=>62,Trait.BatWings=>72,_=>62
         };
 
+        // The swimming wave runs in the vertex shader after BakeMesh.
+        // Measure its silhouette without advancing or posing the animation.
+        static void FrameSwimmer(Camera camera)
+        {
+            var target=camera.targetTexture;
+            int w=target.width,h=target.height;
+            var image=new Texture2D(w,h,TextureFormat.RGBA32,false);
+            var previous=RenderTexture.active;
+            try
+            {
+                camera.orthographicSize*=1.5f;
+                camera.Render();
+                RenderTexture.active=target;
+                image.ReadPixels(new Rect(0,0,w,h),0,0,false);
+                var pixels=image.GetPixels32();
+                int left=w,right=0,bottom=h,top=0;
+                for(int i=0;i<pixels.Length;i++)
+                {
+                    if(pixels[i].a<8)continue;
+                    left=Min(left,i%w);
+                    right=Max(right,i%w+1);
+                    bottom=Min(bottom,i/w);
+                    top=Max(top,i/w+1);
+                }
+                if(right<=left || top<=bottom)return;
+                float scale=camera.orthographicSize/h;
+                camera.transform.Translate(new Vector3(left+right-w,bottom+top-h,0)*scale,Space.Self);
+                camera.orthographicSize=1.09f*scale*Max(top-bottom,(right-left)/camera.aspect);
+            }
+            finally
+            {
+                RenderTexture.active=previous;
+                Object.DestroyImmediate(image);
+            }
+        }
+
         static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,Trait? aspectPart=null,Branch? variant=null,int profile=0)
         {
             bool aspects=aspectPart.HasValue;
@@ -190,7 +228,7 @@ namespace Wildform.EditorTools
             bool back=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Back && !mane && !shell;
             bool ear=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Ears;
             bool wing=aspectPart is Trait.Wings or Trait.BatWings or Trait.MothWings;
-            bool fin=aspectPart is Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins;
+            bool fin=aspectPart is Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins or Trait.VeiledFins;
             var examples=variations?Variations.All:Form.All;
             int count=aspects?AspectBranches.All.Length:paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
             int columns=aspects?WildformGame.AspectColumns:variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
@@ -222,7 +260,7 @@ namespace Wildform.EditorTools
                         if(back)g=BackAspectValidation.Basis(part,variant);
                         if(fin)g=SideAspectValidation.Basis((FinProfile)profile);
                         if(ear)g=EarAspectValidation.Basis((EarProfile)profile);
-                        if(tail && part is not (Trait.CrescentTail or Trait.FanTail))g=g.With(Trait.Striders,4);
+                        if(tail && part is not (Trait.CrescentTail or Trait.FanTail or Trait.ForkedTail))g=g.With(Trait.Striders,4);
                         if(mane || crown)g=g.With(Trait.Striders,4);
                         if(part==Trait.FlowMane)g=g.With(Trait.ArchNeck,4);
                         var path=AspectBranches.All[i];
@@ -304,6 +342,9 @@ namespace Wildform.EditorTools
                     }
                     if(paths && Branches.All[i].Id==Branch.SpearBeak){size=0;angle=64;}
                     if(!forms && g.CanFly){angle=42;elevation=14;}
+                    if(!forms && part==Trait.Barbels){angle=18;elevation=22;size=0;}
+                    if(!forms && part==Trait.VeiledFins){angle=37;elevation=48;size=0;}
+                    if(!forms && part==Trait.ForkedTail){angle=55;elevation=24;size=0;}
                     var rot=Quaternion.Euler(elevation,-angle,0);
                     if(aspects)
                     {
@@ -322,12 +363,14 @@ namespace Wildform.EditorTools
                             _ when variant.HasValue=>Quaternion.Euler(TailAspectValidation.VariantView(variant.Value)),
                             Trait.SpiritTails=>Quaternion.Euler(16,-174,0),
                             Trait.PlumeTail=>Quaternion.Euler(52,-124,0),
+                            Trait.ForkedTail=>Quaternion.Euler(24,-58,0),
+                            Trait.Barbels=>Quaternion.Euler(31,-22,0),
                             _ when tail=>Quaternion.Euler(12,-111,0),
                             Trait.Mane=>Quaternion.Euler(12,aurora?-22:-34,0),
                             Trait.FlowMane=>Quaternion.Euler(16,aurora?-30:-58,0),
                             _=>Quaternion.Euler(12,-51,0)
                         };
-                        bool fitted=mane || tail || crown || shell || back;
+                        bool fitted=mane || tail || crown || shell || back || part==Trait.Barbels;
                         if(fitted || wing || fin || ear)c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
                         // Isolate one member of each pair. The far ear, wing
                         // or fin could otherwise hide the profile of the rim.
@@ -370,6 +413,7 @@ namespace Wildform.EditorTools
                     }
                     camera.transform.SetPositionAndRotation(center-rot*Vector3.forward*Max(22,c.Bounds.size.magnitude),rot);
                     camera.orthographicSize=size;
+                    if(variations && g.Has(Trait.Sinuous) && g.Swims)FrameSwimmer(camera);
                     camera.Render();
                     RenderTexture.active=target;
                     int tile=paths?(int)Branches.All[i].Id:i;
@@ -393,7 +437,7 @@ namespace Wildform.EditorTools
                     _ when ear=>(EarProfile)profile+"EarPaths",
                     _ when back && variant==Branch.Rorqual=>"WhaleDorsalPaths",
                     _ when variant.HasValue=>variant.Value+"Paths",
-                    _ when tail || back=>aspectPart.Value+"Paths",
+                    _ when tail || back || aspectPart==Trait.Barbels=>aspectPart.Value+"Paths",
                     Trait.Antlers=>"AntlerPaths",
                     _ when crown && aspectPart!=Trait.Horn=>aspectPart.Value+"Paths",
                     Trait.Mane=>"ManePaths",

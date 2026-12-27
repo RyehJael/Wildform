@@ -180,7 +180,7 @@ namespace Wildform
             float growth=L(split?Branch.SplitEars:Branch.LeafEars);
             float sweep=Has(Trait.EquineHead)?.276f:.352f;
             float roll=.143f*maturity*(HasSlot(Slot.Back)?.67f:1);
-            float bend=Has(Trait.EquineHead) && !HasSlot(Slot.Mouth) && !crown?-.156f:.043f;
+            float bend=Has(Trait.EquineHead) && !HasMouthpiece && !crown?-.156f:.043f;
             bool horn=Has(Trait.Horn);
             float spread=crown?.192f:.024f;
             var root=seat-new Vector3(.089f*s,.142f,-.036f);

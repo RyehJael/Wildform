@@ -391,7 +391,7 @@ namespace Wildform.EditorTools
                 foreach(var part in Catalogue.Groups.SelectMany(g=>g))
                 {
                     if(!Aspects.Supports(part))continue;
-                    if(sample && part is not (Trait.KeenEyes or Trait.Wings or Trait.Antlers))continue;
+                    if(sample && part is not (Trait.Ears or Trait.Wings or Trait.Antlers))continue;
                     var start=new Genome().With(part,sample?5:4);
                     var shapes=new HashSet<ulong>();
                     foreach(var path in AspectBranches.All)
@@ -408,7 +408,7 @@ namespace Wildform.EditorTools
                             model.GetVertices(points);
                             Check(choices.Count==points.Count && regions.Count==points.Count,"missing channels "+label);
                             bool bound=false;
-                            bool moving=Catalogue.Get(part).Slot is not (Slot.Eyes or Slot.Crown or Slot.Tail or Slot.Back or Slot.Sides or Slot.Ears) && (path.Id switch {
+                            bool moving=part!=Trait.Barbels && Catalogue.Get(part).Slot is not (Slot.Crown or Slot.Tail or Slot.Back or Slot.Sides or Slot.Ears) && (path.Id switch {
                                 AspectBranch.Snowfall=>r>=3, AspectBranch.Eclipse=>r>=4,
                                 AspectBranch.Daybreak=>r>=5, AspectBranch.Tempest=>true, _=>false
                             });

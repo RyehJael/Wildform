@@ -131,7 +131,8 @@ namespace Wildform.EditorTools
             var small=layered.With(Wings,1);
             Require(small[Branch.SoaringWings]==4 && small.AspectRank(Wings)==3 &&
                 small[WingSweep]==7 && small[Wingspan]==4,"retain independent layers");
-            Require(small.With(Wings,0).Matches(linked) && small.Equip(BladeFins).Matches(linked.Equip(BladeFins)),
+            Require(small.With(Wings,0).Matches(linked) && small.Equip(BatWings).Matches(linked.Equip(BatWings)) &&
+                small.Equip(BladeFins).With(BladeFins,0).Matches(small),
                 "remove dependent anatomy");
             var maximal=blank.With(Streamlined,2).With(Branch.Rorqual,2).Equip(CrescentTail)
                 .With(Branch.FlukeTail,4).WithAspect(CrescentTail,Aspect.Bloom,4).Equip(DorsalFin).With(Dorsals,8);
@@ -150,9 +151,9 @@ namespace Wildform.EditorTools
             var full=blank;
             foreach(var free in Catalogue.Groups.SelectMany(g=>g).Where(t=>Catalogue.Get(t).Slot==Slot.Free))
                 full=full.Equip(free);
-            foreach(var group in Catalogue.Groups.SelectMany(g=>g).GroupBy(t=>Catalogue.Get(t).Slot))
+            foreach(var group in Catalogue.Groups.SelectMany(g=>g).GroupBy(Catalogue.SocketOf))
                 if(group.Key!=Slot.Free)full=full.Equip(group.OrderByDescending(t=>Modifiers.For(t).Count).First());
-            full=full.Equip(BroadHead).With(Branch.BaleenHead,4).WithAspect(BroadHead,Aspect.Storm,5);
+            full=full.Equip(BroadHead).With(Branch.BaleenHead,4).WithAspect(full.Equipped(Slot.Feet).Value,Aspect.Storm,5);
             Genome Fill(Genome basis)
             {
                 int available=0;
@@ -178,6 +179,10 @@ namespace Wildform.EditorTools
             // A shorter editor profile can occupy more bytes when it has
             // reserved positions from older designs. Stress both layouts.
             var dense=full;
+            // Exercise the previous single-attachment envelope as well as the
+            // wider, always packed format used when sockets are layered.
+            foreach(var accessory in new[]{Slot.Mane,Slot.Fins,Slot.Barbels,Slot.Tusks,Slot.Antennae,Slot.Back})
+                if(dense.AtSocket(accessory) is Trait old)dense=dense.With(old,0);
             foreach(var part in new[]{Streamlined,ManyEyes,Snout,Antlers,Haunches,TuftTail,MothWings,Mane,Rosettes,Fur})
                 dense=dense.Equip(part);
             dense=Fill(dense);
@@ -189,6 +194,12 @@ namespace Wildform.EditorTools
             Require(packedSize<plainSize && dense.AspectCount>1,"packed aspect paths");
             full=Fill(full);
             int standardSize=Envelope(full);
+            var allPaths=full;
+            foreach(var part in Catalogue.Groups.SelectMany(g=>g))
+                if(full.Has(part) && Aspects.Supports(part))
+                    allPaths=allPaths.WithAspect(part,Aspect.Moon,5).WithAspectBranch(part,AspectBranch.Aurora,5);
+            Require(allPaths.AspectCount>=12 && Envelope(allPaths)<=510,"layered transfer envelope");
+            Rebuild(blank,allPaths);
             Rebuild(blank,full);
             Rebuild(full,blank);
             var dyes=blank.Equip(Verdant).Equip(Amber).Equip(Melanism)
@@ -329,6 +340,11 @@ namespace Wildform.EditorTools
             Debug.Log($"Wildform replay passed. {forms.Length*forms.Length} routes, {total} steps, longest route {longest}.");
         }
 
+        // Both the geometry and surface studies cover base stages independently
+        // of which parts can receive an aspect.
+        internal static bool HasStageGeometry(Trait part) => part is Length or Bulk ||
+            Catalogue.Get(part).Slot is not (Slot.Free or Slot.Skin or Slot.Marking or Slot.Affinity);
+
         // Exercise actual geometry and the GPU spine sample field. A valid
         // code alone cannot catch a detached hinge or a silent motion edit.
         // Compare corresponding vertices after removing translation and
@@ -340,7 +356,7 @@ namespace Wildform.EditorTools
             int count=0,corresponding=0;
             foreach(var part in Catalogue.Groups.SelectMany(row=>row))
             {
-                if(!Aspects.Supports(part) && part is not (Length or Bulk))continue;
+                if(!HasStageGeometry(part))continue;
                 var basis=new Genome();
                 if(Catalogue.Get(part).Slot==Slot.Feet)basis=basis.Equip(Striders);
                 if(part==FlowMane)basis=basis.Equip(ArchNeck);
@@ -371,8 +387,32 @@ namespace Wildform.EditorTools
                     previous=points;
                 }
             }
+            CheckSwimmerNeck(Form.All.Single(f=>f.Name=="Shark"));
+            CheckSwimmerNeck(Variations.All.Single(f=>f.Name=="Dolphin"));
             Debug.Log($"Wildform base stage shapes passed. {count} transitions, {corresponding} normalized comparisons, "+
                 $"{count-corresponding} changes in vertex count.");
+        }
+
+        static void CheckSwimmerNeck(Form form)
+        {
+            // Follow each longitudinal line of skin through consecutive
+            // cross sections. Check both a single crease and repeated folds.
+            var points=Creature.StageGeometry(form.Genome,FlushNeck);
+            int sides=points.TakeWhile(p=>Mathf.Approximately(p.z,points[0].z)).Count();
+            Require(sides>2 && points.Length%sides==0 && points.Length>=3*sides,form.Name+" neck rings");
+            for(int side=0;side<sides;side++)
+            {
+                float turning=0;
+                for(int i=side+sides;i<points.Length-sides;i+=sides)
+                {
+                    var before=points[i]-points[i-sides];
+                    var after=points[i+sides]-points[i];
+                    float angle=Vector3.Angle(before,after);
+                    Require(before.z>0 && after.z>0 && angle<8,form.Name+" neck crease");
+                    turning+=angle;
+                }
+                Require(turning<75,form.Name+" neck folds");
+            }
         }
 
         [UnityEditor.MenuItem("Wildform/Validate modular anatomy")]
@@ -459,7 +499,7 @@ namespace Wildform.EditorTools
                 Require(pitch>.2f && Mathf.Abs(Span(longer.Adjust(Segments,1))-Span(longer)-2*pitch)<.005f,"length per segment");
                 Require(Mathf.Abs(Span(segments.With(BodyThickness,4))-Span(segments))<.005f,"thickness independent of length");
 
-                var current=longer.Equip(Crawler).With(LegPairs,Modifiers.MaxPairs).WithAspect(Crawler,Aspect.Frost,3);
+                var current=longer.Equip(Crawler).With(LegPairs,Modifiers.MaxPairs).Equip(Claws).WithAspect(Claws,Aspect.Frost,3);
                 using(var c=new Creature(root.transform,current,shader))
                 {
                     CheckModel(c,"leg pairs");
@@ -633,6 +673,7 @@ namespace Wildform.EditorTools
                     Do(Command.Fit,row);
                     var original=game.Displayed;
                     Require(game.InShape && game.Selected==part && game.Displayed[part]==Genome.BaseStage(part),part+" palette");
+                    Require(game.Targets.Contains(part)==Aspects.Supports(part),part+" aspect picker");
                     int cursor=game.History.Cursor;
                     Do(Command.Back);
                     Do(Command.Fit,row);

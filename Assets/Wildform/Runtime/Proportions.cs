@@ -9,6 +9,9 @@ namespace Wildform
         readonly float LegRank, FootRank;
         public readonly bool HasLegs;
         bool HasSlot(Slot slot) => genes.Equipped(slot).HasValue;
+
+        // Sensory whiskers fit around the host's existing lips and eye sockets.
+        bool HasMouthpiece => genes.AtSocket(Slot.Mouth).HasValue;
         float SlotRank(Slot slot) => genes.Equipped(slot) is Trait trait ? L(trait) : 0;
 
         // Stagger the growth of supporting tissue and the adult silhouette.

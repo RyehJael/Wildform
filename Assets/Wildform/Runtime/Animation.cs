@@ -340,6 +340,7 @@ namespace Wildform
             AnimateBotany(age,walk,shine);
             AnimateAspects(cue,phase,growth);
             if(arms.Count>0) AnimateArms(walk,sweep);
+            if(Has(Trait.Barbels)) AnimateBarbels(dt);
             if(Has(Trait.Mane)) AnimateMane(age,walk,guard);
             if(Has(Trait.FlowMane)) AnimateLocks();
             if(shadows.Count>0) AnimateShadows();

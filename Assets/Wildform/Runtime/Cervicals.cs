@@ -12,7 +12,7 @@ namespace Wildform
         readonly Trait? skullType,neckType;
         readonly int cervical;
         int[] neckChain;
-        float neckScale;
+        float neckScale,streamlinedNeck;
         int faceFirst,faceEnd;
         bool hasProfile,Shaped;
         float reach,headY,headX,skullWidth,skullHeight,skullDepth;
@@ -62,7 +62,7 @@ namespace Wildform
             fineJaw=L(Trait.FineHead)*L(Trait.NarrowNeck);
             spearRank=L(Branch.SpearBeak);
             longJaw=Has(Trait.Snout) || Has(Branch.ArmoredJaw) || longBite>0
-                || Has(Trait.EquineHead) && !HasSlot(Slot.Mouth);
+                || Has(Trait.EquineHead) && !HasMouthpiece;
             hasProfile=skullType.HasValue || neckType.HasValue || longJaw || stance>0;
             Shaped=hasProfile || customFrame || HasSlot(Slot.Build) || HasLegs || genes[Proportion.BodyThickness]!=0;
             if(!hasProfile && !Has(Trait.Sinuous))return;
@@ -221,6 +221,10 @@ namespace Wildform
                     length=.55f-.31f*n;
                     raise=.205f*(1-n*n);
                     relief=.318f*(1-n)-.014f+.35f*L(Trait.Mantled);
+                    // The streamlined shoulder fills the throat as the neck
+                    // matures. Baleen heads shape their own throat pouch.
+                    if(baleen==0)streamlinedNeck=L(Trait.Streamlined);
+                    relief*=1-streamlinedNeck*Ease(.2f,.8f,n);
                     extend=elevate=1;
                     break;
             }
@@ -377,7 +381,16 @@ namespace Wildform
         float SpineZ(float z)
         {
             if(z<=Occiput)return Occiput-reach+(z-Occiput)*skullDepth-bridgeLength*Bridge(-z/nose);
-            return z-reach*Ease(NeckBase,Occiput,z);
+            float station=z-reach*Ease(NeckBase,Occiput,z);
+            if(streamlinedNeck>0 && reach>0 && z<NeckBase)
+            {
+                // Match the stretched skull's slope at the join and fade to
+                // zero slope correction at the shoulder. Limit the correction
+                // so even long custom heads keep the rings in order.
+                float t=(NeckBase-z)/(NeckBase-Occiput);
+                station+=streamlinedNeck*Min(1,skullDepth-1)*(z-Occiput)*t*t;
+            }
+            return station;
         }
 
         // Convert a feather or scale's desired length to a local loft interval.
@@ -546,6 +559,9 @@ namespace Wildform
         // cranial space instead of accidentally binding the tip to the shoulders.
         Vector3 WarpSkin(int i,Vector3 p)
         {
+            // Only the flukes are built in fitted space. The stalk keeps the
+            // same pigment coordinates as the adjoining torso rings.
+            if(i>=tailStart+TailRings*BodySides && i<faceFirst && Has(Trait.ForkedTail))return p;
             if(i>=faceFirst && i<faceEnd)
                 foreach(var m in mounts)
                     if(i>=m.first && i<m.last)return m.frame.MultiplyPoint3x4(p);

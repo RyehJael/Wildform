@@ -1,6 +1,6 @@
 # Wildform field guide
 
-Press **F** to choose a form. Press it again for the [fifteen variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
+Press **F** to choose a form. Press it again for the [sixteen variations and their exact settings](Examples/README.md). To rebuild it by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
 Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 
@@ -354,7 +354,7 @@ Turn the creature from the side to the front to see how narrow **Disc body** bec
 
 ## Pufferfish
 
-On the **Body** tab select **Puffer body** and preview **Inflate**. Lower the body rank to see the difference between the relaxed and fully rounded shapes. Apply **Frost** to **Puffer spines** for a row of ice crystals, or **Bloom** to **Reef head** to open a leafy fan on each gill.
+On the **Body** tab select **Puffer body** and preview **Inflate**. Lower the body rank to see the difference between the relaxed and fully rounded shapes. Apply **Frost** to **Puffer spines** for a row of ice crystals, or raise **Bloom** to five on the **Fan tail** and choose **Orchard** for pink petals.
 
 | Category | Upgrade and rank |
 | --- | --- |
@@ -453,18 +453,18 @@ Look down along the single ridge on the snout to find the two blowholes. Orbit b
 
 ### Whale Aspects
 
-Press **V** and choose a part. The whale uses **Streamlined** for the body, **Blunt head** for the head and **Crescent tail** for the flukes. **Blade fins**, **Dorsal fin** and **Beady eyes** have their own designs too. Each grows through five ranks independently.
+Press **V** to choose **Crescent tail** for the flukes, **Blade fins** for the flippers or **Dorsal fin** for the fin on the whale’s back. Each can carry a different Aspect and grow through five ranks independently.
 
-| Aspect | Body | Baleen head | Flukes |
-| --- | --- | --- | --- |
-| Fire | Vents and glowing seams | Paired flame spouts | Swept folds lit from within |
-| Frost | A ridge of ice and fine cracks | A fan of brow crystals | Cool rippling facets |
-| Bloom | A vine bearing flowers and kelp | Flowering tendrils | Veins radiating through broad lobes |
-| Storm | Cloud banks crossed by lightning | Forks of light above the jaw | Rolling channels along the trailing edge |
-| Moon | Pearls under shimmering sails | Silver cheek crescents | Ribbons of silver in the flukes |
-| Sun | A collar of fluted rays | A sun disk above the snout | Amber bands following the stroke |
+| Aspect | Flukes |
+| --- | --- |
+| Fire | Swept folds lit from within |
+| Frost | Cool rippling facets |
+| Bloom | Veins radiating through broad lobes |
+| Storm | Rolling channels along the trailing edge |
+| Moon | Ribbons of silver in the flukes |
+| Sun | Amber bands following the stroke |
 
-Try Moon on the body, Fire on the head, Frost on the flukes, Bloom on the flippers, Sun on the dorsal fin and Storm on the eyes. Turn the whale to see the markings follow the tail through a swim stroke.
+Try Frost on the flukes, Bloom on the flippers and Sun on the dorsal fin. Turn the whale to see the markings follow the tail through a swim stroke.
 
 ## Specializations
 
@@ -534,7 +534,7 @@ For a hooded snake, load **Snake**, raise **Slender neck** from four to five and
 
 ## Local aspects
 
-Select an equipped part and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
+Select an equipped part in **Ears**, **Mouth**, **Crown**, **Feet**, **Tails**, **Sides** or **Back** and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
 
 At **Aspect stage 5**, two paths appear below the six elements. Press **+** on one to begin at stage 1. Both paths have five steps. Picking the other path replaces the first. Lowering the path to zero keeps its parent at 5. Lowering the parent to 4 clears the path. You can undo either change.
 
@@ -566,6 +566,6 @@ Follow a full progression on **Kitsune**, **Phoenix**, **Unicorn** or **Lion**. 
 
 Try the same choices on **Shark**, **Angelfish** and **Blue Whale**. Watch the folds travel outward as the fin pushes water. Compare these with the beveled edge of the Spade tail and the long, narrow crest of the Tapered tail.
 
-Try **Bloom** on the Thick neck of **Moose** or the Pillar legs of **Elephant**. On the neck, leaves form a collar behind the jaw. On the legs, smaller scales open into a ring of leaves and blossoms above each foot.
+On **Elephant**, try **Bloom** on the **Tapered tail** and **Fan ears** together. Choose **Orchard** on the ears and watch how the petals move as the elephant listens.
 
 A single creature can wear all six on different parts. Removing the last rank of an aspect preserves the part. Removing the part also removes its aspect. Whole-body affinities, inherited colors and level-five paths are independent choices.

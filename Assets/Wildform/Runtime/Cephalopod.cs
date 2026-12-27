@@ -210,7 +210,7 @@ namespace Wildform
             float mid=end-span*.493f;
             // A legged hybrid needs the fin above the hip. Follow the flank
             // through the narrowing mantle so the margin stays buried.
-            float angle=HasLegs?.675f:.011f;
+            float angle=genes.CanFly?(HasLegs?-.102f:-.347f):HasLegs?.675f:.011f;
             float arc=s>0?angle:PI-angle;
             int first=mesh.Count;
             for(int j=0;j<FinRays;j++)
@@ -218,8 +218,8 @@ namespace Wildform
                 float z=Lerp(end-span,end,j/(FinRays-1f));
                 finRays[index,j]=Joint("Fin ray "+index+"."+j,Fit(Surface(z,arc)),hip);
             }
-            wings[index]=finRays[index,FinRays/2];
-            wingTips[index]=finRays[index,FinRays-1];
+            FinRoots[index]=finRays[index,FinRays/2];
+            FinTips[index]=finRays[index,FinRays-1];
             if(Power(Trait.MantleFins)>0)
             {
                 SculptMantle(s,rank,index,Fit,end,span,arc,fan);

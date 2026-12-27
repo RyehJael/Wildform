@@ -356,32 +356,40 @@ namespace Wildform
             Muzzle();
             SkullDetails();
             faceEnd=mesh.Count;
+            // The last gills cross onto the neck. Fit them to the same
+            // surface and bones as the skin instead of the rigid skull.
+            if(!longJaw && HasMawVents)GillVents();
             if(mantleRank>0)MantlePapillae();
             Mantle();
             bool flight=Has(Trait.Wings)||Has(Trait.BatWings);
             // Seat the wing hinge on the fitted segments. Warping a resting
             // hindwing through each constriction would crumple its trailing edge.
-            bool fitLobes=Has(Trait.MothWings) && (stance>0 || Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
+            bool fitMoth=Has(Trait.MothWings) && (stance>0 || Has(Trait.Segmented) || (Has(Trait.Sinuous) && !HasLegs)
                 || Has(Branch.MosaicWings) || genes[Proportion.Wingspan]>0);
             // The free margin of a broad mantle can reach past the end
             // of the torso. Fit the attachment before extending the web.
-            fitLobes |= Has(Trait.MantleFins) && genes[Modifier.FinWidth]>0;
+            bool fitLobes=genes.CanFly && genes.AtSocket(Slot.Fins).HasValue ||
+                Has(Trait.MantleFins) && genes[Modifier.FinWidth]>0;
             // Grow the fan after the body narrows. Squeezing the free
             // rays into a disc's profile catches them in the dorsal veil.
             fitLobes |= Has(Trait.DiscBody) && Power(Trait.Fins)>0;
+            fitLobes |= Has(Trait.VeiledFins);
             fitLobes |= rorqual>0 && Has(Trait.BladeFins);
             fitLobes |= FittedFins && (Has(Trait.BladeFins) || Has(Trait.Fins) || Has(Trait.GillFrills));
-            if(!flight && !fitLobes) Flanks();
+            if(Has(Trait.MothWings) && !fitMoth) Flanks(false,true);
+            if(!fitLobes) Flanks();
 
             bool reshape=Shaped;
             if (reshape) FitSkeleton();
             // Limbs are built against the fitted body. Warping a finished leg
             // with the torso would also bend the ankle and distort the sole.
             int fittedCount=mesh.Count;
+            if(Has(Trait.Barbels)) BuildBarbels();
             if(Has(Trait.VeilFins)) VeilFins();
             if(Has(Trait.Quills)) PufferQuills();
             if(genes.AspectCount>0)AspectMantles();
             if(flight) FlightRig();
+            if(fitMoth) Flanks(true,true);
             if(fitLobes) Flanks(true);
             int coatStart=mesh.Count;
             if(hasProfile && (Has(Trait.Fur)||Has(Trait.Feathers)) && !Has(Trait.Mane)) NeckCoat();
@@ -459,6 +467,7 @@ namespace Wildform
             // The bind pose has raised wings. A full downstroke reaches both
             // farther out and lower, even when a small animal carries large wings.
             var padding=genes.CanFly?new Vector3(6,10,6):Vector3.one*3.4f;
+            if(Has(Trait.ForkedTail) && genes.Swims)padding.z+=2*forkSize.y;
             renderer.localBounds = new Bounds(Bounds.center, Bounds.size + padding);
             renderer.shadowCastingMode = ShadowCastingMode.On;
             renderer.quality = SkinQuality.Bone2;
@@ -488,7 +497,9 @@ namespace Wildform
             material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));
             material.SetVector("_Reef",new Vector4(L(Trait.DiscBody),L(Trait.PuffBody),L(Trait.ReefHead),mantleRank));
             material.SetVector("_Whale",new Vector4(rorqual,baleen,0,0));
-            var back=BackStyle();
+            var back=BackStyle(Slot.Back);
+            var mane=BackStyle(Slot.Mane);
+            material.SetVector("_ManeStyle",mane);
             material.SetVector("_BackStyle",back);
             var fins=FinStyle();
             material.SetVector("_FinStyle",fins);
@@ -520,6 +531,7 @@ namespace Wildform
                 // Initialize the film even for previews which never tick.
                 veil.SetVector(AspectCueId,new Vector4(0,0,0,aspectChannels));
                 veil.SetVector("_BackStyle",back);
+                veil.SetVector("_ManeStyle",mane);
                 veil.SetVector("_FinStyle",fins);
                 veil.SetVector("_EarStyle",pinna);
                 veil.SetFloat("_WriteDepth",0);

@@ -46,17 +46,21 @@ namespace Wildform
             if (Has(Trait.Maw) || longJaw || Has(Trait.ForkedTongue))
                 bones[jaw].localRotation=Quaternion.Euler((VentralBite?-11.7f:longJaw?-8.49f:-6)*bite-.48f*breath,0,0);
             if(Has(Branch.SpearBeak))bones[jaw].localRotation=Quaternion.Euler(-8*bite-.23f*breath,0,0);
-            if (Has(Trait.Feelers) || Has(Trait.PlumeCrest))
-                for (int i=0;i<crownJoints.Length;i++)
+            void Sway(int[] joints,bool antenna)
+            {
+                for (int i=0;i<joints.Length;i++)
                 {
-                    if (crownJoints[i]==0) continue;
+                    if (joints[i]==0) continue;
                     float sway=Sin(age*3.2f+i*.52f);
-                    bones[crownJoints[i]].localRotation=Quaternion.Euler(
+                    bones[joints[i]].localRotation=Quaternion.Euler(
                         3*sway+2*stride,2*breath,(1+i%2)*sway+2*look);
-                    if(i<lures.Length && lures[i]!=0)
+                    if(antenna && lures[i]!=0)
                         bones[lures[i]].localRotation=Quaternion.Euler(
                             7*Sin(age*3.2f+i*.52f-.94f)-5*stride,0,3*breath-4*sway);
                 }
+            }
+            if(Has(Trait.Feelers))Sway(antennaJoints,true);
+            if(Has(Trait.PlumeCrest))Sway(crownJoints,false);
         }
 
         const float GrazingEyeScale=1.511f;
@@ -67,13 +71,13 @@ namespace Wildform
             if(baleen>0)
             {
                 WhaleFeatures();
-                if(!HasSlot(Slot.Mouth) && (!HasSlot(Slot.Eyes) || Has(Trait.BeadEyes)))
+                if(!HasMouthpiece && (!HasSlot(Slot.Eyes) || Has(Trait.BeadEyes)))
                 {
                     WhaleEyes();
                     return;
                 }
             }
-            if(Has(Branch.OctopusMantle) && Has(Trait.SlitEyes) && !HasSlot(Slot.Mouth))
+            if(Has(Branch.OctopusMantle) && Has(Trait.SlitEyes) && !HasMouthpiece)
             {
                 OctopusFace();
                 return;
@@ -141,7 +145,7 @@ namespace Wildform
                         Has(Trait.EquineHead)?(style==Trait.BeadEyes?GrazingEyeScale:.985f):Has(Trait.ForkedTongue)?.887f:Has(Trait.Beak)?.937f:.928f;
                     // Large lateral lenses and a broad muzzle share the
                     // cheeks. Raise and narrow the orbit before either grows.
-                    if((style==Trait.MysticEyes || style==Trait.FacetEyes) && HasSlot(Slot.Mouth))
+                    if((style==Trait.MysticEyes || style==Trait.FacetEyes) && HasMouthpiece)
                     {
                         x=s*.558f;
                         y=.264f;
@@ -157,7 +161,7 @@ namespace Wildform
                         x=s*Min(Abs(x),.569f+.106f*room);
                     }
                     size*=scale;
-                    if(Has(Trait.ReefHead) && !HasSlot(Slot.Mouth))
+                    if(Has(Trait.ReefHead) && !HasMouthpiece)
                     {
                         y+=.083f*headRank;
                         if(style==null)size=Vector2.one*(.157f+.031f*headRank);
@@ -183,7 +187,7 @@ namespace Wildform
                 size*=1+.08f*L(Trait.Bulk);
                 if(!many && style==Trait.SlitEyes)size*=1+.138f*L(Trait.DiamondHead);
                 if(style==Trait.BeadEyes)size.y*=1-.212f*L(Trait.DomedHead);
-                if(style==Trait.FacetEyes && genes.Equipped(Slot.Mouth).HasValue)
+                if(style==Trait.FacetEyes && HasMouthpiece)
                     size*=.882f;
                 int first=mesh.Count;
                 PlaceEyes(ref x,ref y,ref size);
@@ -233,7 +237,7 @@ namespace Wildform
             else if(felineRank>0) FelineMuzzle();
             else if(ape>0) ApeMuzzle(ape);
             else if(longJaw) NasalDetails();
-            else if((!HasSlot(Slot.Mouth) && !Has(Trait.ReefHead) && !Has(Branch.OctopusMantle) && baleen==0) || Has(Trait.Fangs)) Smile();
+            else if((!HasMouthpiece && !Has(Trait.ReefHead) && !Has(Branch.OctopusMantle) && baleen==0) || Has(Trait.Fangs)) Smile();
         }
 
         // The first two extra pairs of sockets wrap the
@@ -290,7 +294,7 @@ namespace Wildform
             if(genes.HasChanges(Modifier.EyeTilt))rot*=Quaternion.AngleAxis(Sign(x)*genes[Modifier.EyeTilt]*5,Vector3.forward);
             int joint=Joint("Lens",pos,head);
             bool angular=(style==Trait.SlitEyes||style==Trait.KeenEyes) && !Has(Trait.ArmCrown)
-                && !(mantleRank>0 && style==Trait.SlitEyes && !HasSlot(Slot.Mouth));
+                && !(mantleRank>0 && style==Trait.SlitEyes && !HasMouthpiece);
             bool faceted=style==Trait.FacetEyes;
             float depth=size.y*(faceted?.626f:.373f);
             float tilt=angular?Sign(x)*(hasProfile?.144f:.212f+.123f*rank):0;

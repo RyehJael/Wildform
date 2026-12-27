@@ -102,13 +102,14 @@ namespace Wildform
 
         void SensoryCrown(int s,int index,int joint,Vector3 start,float h,float clearance)
         {
-            var art=sensorArt=new CrownArt(genes,Trait.Feelers);
+            antennae??=new SensorPair(genes,Trait.Feelers);
+            var art=antennae.art;
             float c=L(Branch.ClubFeelers),b=L(Branch.BeaconFeelers),f=L(Branch.FanFeelers);
             bool club=c>0,beacon=b>0,fan=f>0;
             float insect=L(Trait.Segmented);
             float age=Ease(.2f,1,L(Trait.Feelers));
             float size=h*(.84f+.16f*Max(age,Max(c,Max(b,f))));
-            float rise=clearance*(.4f+.73f*b)*Min(1.42f,1/genes.Scale(Modifier.CrownLength))*
+            float rise=clearance*(.4f+.73f*b)*Min(1.42f,1/genes.Scale(Modifier.FeelerLength))*
                 (.59f+.41f*genes.Scale(Modifier.EyeSize));
             Vector3 Natural(float t)
             {
@@ -141,7 +142,7 @@ namespace Wildform
                 p.y+=rise*Ease(0,.41f,t);
                 return start+size*new Vector3(s*p.x,p.y,-p.z);
             }
-            var rig=SensorRig(s,joint,Stem,false);
+            var rig=SensorRig(antennae,s,joint,Stem);
             float thickness=(.046f+.015f*art.Strength)*(1+.32f*insect);
             float bands=art.Family==Aspect.Frost?23:art.Family==Aspect.Storm?37:16;
             Vector2 Waist(float t)

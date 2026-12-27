@@ -15,6 +15,7 @@ namespace Wildform.EditorTools
 
         internal static Trait Part(FinProfile profile)=>profile switch {
             FinProfile.Frill=>GillFrills,
+            FinProfile.Veiled=>VeiledFins,
             FinProfile.Mantle=>MantleFins,
             FinProfile.Blade or FinProfile.Flipper or FinProfile.Paddle=>BladeFins,
             _=>Fins
@@ -36,12 +37,14 @@ namespace Wildform.EditorTools
 
         internal static Quaternion View(FinProfile profile)=>profile switch {
             FinProfile.Frill=>Quaternion.Euler(14,58,0),
+            FinProfile.Veiled=>Quaternion.Euler(56,37,0),
             FinProfile.Mantle=>Quaternion.Euler(75,47,0),
             FinProfile.Blade or FinProfile.Flipper or FinProfile.Paddle=>Quaternion.Euler(62,17,0),
             _=>Quaternion.Euler(16,65,0)
         };
 
         internal static Quaternion CrossView(FinProfile profile)=>profile switch {
+            FinProfile.Veiled=>Quaternion.Euler(25,74,0),
             FinProfile.Frill or FinProfile.Fan or FinProfile.DiscFan or FinProfile.PufferFan=>Quaternion.Euler(35,29,0),
             _=>Quaternion.Euler(28,52,0)
         };

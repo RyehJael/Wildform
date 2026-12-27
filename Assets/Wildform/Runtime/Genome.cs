@@ -29,10 +29,11 @@ namespace Wildform
         EquineHead, FlowMane, SilkenTail, TuftTail, RaptorFeet, Mantled, ArmCrown, MantleFins, Chromatophores,
         Segmented, Filaments, Coil, CranialBlade, ButtonSnout,
         Runic, CrystalSkin, Verdant, Melanism, Amber, Dusting,
-        DiscBody, PuffBody, ReefHead, VeilFins, Quills, FanTail
+        DiscBody, PuffBody, ReefHead, VeilFins, Quills, FanTail,
+        Barbels, VeiledFins, ForkedTail
     }
 
-    public enum Slot { Free, Crown, Mouth, Sides, Skin, Marking, Back, Affinity, Build, Eyes, Ears, Legs, Feet, Tail, Head, Neck }
+    public enum Slot { Free, Crown, Mouth, Sides, Skin, Marking, Back, Affinity, Build, Eyes, Ears, Legs, Feet, Tail, Head, Neck, Barbels, Mane, Fins, Tusks, Antennae }
     public enum MotionSpeed { Idle, Slow, Fast }
     public enum ActionType { Charge, Listen, Bite, Lash, Leap, Guard, Glide, Pulse }
 
@@ -70,18 +71,29 @@ namespace Wildform
             new[] { Trait.TaperNeck, Trait.ArchNeck, Trait.HeavyNeck, Trait.HighNeck, Trait.NarrowNeck, Trait.FlushNeck },
             new[] { Trait.SlitEyes, Trait.KeenEyes, Trait.BeadEyes, Trait.FacetEyes, Trait.MysticEyes, Trait.ManyEyes },
             new[] { Trait.Ears, Trait.RoundEars, Trait.FanEars, Trait.LongEars, Trait.FrilledEars, Trait.TuftEars },
-            new[] { Trait.Fangs, Trait.Beak, Trait.Trunk, Trait.Snout, Trait.Maw, Trait.ForkedTongue, Trait.ArmCrown, Trait.Coil, Trait.ButtonSnout },
+            new[] { Trait.Fangs, Trait.Beak, Trait.Trunk, Trait.Snout, Trait.Maw, Trait.ForkedTongue, Trait.ArmCrown, Trait.Coil, Trait.ButtonSnout, Trait.Barbels },
             new[] { Trait.Horn, Trait.Antlers, Trait.SweptHorns, Trait.PlumeCrest, Trait.Tusks, Trait.Feelers, Trait.CranialBlade },
             new[] { Trait.Striders, Trait.Pillars, Trait.Haunches, Trait.Stilts, Trait.Tentacles, Trait.Crawler, Trait.Filaments },
             new[] { Trait.Paws, Trait.Talons, Trait.Hooves, Trait.WideFeet, Trait.Claws, Trait.WebFeet, Trait.RaptorFeet },
-            new[] { Trait.Tail, Trait.SpiritTails, Trait.TaperTail, Trait.CrescentTail, Trait.PlumeTail, Trait.SpadeTail, Trait.SilkenTail, Trait.TuftTail, Trait.FanTail },
-            new[] { Trait.Wings, Trait.Fins, Trait.BatWings, Trait.BladeFins, Trait.MothWings, Trait.GillFrills, Trait.MantleFins },
+            new[] { Trait.Tail, Trait.SpiritTails, Trait.TaperTail, Trait.CrescentTail, Trait.PlumeTail, Trait.SpadeTail, Trait.SilkenTail, Trait.TuftTail, Trait.FanTail, Trait.ForkedTail },
+            new[] { Trait.Wings, Trait.Fins, Trait.BatWings, Trait.BladeFins, Trait.MothWings, Trait.GillFrills, Trait.MantleFins, Trait.VeiledFins },
             new[] { Trait.Spines, Trait.Shell, Trait.DorsalFin, Trait.Plates, Trait.Mane, Trait.Sail, Trait.FlowMane, Trait.VeilFins, Trait.Quills },
             new[] { Trait.Fur, Trait.Scales, Trait.Feathers, Trait.Pebbled, Trait.Sleek, Trait.Hide, Trait.Chromatophores, Trait.CrystalSkin },
             new[] { Trait.Stripes, Trait.Spots, Trait.Rosettes, Trait.Bands, Trait.Mask, Trait.Countershade, Trait.Runic, Trait.Dusting },
             new[] { Trait.Fire, Trait.Frost, Trait.Bloom, Trait.Storm, Trait.Moon, Trait.Sun },
             new[] { Trait.Insulation, Trait.Poison, Trait.Nocturnal, Trait.Heatproof, Trait.Regrowth, Trait.Amphibious, Trait.Verdant, Trait.Melanism, Trait.Amber }
         };
+        // Browser pages group related parts. Only two choices using the same
+        // physical socket replace one another. Free traits stack as before.
+        public static Slot SocketOf(Trait part)=>part switch {
+            Trait.Barbels=>Slot.Barbels,
+            Trait.Mane or Trait.FlowMane=>Slot.Mane,
+            Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins or Trait.VeiledFins=>Slot.Fins,
+            Trait.Tusks=>Slot.Tusks,
+            Trait.Feelers=>Slot.Antennae,
+            _=>Get(part).Slot
+        };
+
         public static int PageOf(Trait part) => Array.FindIndex(Groups,page=>Array.IndexOf(page,part)>=0);
         public static int RowOf(Trait part) => Array.IndexOf(Groups[PageOf(part)],part);
         public static readonly Mutation[] Items = {
@@ -210,7 +222,10 @@ namespace Wildform
             new("Reef head", Slot.Head, "Gulp", ActionType.Bite, "Grow gill covers and a small puckered mouth."),
             new("Veil fins", Slot.Back, "Drift", ActionType.Glide, "Trail paired sails and long ventral threads."),
             new("Puffer spines", Slot.Back, "Prickle", ActionType.Guard, "Raise rows of spines around the flanks."),
-            new("Fan tail", Slot.Tail, "Scull", ActionType.Lash, "Spread a rounded fan of flexible rays.")
+            new("Fan tail", Slot.Tail, "Scull", ActionType.Lash, "Spread a rounded fan of flexible rays."),
+            new("Barbels", Slot.Mouth, "Sense", ActionType.Listen, "Trail fine sensory whiskers from the chin and cheeks."),
+            new("Veiled fins", Slot.Sides, "Bank", ActionType.Glide, "Steer with two broad webbed fans on curling rays."),
+            new("Forked tail", Slot.Tail, "Breach", ActionType.Lash, "Lift an arched tail and unfurl two sweeping flukes.")
         };
         public static Mutation Get(Trait trait) => Items[(int)trait];
     }
@@ -358,7 +373,8 @@ namespace Wildform
             (Has(Trait.Mantled) || Has(Trait.Streamlined) || Has(Trait.Fins) || Has(Trait.BladeFins) ||
                 (Has(Trait.Sinuous) && (Has(Trait.Amphibious) || Has(Trait.GillFrills))) ||
                 Has(Trait.MantleFins) || Has(Trait.CrescentTail) || Has(Trait.DiscBody) ||
-                Has(Trait.PuffBody) || Has(Trait.VeilFins) || Has(Trait.FanTail)) &&
+                Has(Trait.PuffBody) || Has(Trait.VeilFins) || Has(Trait.FanTail) ||
+                Has(Trait.VeiledFins) || Has(Trait.ForkedTail)) &&
             !Equipped(Slot.Legs).HasValue && !Equipped(Slot.Feet).HasValue;
 
         // Speeds stay selected across edits. Their meaning follows the anatomy.
@@ -381,15 +397,32 @@ namespace Wildform
             return fast?"Dash":"Crawl";
         }
 
-        public Trait? Equipped(Slot slot)
+        /// <summary>Look up the exact attachment, even when a page holds several.</summary>
+        public Trait? AtSocket(Slot socket)
         {
-            if (slot == Slot.Free) return null;
-            for (int i = 0; i < ranks.Length; i++)
-                if (ranks[i] > 0 && Catalogue.Items[i].Slot == slot) return (Trait)i;
+            if(socket==Slot.Free)return null;
+            for(int i=0;i<ranks.Length;i++)
+                if(ranks[i]>0 && Catalogue.SocketOf((Trait)i)==socket)return (Trait)i;
             return null;
         }
 
-        public Trait? Conflict(Trait part) => Has(part) ? null : Equipped(Catalogue.Get(part).Slot);
+        /// <summary>Return the primary part or, on a shared page, the first other
+        /// attachment. Existing callers still see a lone mane, fin or sensor.</summary>
+        public Trait? Equipped(Slot slot)
+        {
+            if(slot==Slot.Free)return null;
+            Trait? fallback=null;
+            for(int i=0;i<ranks.Length;i++)
+            {
+                if(ranks[i]==0)continue;
+                var part=(Trait)i;
+                if(Catalogue.SocketOf(part)==slot)return part;
+                if(Catalogue.Get(part).Slot==slot)fallback??=part;
+            }
+            return fallback;
+        }
+
+        public Trait? Conflict(Trait part) => Has(part) ? null : AtSocket(Catalogue.SocketOf(part));
 
         Genome Copy()
         {
@@ -470,6 +503,14 @@ namespace Wildform
             part<Trait.ButtonSnout?(int)part:part==Trait.ButtonSnout?110:(int)part+3;
         public static int SaveIndex(Branch path) => (int)path+(path<Branch.FungalPlates?0:2);
         public static int SavedParts => Catalogue.Items.Length+3;
+        // Keep imported WF1 designs byte-identical when no new sockets are in use.
+        static int ReefParts => SaveIndex(Trait.Barbels);
+        internal static bool CompleteWidth(int count)=>count==ReefParts || count==SavedParts;
+        int PartWidth => Has(Trait.Barbels) || Has(Trait.VeiledFins) || Has(Trait.ForkedTail) ||
+            CanFly && AtSocket(Slot.Fins).HasValue ||
+            (Has(Trait.Mane) || Has(Trait.FlowMane)) && AtSocket(Slot.Back).HasValue ||
+            (Has(Trait.Feelers) || Has(Trait.Tusks)) && (AtSocket(Slot.Crown).HasValue ||
+                Has(Trait.Feelers) && Has(Trait.Tusks)) ? SavedParts : ReefParts;
         static int ReefPaths => SaveIndex(Branch.TallStance);
         static int UprightPaths => SaveIndex(Branch.Rorqual);
         static int SavedPaths => Branches.SlotCount+2;
@@ -483,20 +524,23 @@ namespace Wildform
         // 'V' is outside the old alphabet. For a branching design, store a
         // pair of digits per eligible installed part, in permanent part order.
         // This leaves room for full shape data inside the WF1 clipboard limit.
-        string EncodeEffects()
+        string EncodeEffects(int width)
         {
             if(AspectCount==0)return "";
-            if(!Array.Exists(aspects,b=>b>CoreEffects))
+            // Extended designs always pack effects, including unbranched ones.
+            // This keeps even a fully adjusted creature within the 512-byte envelope.
+            if(width==ReefParts && !Array.Exists(aspects,b=>b>CoreEffects))
             {
-                var plain=new char[SavedParts];
+                var plain=new char[width];
                 Array.Fill(plain,'0');
-                for(int i=0;i<aspects.Length;i++)plain[SaveIndex((Trait)i)]=Alphabet[aspects[i]];
+                for(int i=0;i<aspects.Length;i++)
+                    if(aspects[i]!=0)plain[SaveIndex((Trait)i)]=Alphabet[aspects[i]];
                 return new string(plain);
             }
             var packed=new System.Text.StringBuilder("V");
             for(int i=0;i<aspects.Length;i++)
             {
-                if(ranks[i]==0 || !Aspects.Supports((Trait)i))continue;
+                if(ranks[i]==0 || !Aspects.WireSupports((Trait)i))continue;
                 packed.Append(Alphabet[aspects[i]/Alphabet.Length]);
                 packed.Append(Alphabet[aspects[i]%Alphabet.Length]);
             }
@@ -509,7 +553,7 @@ namespace Wildform
             bool branched=false;
             for(int i=0;i<aspects.Length;i++)
             {
-                if(ranks[i]==0 || !Aspects.Supports((Trait)i))continue;
+                if(ranks[i]==0 || !Aspects.WireSupports((Trait)i))continue;
                 if(at+2>codes.Length)return false;
                 int high=Alphabet.IndexOf(codes[at++]),low=Alphabet.IndexOf(codes[at++]);
                 int code=high*Alphabet.Length+low;
@@ -517,7 +561,7 @@ namespace Wildform
                 branched|=code>CoreEffects;
                 aspects[i]=(byte)code;
             }
-            return branched && at==codes.Length;
+            return (branched || PartWidth!=ReefParts) && at==codes.Length;
         }
 
         public string Encode()
@@ -531,18 +575,20 @@ namespace Wildform
                 paths=i>=(int)Branch.Rorqual?SavedPaths:UprightPaths;
                 break;
             }
-            int end=SavedParts+1+paths;
+            int width=PartWidth;
+            int end=width+1+paths;
             // Preserve existing share codes exactly until a dimension is edited.
-            string effects=EncodeEffects();
+            string effects=EncodeEffects(width);
             int suffix=end+1+effects.Length;
             bool modern=NeedsShapeField();
             bool extended=!modern && Array.Exists(shape,n=>n!=0);
             var chars=new char[suffix+(extended?1+2*Proportions.Count:0)];
             Array.Fill(chars,'0');
-            for(int i=0;i<ranks.Length;i++)chars[SaveIndex((Trait)i)]=(char)('0'+ranks[i]);
-            chars[SavedParts]='~';
+            for(int i=0;i<ranks.Length;i++)
+                if(ranks[i]!=0)chars[SaveIndex((Trait)i)]=(char)('0'+ranks[i]);
+            chars[width]='~';
             for(int i=0;i<specializations.Length;i++)
-                if(specializations[i]!=0)chars[SavedParts+1+SaveIndex((Branch)i)]=(char)('0'+specializations[i]);
+                if(specializations[i]!=0)chars[width+1+SaveIndex((Branch)i)]=(char)('0'+specializations[i]);
             chars[end]='~';
             effects.CopyTo(0,chars,end+1,effects.Length);
             if(extended)
@@ -568,7 +614,7 @@ namespace Wildform
             int length=fields[0].Length;
             if(fields.Length==1)
             {
-                if(length!=30 && length!=84 && length!=96 && length!=105 && length!=119 && length!=SavedParts)return false;
+                if(length!=30 && length!=84 && length!=96 && length!=105 && length!=119 && !CompleteWidth(length))return false;
             }
             else
             {
@@ -578,7 +624,7 @@ namespace Wildform
                 bool previous=length==105 && fields.Length==2 && (fields[1].Length==50 || fields[1].Length==65);
                 bool beforeReef=length==119 && (fields[1].Length==78 || fields[1].Length==80);
                 int paths=fields[1].Length;
-                bool current=length==SavedParts && (paths==ReefPaths || paths==UprightPaths || paths==SavedPaths);
+                bool current=CompleteWidth(length) && (paths==ReefPaths || paths==UprightPaths || paths==SavedPaths);
                 if(fields.Length==4 && !current)return false;
                 if(!current && !beforeReef && !previous)return false;
             }
@@ -652,7 +698,7 @@ namespace Wildform
             }
             if(fields.Length>=3 && fields[2].StartsWith("V",StringComparison.Ordinal))
             {
-                if(length!=SavedParts || !next.ReadEffects(fields[2]))return false;
+                if(!CompleteWidth(length) || !next.ReadEffects(fields[2]))return false;
             }
             else if(fields.Length>=3)
             {
@@ -664,7 +710,7 @@ namespace Wildform
                     if(code<0 || code>Aspects.All.Length*Catalogue.MaxRank)return false;
                     if(code==0)continue;
                     var part=ReadPart(i);
-                    if(fields[0][i]=='0' || !Aspects.Supports(part))return false;
+                    if(fields[0][i]=='0' || !Aspects.WireSupports(part))return false;
                     next.aspects[(int)part]=(byte)code;
                 }
             }
@@ -712,6 +758,10 @@ namespace Wildform
                 }
             }
             if(requireCanonical && next.Measure().Encode()!=data)return false;
+            // Validate the original record before retiring effects. A removed
+            // effect may be the only branch that required packed encoding.
+            for(int i=0;i<next.aspects.Length;i++)
+                if(next.aspects[i]!=0 && !Aspects.Supports((Trait)i))next.aspects[i]=0;
             next.specializations[RetiredWingStyle]=0;
             if(modern)next.MigrateShape();
             genome=next.Measure();
@@ -743,9 +793,11 @@ namespace Wildform
                         result[part]==Catalogue.MaxRank && random.Next(3)!=0))
                         result=result.With(paths[random.Next(paths.Length)].Id,random.Next(1,6));
                 }
+            // The original seeded generator also rolled on now-retired slots.
+            // WithAspect ignores those rolls, keeping later choices in sequence.
             foreach(var group in Catalogue.Groups)
                 foreach(var part in group)
-                    if(result.Has(part) && Aspects.Supports(part) && random.Next(100)<14)
+                    if(result.Has(part) && (varyShape?Aspects.Supports(part):Aspects.WireSupports(part)) && random.Next(100)<14)
                         result=result.WithAspect(part,Aspects.All[random.Next(Aspects.All.Length)],random.Next(1,6));
             if(!varyShape)return result;
             foreach(var group in Catalogue.Groups)

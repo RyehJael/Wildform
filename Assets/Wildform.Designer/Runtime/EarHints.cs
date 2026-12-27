@@ -20,7 +20,7 @@ namespace Wildform
             new[]{"Curl the ear into a dark hook.","Shadow fills the cup","Violet lines the lip","The ear narrows","The tip turns inward","A dark hook coils toward the brow","A shadow arches and curls under","Shadow fingers grasp at the air"},
             new[]{"Gather light in a golden cup.","Amber lines the cup","Gold reaches the lip","The bowl fills out","The ridges catch light","Gold wells up in a broad cup","A gilded scoop tilts toward sound","A pleated arc of gold springs open"},
             new[]{"Raise a comb of sunrise rays.","Rose tints the ear","The lip grows points","Gold crests rise","The ridges spread","Sunrise rays climb a high rim","A bright comb climbs the upper lip","High rays open like a sunrise"},
-            new[]{"Draw light into trailing streaks.","Indigo pools inside","Amber threads form","The tip draws out","Gold flows to the edge","A gilt spear trails the head turn","A golden tail dips below the ear","Long gilded folds stream downward"}
+            new[]{"Draw light into trailing streaks.","Indigo pools inside","Amber threads form","The tip draws out","Gold flows to the edge","A gilt spear trails the head turn","A golden tail dips below the ear","Gold glides along copper folds"}
         };
 
         public static string Stage(Genome g,Trait part,Aspect family,AspectBranch path,int rank)

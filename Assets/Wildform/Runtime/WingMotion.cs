@@ -41,6 +41,7 @@ namespace Wildform
                 var anchor=WaveAnchor(i);
                 if(anchor.joint>=0)waveVertices[i]=new Vector4(pivots[anchor.joint].z,0,0,anchor.weight);
             }
+            if(Has(Trait.ForkedTail) && genes.Swims)FitForkAnchors();
             foreach(var bud in buds)
             {
                 if(bud.part is not (Trait.Wings or Trait.MothWings or Trait.BatWings))continue;
@@ -182,6 +183,18 @@ namespace Wildform
                     float aft=snake?.688f:Has(Trait.CrescentTail)?1.23f:.83f;
                     Include(fore,pivots[head].y,Bounds.min.z);
                     Include(aft,snake?.094f:pivots[hip].y,Bounds.max.z);
+                    if(Has(Trait.ForkedTail) && motion.forkStream>0)
+                    {
+                        // Reserve the full trailing arc as the fork unrolls.
+                        // Following the tip every beat would pump the camera.
+                        var fork=pivots[foilRays[0]];
+                        float reach=forkSize.y+.56f*Abs(fork.y-pivots[tail[1]].y);
+                        var extended=swept;
+                        Include(forkSize.x+.65f,pivots[tail[1]].y+reach*.31f,fork.z+reach);
+                        float fade=Ease(0,.86f,motion.forkStream);
+                        swept.SetMinMax(Vector3.Lerp(extended.min,swept.min,fade),
+                            Vector3.Lerp(extended.max,swept.max,fade));
+                    }
                     if(flukeStroke>0)
                     {
                         float sweep=flukeStroke*Lerp(.36f,1.55f,walk);

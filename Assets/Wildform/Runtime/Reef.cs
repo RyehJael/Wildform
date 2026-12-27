@@ -80,7 +80,7 @@ namespace Wildform
                     }
                 }
             }
-            if(HasSlot(Slot.Mouth))return;
+            if(HasMouthpiece)return;
             float w=.178f-.039f*k;
             float depth=.038f+.061f*k;
             var center=Cheek(0,-.077f,depth*.22f);

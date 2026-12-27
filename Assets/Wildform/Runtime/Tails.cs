@@ -23,6 +23,10 @@ namespace Wildform
             // Reserve the hind limb's full range of motion on stocky builds.
             float reserve = HasLegs ? .103f : 0;
             if(kind==Trait.FanTail)reserve+=.12f*L(Trait.Haunches);
+            // Turn a swimmer's broad, rounded rump into a gradually tapering
+            // peduncle before its meridians begin to close into a ball.
+            if(kind==Trait.ForkedTail && !HasLegs)
+                return rear-Lerp(.246f,.72f*(rear-rump),L(Trait.ForkedTail));
             // The hind columns sweep back alongside a carried tail. Give
             // them the same clearance as raised haunches, even at full stride.
             float carried=kind==Trait.TaperTail && Has(Trait.Pillars)
@@ -35,6 +39,7 @@ namespace Wildform
 
         void ShapeTail(float join)
         {
+            if(Has(Trait.ForkedTail))return;
             float shorten=Min(1,tailScale);
             float bend=genes[Modifier.TailCurve]*.058f;
             float spread=genes.Scale(Modifier.TailSpread);
@@ -88,6 +93,7 @@ namespace Wildform
             float sprawl=L(Branch.Sprawl);
             var aspect=genes.AspectOf(kind);
             var art=tailArt=new TailArt(genes,kind);
+            if(kind==Trait.ForkedTail) { BuildForkedTail(join,sides); return; }
             float power=art.Strength;
             bool hair=kind is Trait.PlumeTail or Trait.SpiritTails;
             bool foil=kind is Trait.CrescentTail or Trait.FanTail;
@@ -795,6 +801,7 @@ namespace Wildform
             // The outer brushes can roll down several body heights from
             // a high arch. Include them even when the resting fan is upright.
             bool spread=(Has(Trait.SpiritTails) || Has(Branch.ElongatedTail)) && tailArt.Strength>0;
+            bool trails=Has(Trait.ForkedTail) && Aquatic;
             if(spread)span=Min(span,32);
             void Sample(int from,int end)
             {
@@ -802,7 +809,7 @@ namespace Wildform
                 for(int i=from+1;i<end;i++)
                     if(mesh.Position(i).y<mesh.Position(low).y)low=i;
                 var p=mesh.Position(low);
-                if(!spread && p.y>1.53f+.24f*tailExtension)return;
+                if(!spread && !trails && p.y>1.53f+.24f*tailExtension)return;
                 if(p.z<=pivots[tail[1]].z+.201f)return;
                 var w=mesh.WeightAt(low);
                 samples.Add(new Underside {p=p,skin=new Skin(w.boneIndex0,w.boneIndex1,w.weight1)});
@@ -863,6 +870,7 @@ namespace Wildform
         void AnimateTail(float time,float travel,float sweep,float shine=0)
         {
             if(tailStart==0)return;
+            if(Has(Trait.ForkedTail)) { AnimateForkedTail(time,travel,sweep,shine); return; }
             bool brush=Has(Trait.SpiritTails), plume=Has(Trait.PlumeTail);
             bool silk=Has(Trait.SilkenTail), hanging=Has(Trait.TaperTail) && Has(Trait.Pillars)
                 && !Has(Branch.Stinger) && !Has(Branch.Rattle);

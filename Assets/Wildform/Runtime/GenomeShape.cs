@@ -9,11 +9,18 @@ namespace Wildform
         // setting, and other absolute values use value + 1 when overridden.
         readonly sbyte[] shape=new sbyte[Modifiers.Count];
 
-        public bool HasChanges(Modifier id) => shape[(int)id]!=0;
+        // Older recipes addressed a lone crown accessory by the primary dials.
+        // Resolve reads and writes together so repeated adjustments accumulate.
+        Modifier EditDial(Modifier id) =>
+            id is >=Modifier.CrownLength and <=Modifier.CrownCurve && Equipped(Slot.Crown) is Trait top
+                ?Modifiers.LocalDial(top,id):id;
+
+        public bool HasChanges(Modifier id) => shape[(int)EditDial(id)]!=0;
         public int this[Modifier id]
         {
             get
             {
+                id=EditDial(id);
                 int saved=shape[(int)id];
                 if(saved==0)return Default(id);
                 return Absolute(id)?saved-1:saved;
@@ -23,7 +30,7 @@ namespace Wildform
 
         static bool Absolute(Modifier id) => id is Modifier.Segments or Modifier.LegPairs or
             Modifier.ArmPairs or Modifier.TailPairs or Modifier.TailPlane or Modifier.SwimStroke or Modifier.Palmation or
-            Modifier.FinPairs or Modifier.Dorsals or Modifier.EyePairs or Modifier.CrestPairs;
+            Modifier.FinPairs or Modifier.Dorsals or Modifier.EyePairs or Modifier.CrestPairs or Modifier.BarbelPairs;
 
         public int Default(Modifier id) => id switch {
             Modifier.Segments=>NaturalSegments(),
@@ -31,6 +38,7 @@ namespace Wildform
                 Has(Trait.Filaments)?1+this[Trait.Filaments]/2:Has(Trait.Crawler)?this[Trait.Crawler]:
                 Has(Trait.Stilts)?1:Equipped(Slot.Legs).HasValue?2:0,
             Modifier.ArmPairs=>this[Trait.ArmCrown],
+            Modifier.BarbelPairs=>Has(Trait.Barbels)?1+this[Trait.Barbels]:0,
             Modifier.EyePairs=>Has(Trait.ManyEyes)?1+this[Trait.ManyEyes]:0,
             Modifier.CrestPairs=>Mathf.Max(0,this[Trait.PlumeCrest]-1),
             Modifier.FinPairs=>Has(Trait.BladeFins)?
@@ -67,7 +75,7 @@ namespace Wildform
             if(id==Modifier.BodyLength && Has(Trait.Length))return Trait.Length;
             if(id==Modifier.BodyThickness && Has(Trait.Bulk))return Trait.Bulk;
             Slot slot=Modifiers.SlotFor(id);
-            if(Equipped(slot) is Trait fitted &&
+            if(AtSocket(slot) is Trait fitted &&
                 (archive?Modifiers.WireSupports(fitted,id):Modifiers.Supports(fitted,id)))return fitted;
             if(slot==Slot.Free && Modifiers.FreeOwner(id) is Trait trait && Has(trait))return trait;
             if(SharedFrame(id))
@@ -78,13 +86,14 @@ namespace Wildform
             return null;
         }
 
-        public bool CanAdjust(Modifier id)=>Owner(id).HasValue &&
+        public bool CanAdjust(Modifier id)=>Owner(EditDial(id)).HasValue &&
             (id!=Modifier.LegSpacing || this[Modifier.LegPairs]>1);
 
         /// <summary>Set an integer shape value. Missing anatomy and unchanged
         /// settings return the original snapshot. No game attributes are assigned.</summary>
         public Genome With(Modifier id,int value)
         {
+            id=EditDial(id);
             if(!CanAdjust(id))return this;
             var info=Modifiers.Get(id);
             value=Mathf.Clamp(value,info.Min,info.Max);
@@ -151,16 +160,32 @@ namespace Wildform
             return false;
         }
 
+        // A solitary sensor continues to occupy its historic crown positions.
+        // Swap the four indices rather than duplicating them. In a mixed set
+        // the primary crown keeps its dials and both sensors have their own.
+        Modifier OrderedDial(Modifier index)
+        {
+            if(index is not (>=Modifier.CrownLength and <=Modifier.CrownCurve or
+                >=Modifier.TuskLength and <=Modifier.FeelerCurve))return index;
+            if(Equipped(Slot.Crown) is not Trait sensor || sensor is not (Trait.Tusks or Trait.Feelers))return index;
+            var shared=Modifiers.TokenDial(index);
+            var local=Modifiers.LocalDial(sensor,shared);
+            return index==shared?local:index==local?shared:index;
+        }
+
         string EncodeShape()
         {
             // Omit absent parts. Visit the owner's settings in permanent ID
             // order, independent of UI order and which controls are enabled.
-            int end=shape.Length;
-            while(end>0 && shape[end-1]==0)end--;
-            var bytes=new byte[end+1];
-            int count=0;
-            for(int i=0;i<end;i++)
-                if(Owner((Modifier)i,true).HasValue)bytes[++count]=unchecked((byte)shape[i]);
+            var bytes=new byte[shape.Length+1];
+            int count=0,at=0;
+            for(int i=0;i<shape.Length;i++)
+            {
+                var id=OrderedDial((Modifier)i);
+                if(!Owner(id,true).HasValue)continue;
+                bytes[++at]=unchecked((byte)shape[(int)id]);
+                if(bytes[at]!=0)count=at;
+            }
             bytes[0]=(byte)count;
             return "~M"+Convert.ToBase64String(bytes,0,count+1).TrimEnd('=').Replace('+','-').Replace('/','_');
         }
@@ -170,7 +195,7 @@ namespace Wildform
         // is free. Never replace another element to perform this migration.
         void MigrateShape()
         {
-            if(HasChanges(Modifier.HairTrail) && Equipped(Slot.Back) is Trait hair &&
+            if(HasChanges(Modifier.HairTrail) && AtSocket(Slot.Mane) is Trait hair &&
                 AspectBranchRank(hair)==0 && AspectOf(hair) is Aspect.None or Aspect.Moon)
             {
                 int rank=Mathf.Clamp((this[Modifier.HairTrail]+3)/5,1,AspectBranches.MaxRank);
@@ -189,7 +214,10 @@ namespace Wildform
             if(bytes.Length<1 || bytes.Length!=bytes[0]+1 || bytes[0]>shape.Length)return false;
             int at=1;
             for(int i=0;i<shape.Length && at<bytes.Length;i++)
-                if(Owner((Modifier)i,true).HasValue)shape[i]=unchecked((sbyte)bytes[at++]);
+            {
+                var id=OrderedDial((Modifier)i);
+                if(Owner(id,true).HasValue)shape[(int)id]=unchecked((sbyte)bytes[at++]);
+            }
             if(at!=bytes.Length)return false;
             for(int i=0;i<shape.Length;i++)
             {

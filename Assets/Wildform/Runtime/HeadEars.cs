@@ -25,7 +25,7 @@ namespace Wildform
             float angle=(fan||frill)?1.268f:round?.962f:crown?1.113f:.873f;
             bool lateral=CrowdedTemples || Has(Trait.FacetEyes) || Has(Trait.ManyEyes) || Has(Trait.MysticEyes) || Has(Trait.Maw) || Has(Trait.ArmCrown);
             if(Has(Trait.KeenEyes) && (Has(Trait.ForkedTongue) || Has(Trait.EquineHead)))lateral=true;
-            bool forwardEar=Has(Trait.EquineHead) && !lateral && !crown && !HasSlot(Slot.Mouth);
+            bool forwardEar=Has(Trait.EquineHead) && !lateral && !crown && !HasMouthpiece;
             float z=-(lateral?.283f:fan||frill?.344f:round?.313f:forwardEar?.441f:.371f)*nose;
             // A broad pinna and a protruding brow compete for space on a
             // narrow temple. Slide the root along the skull as either grows.
@@ -257,7 +257,7 @@ namespace Wildform
             Vector3 start=seat-new Vector3(.089f*s,.142f,-.036f);
             Vector3 Spine(float t) => start+new Vector3(
                 s*((sweep+.087f*t)*h*t+spread*Sin(1.441f*t)+h*roll*(.711f*t*t-.319f*Sin(PI*t))),
-                h*t*(1-.176f*roll*t*t),h*roll*t*t*t+(Has(Trait.EquineHead) && !HasSlot(Slot.Mouth) && !crown?-.156f:.043f)*t-.073f*Sin(PI*t));
+                h*t*(1-.176f*roll*t*t),h*roll*t*t*t+(Has(Trait.EquineHead) && !HasMouthpiece && !crown?-.156f:.043f)*t-.073f*Sin(PI*t));
             Vector2 Profile(float t)
             {
                 float r=tall?Pow(1-t,.43f)*(.738f+.617f*Sin(PI*t)):

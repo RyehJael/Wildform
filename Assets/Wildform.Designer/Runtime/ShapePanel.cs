@@ -6,6 +6,17 @@ namespace Wildform
 {
     public sealed partial class DesignerHud
     {
+        static string FitHint(Genome g,Trait part,Trait[] group)
+        {
+            if(g.Has(part))return null;
+            if(g.Conflict(part) is Trait old)return "Replaces "+Catalogue.Get(old).Name;
+            var page=Catalogue.Get(part).Slot;
+            if(page is Slot.Crown or Slot.Sides or Slot.Back or Slot.Mouth)
+                foreach(var other in group)
+                    if(g.Has(other))return "Fits alongside "+Catalogue.Get(other).Name;
+            return null;
+        }
+
         void PartsPanel(float x,float w)
         {
             var g=game.Displayed;
@@ -21,7 +32,7 @@ namespace Wildform
                 if(i==group.Length-1 && i%2==0)col=.5f;
                 var card=Box(x+22+col*(width+8),214+step*(i/2),width,step-7);
                 string name=Catalogue.Get(part).Name;
-                string tip=g.Conflict(part) is Trait old?"Replaces "+Catalogue.Get(old).Name:null;
+                string tip=FitHint(g,part,group);
                 bool over=Target(card,Command.Fit,row,tip);
                 var color=focus?Gold:over?Ivory:fitted?Mint:Hex(0x385d50);
                 Frame(card,focus?Hex(0x245346):over?Hex(0x1d473e):fitted?Hex(0x18443c):Hex(0x123633),
@@ -46,8 +57,8 @@ namespace Wildform
                 var next=g.NextStep(game.Recipe.Genome,selected);
                 summary=game.Recipe.Name+"   ·   "+(next.HasValue?game.StepHint(next.Value):"Part matched");
             }
-            else if(g.Conflict(selected) is Trait other)
-                summary="Replaces "+Catalogue.Get(other).Name;
+            else if(FitHint(g,selected,group) is string hint)
+                summary=hint;
             else if(selected is Trait.Length or Trait.Bulk)
                 summary="Use alone or combine with a body plan";
             else
@@ -173,6 +184,9 @@ namespace Wildform
             Trait.PlumeCrest=>"Fan out more pairs of plumes",
             Trait.Haunches=>"Build thigh muscle and bend the hocks",
             Trait.Crawler or Trait.Filaments=>"Spread more legs along the body",
+            Trait.Barbels=>"Grow cheek fans and fine chin threads",
+            Trait.VeiledFins=>"Unfurl the web between curling rays",
+            Trait.ForkedTail=>"Lift the stalk and split the flukes",
             Trait.SpiritTails=>"Open a wider fan of tails",
             Trait.TuftTail=>"Sweep the tail and fill out its brush",
             Trait.SilkenTail=>"Grow longer, windblown locks",

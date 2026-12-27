@@ -17,7 +17,7 @@ namespace Wildform
             Mane, ManeVeil, ManeLight, Vine, Glacier, Rime, Shadow,
             Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk,
             TailDock, TailLock, TailPlume, TailFiber, TailFoil, TailRay, TailRidge, TailBlade, TailScale, TailDust, Crown, Shell, ShellFilm, ShellPlate, Lava, Tempest,
-            Back, BackEdge, BackFilm, Side, SideEdge, SideFilm, Pinna, Helix, EarFilm }
+            Back, BackEdge, BackFilm, Side, SideEdge, SideFilm, Pinna, Helix, EarFilm, TideFilm }
         readonly List<(int start,int end,Detail type,float phase,float sway,float from,float to)> details=new();
         Material veil;
         float Power(Trait part)=>genes.AspectRank(part)/(float)Catalogue.MaxRank;
@@ -49,7 +49,7 @@ namespace Wildform
             Detail.Gale or Detail.Corona or Detail.Spark or Detail.Orbit or Detail.Rain or
             Detail.Drift or Detail.AuroraEdge or Detail.Scatter or Detail.Discharge or
             Detail.ManeVeil or Detail.ManeLight or Detail.Rime or Detail.LobeGlass or Detail.FlightSilk or
-            Detail.TailDust or Detail.ShellFilm or Detail.BackFilm or Detail.SideFilm or Detail.EarFilm;
+            Detail.TailDust or Detail.ShellFilm or Detail.BackFilm or Detail.SideFilm or Detail.EarFilm or Detail.TideFilm;
 
         void BindAspectDetails()
         {
@@ -58,12 +58,14 @@ namespace Wildform
             // A single equipped tail owns all its surfaces. Leave the
             // shared ring with the torso and the first dock bands solid.
             bool aurora=tailArt.Path==AspectBranch.Aurora;
-            bool polarCrown=genes.Equipped(Slot.Crown) is Trait part && part!=Trait.Antlers &&
-                genes.AspectBranchOf(part)==AspectBranch.Aurora;
-            bool glass=aurora || polarCrown;
+            // A single mesh may carry several crowns. Only the Aurora
+            // owner sends its outer surfaces to the transparent pass.
+            bool Polar(int i)=>aspectOwners[i] is Trait owner &&
+                owner!=Trait.Antlers && genes.AspectBranchOf(owner)==AspectBranch.Aurora;
+            bool glass=aurora;
             foreach(var (start,end,type,phase,sway,from,to) in details)
             {
-                glass|=Translucent(type);
+                glass|=Translucent(type) || type==Detail.Crown && start<end && Polar(start);
                 for(int i=start;i<end;i++)
                     field[i]=new Vector4((int)type,Lerp(from,to,Abs(mesh.Parameters(i).w)),phase,sway);
             }
@@ -88,7 +90,8 @@ namespace Wildform
                 var type=(Detail)(int)field[indices[i]].x;
                 bool polar=aurora && type>=Detail.TailDock && type<=Detail.TailScale &&
                     (type!=Detail.TailDock || field[indices[i]].y>.13f);
-                var group=polar || polarCrown && type==Detail.Crown && field[indices[i]].y>.19f || Translucent(type)?film:solid;
+                bool polarCrown=type==Detail.Crown && field[indices[i]].y>.19f && Polar(indices[i]);
+                var group=polar || polarCrown || Translucent(type)?film:solid;
                 group.Add(indices[i]);
                 group.Add(indices[i+1]);
                 group.Add(indices[i+2]);

@@ -122,8 +122,8 @@ namespace Wildform.EditorTools
                 {
                     if (a==b) continue;
                     var both = g.With(b,2);
-                    var slot = Catalogue.Get(a).Slot;
-                    bool conflict = slot != Slot.Free && slot == Catalogue.Get(b).Slot;
+                    var slot = Catalogue.SocketOf(a);
+                    bool conflict = slot != Slot.Free && slot == Catalogue.SocketOf(b);
                     Check(both[b]==2 && both.Has(a)!=conflict, $"Conflict: {a} {b}");
                     Check(Genome.TryDecode(both.Encode(),out var parsed) && parsed.Encode() == both.Encode(), "Save mismatch");
                     if (!conflict) Check(both.Encode() == new Genome().With(b,2).With(a,5).Encode(),"Order");
@@ -138,6 +138,7 @@ namespace Wildform.EditorTools
                 "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
                 "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
                 "FlipperFinPaths","PaddleFinPaths","FrillFinPaths","MantleFinPaths",
+                "VeiledFinPaths","BarbelsPaths","ForkedTailPaths",
                 "SpinesPaths","CrystalSpinesPaths","QuillRowsPaths","QuillsPaths","DorsalFinPaths","WhaleDorsalPaths",
                 "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","FungalPlatesPaths","SailPaths","VeilFinsPaths",
                 "ShellPaths","ThornShellPaths","ScuteShellPaths","SeaShellPaths","SeaThornShellPaths","SeaScuteShellPaths",
@@ -158,6 +159,7 @@ namespace Wildform.EditorTools
             TransferValidation.CheckCodes();
             ProportionControlsValidation.Check();
             ShapeValidation.Rules();
+            AttachmentSlotValidation.Run();
             var path = new Lineage();
             foreach (var trait in new[]{Trait.Horn,Trait.Tail,Trait.Horn,Trait.Fire,Trait.Length,Trait.Fangs})
                 path.Record(path.Current.With(trait,path.Current[trait]+1));
@@ -240,6 +242,7 @@ namespace Wildform.EditorTools
                         File.Copy(Path.Combine(examples,stages),Path.Combine(target,stages),true);
                 }
                 foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Crowns.jpg","Colors.jpg","Segments.jpg",
+                    "Thaloryn - Fire.wildform","Thaloryn-Comparison.jpg",
                     "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg",
                     "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",
                     "Mane.jpg","Flowing-mane.jpg","Beam-reach.jpg","Stag-antlers.jpg","Palmate-antlers.jpg","Spiked-antlers.jpg","README.md"})

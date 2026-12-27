@@ -21,6 +21,8 @@ namespace Wildform
 
         static string Lookup(Genome g,Trait part,int row,int rank)
         {
+            if(part==Trait.ForkedTail && row>=0 && row<forkHints.Length)
+                return forkHints[row][Mathf.Clamp(rank,0,Catalogue.MaxRank)];
             int group=Material(part);
             if(group<0 || row<0 || row>=entries[group].Length)return null;
             if(rank==Catalogue.MaxRank)
@@ -52,6 +54,48 @@ namespace Wildform
             var text=entries[group][row];
             return text[Mathf.Clamp(rank,0,text.Length-1)];
         }
+
+        // Rank zero previews the design. The two flexible lobes keep their
+        // individual curl settings as the web changes profile and stiffness.
+        static readonly string[][] forkHints={
+            new[]{"Twin rising flames","Gold kindles at the fork","Heat ripples up the ribs",
+                "The edges split into tongues","Scarlet tips curl over gold","Twin flames whip in the current"},
+            new[]{"Chiselled flukes","The margins pale","The tips hold their angle",
+                "Short planes catch the light","Ice sharpens the margins","Two ice blades cut a steady arc"},
+            new[]{"Cupped leaves","A green blush","Fine veins cross each lobe",
+                "The blades begin to cup","Leaf edges spread","Broad leaves open in a slow pulse"},
+            new[]{"Rolling crests","Violet along the fork","The tips begin to sway",
+                "A ripple crosses each lobe","Deep folds billow","Two wave crests roll out of step"},
+            new[]{"Curves of silver light","The rims turn silver","The web thins",
+                "Each tip arcs inward","The middle brightens","Two thin crescents sway in silence"},
+            new[]{"Radiating gold","Gold gathers at the edges","The tips unfurl",
+                "Fine rays fill the folds","The margins spread","Twin fans flare in golden pulses"},
+
+            new[]{"Rising plumes","Crimson along the curl","The tips rise",
+                "The web splits into tongues","Light races up each shaft","Tall plumes surge up in waves"},
+            new[]{"Black volcanic glass","Dark seams form","The margins thicken",
+                "Basalt crusts over the web","Molten channels pulse","A heavy cleft buckles with heat"},
+            new[]{"Upright ice pillars","Blue deepens at the fork","The tips turn upward",
+                "A cold ridge forms","Glass spurs lock in place","Tall prisms hold a rigid fork"},
+            new[]{"Drifting scallops","Milk white tips","The edges soften",
+                "Rounded lobes emerge","The two banks undulate","Pale scallops drift above the fork"},
+            new[]{"A pair of petal fans","Rose tips open","Warm veins deepen",
+                "The web rounds into petals","Each cup fills with light","Rosy petals turn outward together"},
+            new[]{"A hooked thorn hedge","The ribs darken","Green fades into bark",
+                "Thorns break the margins","The outer spurs bend back","Thorny branches snap inward"},
+            new[]{"Rolling coils","A teal wash","The sails swell",
+                "Tight curves gather","Each tip rolls inward","Two deep billows turn on the fork"},
+            new[]{"Split bolts","Pale veins flash","The web narrows",
+                "Corners crease the lobes","Bent points flare outward","Jagged forks lash in short bursts"},
+            new[]{"Flowing ribbons","Luminous margins","A trail of dust",
+                "Pale ribbons stream out","The web dissolves into light","A curtain of light drifts behind"},
+            new[]{"Grasping hooks","Violet outlines the tips","The web darkens",
+                "Long hooks curl inward","The inner edges draw close","Two dark claws close and release"},
+            new[]{"Soft golden fans","Rose along the tips","Warm streaks gather",
+                "The fans round out","The ribs lift slowly","Broad fans open into sunrise"},
+            new[]{"Copper sails with fine tips","Copper warms the ribs","The fork lifts higher",
+                "Bright threads cross the web","Luminous rims curl back","Starlight flows through twin sails"}
+        };
 
         static readonly string[][] sailLabels={
             // Elongated

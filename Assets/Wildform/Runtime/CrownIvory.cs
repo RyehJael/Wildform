@@ -126,7 +126,8 @@ namespace Wildform
 
         void CarveTusk(int s,Func<float,Vector3> tooth,float len,float radius,float curl,float blade,Func<float,Color> ivory)
         {
-            var art=sensorArt=new CrownArt(genes,Trait.Tusks);
+            tusks??=new SensorPair(genes,Trait.Tusks);
+            var art=tusks.art;
             bool loop=curl>0,saber=blade>0;
             float size=loop?.72f+.28f*curl:saber?.79f+.21f*blade:1;
             Vector3 start=tooth(0);
@@ -139,7 +140,7 @@ namespace Wildform
                 arc.y+=SensorRipple(art,t)*.69f;
                 return Vector3.Lerp(tooth(t),start+arc*length,art.Strength*Ease(.012f,.28f,t));
             }
-            var chain=SensorRig(s,head,Line,true);
+            var chain=SensorRig(tusks,s,head,Line);
             int begin=mesh.Count;
             Vector2 Profile(float t)
             {

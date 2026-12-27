@@ -74,11 +74,11 @@ namespace Wildform
                 Trait.Wings=>FeatherIcons,
                 Trait.BatWings=>MembraneIcons,
                 Trait.MothWings=>LobeIcons,
-                Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins=>FinIcon(part),
+                Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins or Trait.VeiledFins=>FinIcon(part),
                 _ when Catalogue.Get(part).Slot==Slot.Ears=>EarIcon(part),
                 Trait.DorsalFin when game.Displayed[Branch.Rorqual]>0=>
                     whaleDorsalIcons??=Resources.Load<Texture2D>("Wildform/WhaleDorsalPaths"),
-                _ when Catalogue.Get(part).Slot is Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
+                _ when part==Trait.Barbels || Catalogue.Get(part).Slot is Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
                 _=>AspectIcons
             };
             if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
@@ -116,8 +116,8 @@ namespace Wildform
                 Centered(Center(cx,302,w,42),"One aspect per part",25,Ivory,true);
                 for(int i=0;i<Aspects.All.Length;i++)
                     AspectIcon(Aspects.All[i],cx+(i-2.5f)*58,391,49);
-                Centered(Center(cx,475,w-48,36),"Fit a body part to give it an aspect.",18,Pale);
-                Centered(Center(cx,512,w-48,31),"Try fiery wings or a frosted tail.",16,Smoke);
+                Centered(Center(cx,475,w-48,36),"Fit a part from Ears, Mouth, Crown,",18,Pale);
+                Centered(Center(cx,512,w-48,31),"Feet, Tails, Sides or Back.",18,Pale);
                 Button(Center(cx,620,241,54),Command.EditPart,(game.Pad?"A    ":"")+"Browse parts",18,true);
                 return;
             }
@@ -146,7 +146,7 @@ namespace Wildform
             Glyph(Mark.Down,selector.xMax-67,selector.center.y,16,pick?Gold:Mint);
 
             bool paths=game.PathsOpen;
-            bool showStage=g.FittedFin(part)!=FinProfile.None || Catalogue.Get(part).Slot is Slot.Ears or Slot.Tail ||
+            bool showStage=part==Trait.Barbels || g.FittedFin(part)!=FinProfile.None || Catalogue.Get(part).Slot is Slot.Ears or Slot.Tail ||
                 part is Trait.Shell or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings;
             for(int i=0;i<Aspects.All.Length;i++)
             {
@@ -290,7 +290,7 @@ namespace Wildform
             float cx=x+w*.5f;
             int count=game.Targets.Count;
             Centered(Center(cx,234,w,36),"Choose a part",24,Ivory,true);
-            Centered(Center(cx,265,w,27),"Each equipped part can have its own aspect.",15,Mint);
+            Centered(Center(cx,265,w,27),"Choose one aspect for each part listed here.",15,Mint);
             float step=Min(89,458f/((count+1)/2)),width=(w-52)*.5f;
             for(int i=0;i<count;i++)
             {

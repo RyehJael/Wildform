@@ -248,7 +248,7 @@ namespace Wildform
             }
             if(genes.AspectRank(Trait.Snout)>0)
                 AspectNose(Trait.Snout,tip+new Vector3(0,.026f,-.019f),.21f);
-            Bud(genes.Equipped(Slot.Mouth)??Trait.EquineHead,first,Cheek(0,0));
+            Bud(HasMouthpiece?genes.Equipped(Slot.Mouth).Value:Trait.EquineHead,first,Cheek(0,0));
         }
 
         // Follicles emerge before the long tactile whiskers. Fan a second
@@ -409,13 +409,20 @@ namespace Wildform
                 mesh.Oval(Cheek(.18f*side,-.041f,.008f),new Vector3(.044f,.012f,.013f),
                     Mouth,head,Finish.Velvet,Quaternion.Euler(0,-side*8,side*12),16,8);
             Bud(Trait.Maw,first,Cheek(0,-.211f));
-            if (HasMawVents)
-                GillVents();
         }
 
         bool HasMawVents=>Has(Trait.Maw) && Has(Trait.Streamlined) && !HasSlot(Slot.Ears) && !Has(Trait.GillFrills);
         int GillCount=>2+(genes[Trait.Maw]+1)/2;
-        float SlitZ(int i,float t)=>(-.401f+.077f*i)*nose+.017f*Sin(PI*t)-.028f*t;
+        float SlitZ(int i,float t)
+        {
+            float spacing=.077f-.011f*streamlinedNeck;
+            float z=(-.401f+spacing*i)*nose+.017f*Sin(PI*t)-.028f*t;
+            if(streamlinedNeck==0 || z<=Occiput || reach<=0)return z;
+            // Keep the spacing at the jaw as the rear vents cross the
+            // stretched neck. The fins still have room behind the last slit.
+            float span=(z-Occiput)*Min(skullDepth,2);
+            return Lerp(z,Occiput+CoatSpan(Occiput,span),streamlinedNeck);
+        }
         static float SlitAngle(int i,float t)=>-.435f+t*(.823f-.052f*i);
 
         void GillVents()

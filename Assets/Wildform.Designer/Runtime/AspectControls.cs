@@ -294,6 +294,7 @@ namespace Wildform
         }
 
         public static string Stage(Genome g,Trait part,Aspect aspect,int rank)=>
+            BarbelHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             EarHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             SideHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             BackHints.Stage(g,part,aspect,AspectBranch.None,rank)??
@@ -302,6 +303,7 @@ namespace Wildform
             PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
 
         public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
+            BarbelHints.Stage(g,part,path.Parent,path.Id,rank)??
             EarHints.Stage(g,part,path.Parent,path.Id,rank)??
             SideHints.Stage(g,part,path.Parent,path.Id,rank)??
             BackHints.Stage(g,part,path.Parent,path.Id,rank)??
@@ -421,7 +423,7 @@ namespace Wildform
             if(next==g)return;
             Change(next);
             glade?.Reveal(part);
-            if(delta>0 && (g.FittedEar(part)!=EarProfile.None || g.FittedFin(part)!=FinProfile.None ||
+            if(delta>0 && (part==Trait.Barbels || g.FittedEar(part)!=EarProfile.None || g.FittedFin(part)!=FinProfile.None ||
                 part is Trait.Antlers or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings))
             {
                 int stage=next.AspectRank(part);

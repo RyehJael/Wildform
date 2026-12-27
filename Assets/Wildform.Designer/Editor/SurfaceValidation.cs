@@ -16,7 +16,9 @@ namespace Wildform.EditorTools
     {
         static IEnumerable<(Trait part,Genome basis,string name,Quaternion primary,Quaternion cross)> Cases(Slot slot)
         {
-            if(slot==Slot.Ears)
+            if(slot==Slot.Barbels)
+                yield return (Barbels,new Genome().With(Barbels,5),"Barbels",Quaternion.Euler(21,31,0),Quaternion.Euler(9,78,0));
+            else if(slot==Slot.Ears)
                 foreach(var ear in EarAspectValidation.Styles())
                     yield return (EarAspectValidation.Part(ear),EarAspectValidation.Basis(ear),ear.ToString(),
                         EarAspectValidation.View(ear),Quaternion.Euler(16,52,0));
@@ -29,10 +31,10 @@ namespace Wildform.EditorTools
                     Quaternion.Euler(24,-21,0),Quaternion.Euler(10,-82,0));
         }
 
-        internal static void Check(Slot slot,bool matureOnly)
+        internal static void Check(Slot slot,bool matureOnly,Trait? only=null)
         {
             bool paired=slot!=Slot.Back;
-            string group=slot==Slot.Ears?"Ear":slot==Slot.Sides?"Side":"Back";
+            string group=slot==Slot.Barbels?"Barbel":slot==Slot.Ears?"Ear":slot==Slot.Sides?"Side":"Back";
             var scene=EditorSceneManager.NewPreviewScene();
             var baked=new Mesh{indexFormat=IndexFormat.UInt32};
             try
@@ -47,6 +49,7 @@ namespace Wildform.EditorTools
                 int designs=0;
                 foreach(var (part,basis,name,frontView,crossView) in Cases(slot))
                 {
+                    if(only.HasValue && part!=only.Value)continue;
                     var poses=new List<(string name,bool[] front,bool[] side)>();
                     var unique=new HashSet<ulong>();
                     var strokes=new HashSet<ulong>();
@@ -81,17 +84,17 @@ namespace Wildform.EditorTools
                                 Require(o.w>.99f && Mathf.RoundToInt(o.z)==1+(int)part,"lost ownership");
                                 Require(float.IsFinite(points[i].sqrMagnitude+detail[i].sqrMagnitude),"nonfinite mesh");
                                 var kind=detail[i].x;
-                                if(slot==Slot.Ears?kind>=75 && kind<=77:slot==Slot.Sides?kind>=72 && kind<=74:hair?kind>=40 && kind<=46:kind>=69 && kind<=71)active++;
+                                if(part==Barbels?kind>0:slot==Slot.Ears?kind>=75 && kind<=77:slot==Slot.Sides?(kind>=72 && kind<=74 || kind==78):hair?kind>=40 && kind<=46:kind>=69 && kind<=71)active++;
                                 unchecked{hash=(hash^(uint)points[i].GetHashCode())*1099511628211UL;}
                             }
                         }
                         Require(active>0,"missing fitted aspect");
                         if(paired)
                         {
-                            int pairs=part==BladeFins?basis[Modifier.FinPairs]:1;
-                            var profile=slot==Slot.Ears?g.FittedEar(part).ToString():g.FittedFin(part).ToString();
+                            int pairs=part==Barbels?basis[Modifier.BarbelPairs]:part==BladeFins?basis[Modifier.FinPairs]:1;
+                            var profile=part==Barbels?part.ToString():slot==Slot.Ears?g.FittedEar(part).ToString():g.FittedFin(part).ToString();
                             Require(profile==name && count==2*pairs,"missing fitted pair");
-                            if(rank==5)for(int i=0;i<owners.Count;i++)if(i<main || i>=limit)owners[i]=Vector4.zero;
+                            if(rank==5 && part!=Barbels)for(int i=0;i<owners.Count;i++)if(i<main || i>=limit)owners[i]=Vector4.zero;
                         }
                         Require(unique.Add(hash),"duplicate geometry");
                         var skin=c.Root.GetComponent<SkinnedMeshRenderer>();
@@ -158,6 +161,7 @@ namespace Wildform.EditorTools
                     }
                     Debug.Log($"{group} {name} {poses.Count} outlines. Closest {pair} {closest:P1}");
                 }
+                if(designs==0)throw new InvalidOperationException("No profiles for "+group);
                 if(similar.Count>0)throw new InvalidOperationException($"Indistinct {group} profiles "+string.Join(", ",similar));
                 Debug.Log($"Wildform {group} aspects passed. {designs} stages.");
             }

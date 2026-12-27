@@ -103,7 +103,7 @@ namespace Wildform
             Make("Moon Octopus","Octopus",32,19,g=>g
                 .With(ManyEyes,3).With(PlumeCrest,3)
                 .WithAspect(PlumeCrest,Aspect.Moon,5).WithAspectBranch(PlumeCrest,AspectBranch.Eclipse,5)
-                .WithAspect(Tentacles,Aspect.Moon,3).With(LegHeight,3).With(CrownLength,2).With(LegPairs,6)
+                .With(LegHeight,3).With(CrownLength,2).With(LegPairs,6)
                 .With(Curl,3).With(EyePairs,3).With(CrestPairs,5).With(IrisHue,-15).With(CoatHue,29)
                 .With(Lightness,4)),
 
@@ -141,7 +141,24 @@ namespace Wildform
                 .With(BladeFins,5).With(Shell,5).With(Scales,4).With(Verdant,3).With(ShellProfile,1)
                 .With(BodyLength,26).With(Flattening,10).With(HeadWidth,-1).With(HeadLength,1)
                 .With(NeckWidth,-2).With(NeckLength,-2).With(NeckRise,2).With(EyeSize,6).With(EyeSpacing,5)
-                .With(CoatHue,-6).With(Saturation,-6).With(Lightness,-6))
+                .With(CoatHue,-6).With(Saturation,-6).With(Lightness,-6)),
+
+            Make("Thaloryn","Blue Whale",45,25,g=>g
+                .With(Sinuous,4).With(BodyLength,7).With(BodyThickness,9)
+                .With(Branch.BaleenHead,2).With(HeadLength,7).With(HeadWidth,2)
+                .With(ArchNeck,5).With(NeckWidth,11).With(NeckLength,9)
+                .With(MysticEyes,2).With(EyeSpacing,10).With(EyeHeight,3).With(IrisHue,-28)
+                .With(FrilledEars,5).With(EarLength,8).With(EarWidth,4)
+                .With(Barbels,5).With(BarbelLength,5)
+                .With(VeiledFins,5).With(FinLength,17).With(FinWidth,16)
+                .With(Sail,3).With(BackWidth,5).With(BackPosition,-1)
+                .With(ForkedTail,5).With(TailLength,3).With(TailSpread,5)
+                .WithAspect(FrilledEars,Aspect.Sun,5).WithAspectBranch(FrilledEars,AspectBranch.Starfall,5)
+                .WithAspect(Sail,Aspect.Sun,5).WithAspectBranch(Sail,AspectBranch.Starfall,5)
+                .WithAspect(VeiledFins,Aspect.Sun,5).WithAspectBranch(VeiledFins,AspectBranch.Starfall,5)
+                .WithAspect(ForkedTail,Aspect.Sun,5).WithAspectBranch(ForkedTail,AspectBranch.Starfall,5)
+                .With(Scales,4).With(Countershade,3).With(Melanism,1).With(Heatproof,2).With(SeamHue,32).With(SeamScale,12)
+                .With(Amphibious,3).With(RippleScale,18).With(CoatHue,4).With(Lightness,-16).With(Saturation,15))
         };
     }
 }

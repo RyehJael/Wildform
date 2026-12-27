@@ -68,7 +68,7 @@ namespace Wildform
             foreach(var b in buds)
                 for(int i=b.first;i<b.last;i++)Paint(i,b.part);
 
-            // A leg and its fitted foot can each carry their own element.
+            // On fitted legs, the foot's effect starts at the sole boundary.
             var leg=genes.Equipped(Slot.Legs);
             var foot=genes.Equipped(Slot.Feet);
             for(int j=0;j<2*pairCount;j++)

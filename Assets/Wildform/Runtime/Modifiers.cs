@@ -41,7 +41,10 @@ namespace Wildform
         MelaninHue, MelaninSaturation, MelaninLightness,
         AmberHue, AmberSaturation, AmberLightness,
         HeadTurn, BeamReach, BrushLength, HairSilver, HairTrail, FurLength, MarkBorder, IrisGlow, LeadStep, EyeOpening,
-        ShellProfile
+        ShellProfile,
+        BarbelLength, BarbelSpread, BarbelCurl, BarbelPairs, PortTilt, StarboardTilt, PortCurl, StarboardCurl,
+        TuskLength, TuskThickness, TuskSpread, TuskCurve,
+        FeelerLength, FeelerThickness, FeelerSpread, FeelerCurve
     }
 
     public enum ModifierUnit { Scale, Offset, Count, Angle, Stroke, ShellProfile }
@@ -87,6 +90,13 @@ namespace Wildform
             Modifier.LegPosition or Modifier.WingPosition or Modifier.FinPosition or Modifier.BackPosition=>
                 "Move the roots toward the tail",
             Modifier.TailPairs or Modifier.CrestPairs=>"Add pairs beside the center",
+            Modifier.BarbelPairs=>"Set the number of mirrored whisker pairs",
+            Modifier.BarbelSpread=>"Fan the whiskers away from the jaw",
+            Modifier.BarbelCurl=>"Curl the trailing whiskers",
+            Modifier.PortTilt=>"Lift or lower the creature’s left fin",
+            Modifier.StarboardTilt=>"Lift or lower the creature’s right fin",
+            Modifier.PortCurl=>"Bend the left fluke independently",
+            Modifier.StarboardCurl=>"Bend the right fluke independently",
             Modifier.TipCurl=>"Bend just the last part of the tail",
             Modifier.TuftSize=>"Shrink the brush to a smooth tip or grow it out",
             Modifier.HindwingLength=>"Lengthen the rear pair independently",
@@ -151,11 +161,25 @@ namespace Wildform
             foreach(var info in wire[i])
             {
                 int index=(int)info.Id;
-                var slot=Catalogue.Items[i].Slot;
+                var slot=Catalogue.SocketOf((Trait)i);
                 if(slot!=Slot.Free)owners[index]=slot;
                 else if((Trait)i is not (Trait.Length or Trait.Bulk))independent[index]=(Trait)i;
             }
         }
+        // Edit tokens carry a part ID as well as a control. Retain the four
+        // original Crown IDs on that wire, using separate dials in memory.
+        internal static Modifier LocalDial(Trait part,Modifier id)
+        {
+            if(id is <CrownLength or >CrownCurve)return id;
+            int offset=id-CrownLength;
+            return part==Trait.Tusks?TuskLength+offset:part==Trait.Feelers?FeelerLength+offset:id;
+        }
+        internal static Modifier TokenDial(Modifier id)=>id switch {
+            >=TuskLength and <=TuskCurve=>CrownLength+(id-TuskLength),
+            >=FeelerLength and <=FeelerCurve=>CrownLength+(id-FeelerLength),
+            _=>id
+        };
+
         internal static Slot SlotFor(Modifier id) => owners[(int)id];
         internal static Trait? FreeOwner(Modifier id) => independent[(int)id];
 
@@ -327,6 +351,20 @@ namespace Wildform
             Add(Modifier.LeadStep,"Lead step");
             Size(Modifier.EyeOpening,"Openness",-22,14);
             Add(Modifier.ShellProfile,"Profile",0,1,ModifierUnit.ShellProfile);
+            Size(Modifier.BarbelLength,"Length",-16,36);
+            Add(Modifier.BarbelSpread,"Spread");
+            Add(Modifier.BarbelCurl,"Curl");
+            Counted(Modifier.BarbelPairs,"Pairs",1,12);
+            Add(Modifier.PortTilt,"Left tilt",-18,18,ModifierUnit.Angle);
+            Add(Modifier.StarboardTilt,"Right tilt",-18,18,ModifierUnit.Angle);
+            Add(Modifier.PortCurl,"Left curl");
+            Add(Modifier.StarboardCurl,"Right curl");
+            foreach(var first in new[]{TuskLength,FeelerLength})
+                for(int i=0;i<4;i++)
+                {
+                    var source=result[(int)CrownLength+i];
+                    Add(first+i,source.Label,source.Min,source.Max,source.Unit);
+                }
             return result;
         }
 
@@ -361,6 +399,7 @@ namespace Wildform
                         Trait.Antlers=>Offer(CrownLength,CrownSpread,Palmation,BeamReach),
                         Trait.PlumeCrest=>Offer(CrownLength,CrownSpread,CrestPairs),
                         Trait.Horn=>Offer(CrownLength,CrownCurve),
+                        Trait.Feelers or Trait.Tusks=>wire[i],
                         _=>Offer(CrownLength,CrownSpread,CrownCurve)
                     },
                     Slot.Legs=>Offer(LegHeight,LegThickness,LegPairs,part switch {
@@ -368,6 +407,7 @@ namespace Wildform
                         Trait.Crawler or Trait.Filaments=>LegSpacing, _=>Stance
                     }),
                     Slot.Tail=>part switch {
+                        Trait.ForkedTail=>wire[i],
                         Trait.CrescentTail=>Offer(TailLength,TailThickness,TailSpread,TailPlane),
                         Trait.SpiritTails=>Offer(TailLength,TailPairs,TailSpread,TailCurve),
                         Trait.FanTail or Trait.PlumeTail=>Offer(TailLength,TailSpread,TailCurve),
@@ -379,6 +419,7 @@ namespace Wildform
                         Trait.Wings or Trait.BatWings=>Offer(Wingspan,WingWidth,WingSweep,WingPosition),
                         Trait.MothWings=>Offer(Wingspan,WingPosition,WingSeparation,WingTaper),
                         Trait.BladeFins=>Offer(FinLength,FinWidth,FinPairs,FinPosition),
+                        Trait.VeiledFins=>wire[i],
                         Trait.Fins=>Offer(FinLength,FinWidth,FinSweep,FinPosition),
                         _=>Offer(FinLength,FinWidth,FinPosition)
                     },
@@ -443,12 +484,23 @@ namespace Wildform
                         Offer(Modifier.EarLength,Modifier.EarWidth,Modifier.EarSpread,Modifier.EarTilt);
                         break;
                     case Slot.Mouth:
+                        if(part==Trait.Barbels)
+                        {
+                            Offer(BarbelLength,BarbelSpread,BarbelCurl,BarbelPairs);
+                            break;
+                        }
                         Offer(Modifier.MuzzleLength,Modifier.MuzzleWidth);
                         if(part==Trait.ArmCrown)Offer(Modifier.ArmPairs,Modifier.ArmSpread,Modifier.ArmFlex);
                         Offer(Modifier.MuzzleCurve);
                         if(part==Trait.Snout)Offer(Modifier.MuzzleDepth,Modifier.SnoutStop,Modifier.NosePad);
                         break;
                     case Slot.Crown:
+                        if(part is Trait.Tusks or Trait.Feelers)
+                        {
+                            var first=part==Trait.Tusks?TuskLength:FeelerLength;
+                            Offer(first,first+1,first+2,first+3);
+                            break;
+                        }
                         Offer(Modifier.CrownLength,Modifier.CrownThickness);
                         if(part!=Trait.Horn)Offer(Modifier.CrownSpread);
                         Offer(Modifier.CrownCurve);
@@ -466,6 +518,11 @@ namespace Wildform
                         Offer(Modifier.FootLength,Modifier.FootWidth,Modifier.FootHeight);
                         break;
                     case Slot.Tail:
+                        if(part==Trait.ForkedTail)
+                        {
+                            Offer(TailLength,TailSpread,PortCurl,StarboardCurl);
+                            break;
+                        }
                         Offer(Modifier.TailLength,Modifier.TailThickness);
                         if(part is Trait.CrescentTail or Trait.SpiritTails or Trait.FanTail or Trait.PlumeTail)
                             Offer(Modifier.TailSpread);
@@ -483,6 +540,7 @@ namespace Wildform
                             if(part==Trait.Wings)Offer(Modifier.FeatherLength,Modifier.FeatherLayers);
                             if(part==Trait.MothWings)Offer(Modifier.WingTaper,Modifier.HindwingLength,Modifier.WingSeparation);
                         }
+                        else if(part==Trait.VeiledFins)Offer(FinLength,FinWidth,PortTilt,StarboardTilt);
                         else Offer(Modifier.FinLength,Modifier.FinWidth,Modifier.FinSweep,Modifier.FinPosition);
                         if(part==Trait.BladeFins)Offer(Modifier.FinPairs);
                         break;

@@ -142,7 +142,28 @@ namespace Wildform.EditorTools
             _=>new Vector3(16,-103)
         };
 
-        static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked,Branch? variant=null)
+        [MenuItem("Wildform/Check aquatic attachments")]
+        public static void CheckAquaticAttachments()
+        {
+            SurfaceValidation.Check(Slot.Barbels,false);
+            SurfaceValidation.Check(Slot.Sides,false,Trait.VeiledFins);
+            var scene=EditorSceneManager.NewPreviewScene();
+            var baked=new Mesh{indexFormat=IndexFormat.UInt32};
+            try
+            {
+                var root=new GameObject("Forked tail study");
+                SceneManager.MoveGameObjectToScene(root,scene);
+                Study(new Genome().With(Trait.ForkedTail,5),Trait.ForkedTail,root.transform,
+                    Resources.Load<Shader>("Wildform/Porcelain"),baked);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        internal static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked,Branch? variant=null)
         {
             const int dock=53,scale=61; // TailDock through TailScale in AspectDetails
             var points=new List<Vector3>();
@@ -161,6 +182,7 @@ namespace Wildform.EditorTools
                 Trait.SpiritTails=>new Vector3(24,-178),
                 Trait.PlumeTail=>new Vector3(48,-133),
                 Trait.CrescentTail or Trait.FanTail=>new Vector3(9,-109),
+                Trait.ForkedTail=>new Vector3(22,-56),
                 _=>new Vector3(18,-109)
             };
 
@@ -183,7 +205,7 @@ namespace Wildform.EditorTools
                 int count=0;
                 for(int j=0;j<marks.Count;j++)
                 {
-                    if(marks[j].x<dock || marks[j].x>scale)continue;
+                    if(marks[j].x<dock || marks[j].x>scale && marks[j].x!=78)continue;
                     var owner=owners[j];
                     Require(owner.w>(marks[j].x==dock?0:.9f) && Mathf.RoundToInt(owner.z/owner.w)==1+(int)part,"unbound surface");
                     count++;
@@ -218,7 +240,7 @@ namespace Wildform.EditorTools
                 // Compare changes in joint angle, independent of the skin
                 // and of any fixed difference in the bind pose.
                 var joints=mature?renderer.bones.Where(b=>b.name.StartsWith("Tail ") ||
-                    b.name.StartsWith("Fin ray ") || b.name.StartsWith("Brush ") ||
+                    b.name.StartsWith("Fin ray ") || b.name.Contains(" fluke ") || b.name=="Fluke hinge" || b.name.StartsWith("Brush ") ||
                     b.name.StartsWith("Streamer ") || b.name.StartsWith("Display ") ||
                     b.name.StartsWith("Flame ") || b.name.StartsWith("Rime ") || b.name.StartsWith("Barb ")).ToArray():null;
                 var motion=mature?new Quaternion[3*joints.Length]:null;
@@ -244,7 +266,7 @@ namespace Wildform.EditorTools
                     for(int j=0;j<points.Count;j++)
                     {
                         var d=marks[j];
-                        if(d.x<dock || d.x>scale)continue;
+                        if(d.x<dock || d.x>scale && d.x!=78)continue;
                         var p=points[j];
                         if(!float.IsFinite(p.sqrMagnitude+d.sqrMagnitude))
                             throw new InvalidOperationException(stage+" non-finite pose");

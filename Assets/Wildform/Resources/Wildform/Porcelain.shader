@@ -17,7 +17,7 @@ Shader "Wildform/Porcelain"
         float4 _PatternEdit, _SurfaceEdit, _TintEdit, _Trim;
         float4 _AffinityEdit, _FrostingEdit, _WarningEdit, _StarEdit, _SeamEdit, _VeinEdit, _RippleEdit;
         float4 _Vision, _Coat, _Marks, _Pigments, _Structure, _Evolution, _Climates, _Dusk, _Wild, _Enchantment;
-        float4 _AspectCue, _AspectChange, _BasePigment, _BackStyle, _FinStyle, _EarStyle;
+        float4 _AspectCue, _AspectChange, _BasePigment, _BackStyle, _ManeStyle, _FinStyle, _EarStyle;
         float _Pulse, _WriteDepth, _Source, _Destination;
         float4 _BendRange, _SkinScale;
         float _FeatherFold, _Feline, _SceneLighting, _Silver;
@@ -42,6 +42,13 @@ Shader "Wildform/Porcelain"
     void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        if(detail.x>=78)
+        {
+            // Tail film uses its joint chain alone (zero sway). The paired
+            // fans share the exact bend function of their opaque rays.
+            FinBend(p,detail,element,path);
+            return;
+        }
         if(detail.x>=75)
         {
             EarBend(p,detail,element,path);
@@ -501,6 +508,7 @@ Shader "Wildform/Porcelain"
                     return half4(SRGBToLinear(saturate(horn)),1);
                 }
                 int mode=(int)round(i.detail.x);
+                [branch] if(mode==78)return TideSurface(c,n,v,i.detail,i.element.xy,i.path);
                 [branch] if(mode>=69)
                 {
                     if(mode>=75)EarLight(c,n,v,i.detail,i.element.xy,i.path);

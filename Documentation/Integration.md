@@ -57,7 +57,7 @@ public sealed class Swimmer : MonoBehaviour
     {
         var fish = Array.Find(Form.All, form => form.Name == "Angelfish");
         var design = fish.Genome.With(Trait.Fins, 3)
-            .WithAspect(Trait.DiscBody, Aspect.Moon, 2);
+            .WithAspect(Trait.Fins, Aspect.Moon, 2);
         actor = new Creature(transform, design, Resources.Load<Shader>("Wildform/Porcelain"));
     }
 
@@ -101,16 +101,35 @@ var design = baseForm.With(Modifier.Segments, 12)
     .With(Modifier.BodyThickness, -2)
     .Equip(Trait.Crawler)
     .With(Modifier.LegPairs, 6)
-    .WithAspect(Trait.Crawler, Aspect.Frost, 2);
+    .Equip(Trait.Shell)
+    .WithAspect(Trait.Shell, Aspect.Frost, 2);
 ```
 
 `Equip` installs the catalogue example or returns the same snapshot if it is already fitted. `Genome.BaseStage(part)` is 3 for most parts and 5 for the segmented body. `With(Trait, stage)` selects an exact visual stage. Zero removes a part. `With(Branch, stage)` sets a style on any fitted parent. A sibling replaces the current style in that slot. Lowering the base stage keeps the style, local Aspect and custom settings.
+
+A catalogue page can hold several parts. Use `current.Conflict(part)` to preview a replacement and `current.AtSocket(Catalogue.SocketOf(part))` for an exact lookup. `Catalogue.Get(part).Slot` still groups related parts. For compatibility, `Equipped` falls back to an accessory on the page when its primary socket is empty.
+
+| Page | Primary socket | Additional sockets |
+| --- | --- | --- |
+| Mouth | Mouth | Barbels |
+| Crown | Crown | Tusks, Antennae (Feelers) |
+| Sides | Sides (wings) | Fins (including gill frills) |
+| Back | Back | Mane |
+
+```csharp
+var layered = current.With(Trait.Wings, 3).With(Trait.VeiledFins, 4)
+    .With(Modifier.FinLength, 3).With(Modifier.FinWidth, 2)
+    .WithAspect(Trait.VeiledFins, Aspect.Fire, 5);
+var swapped = layered.With(Trait.MothWings, 2); // Keeps fin length, width and Fire.
+```
+
+Use the dedicated `TuskLength` and `FeelerLength` controls alongside `CrownLength`. Legacy recipes for a single accessory still accept the shared crown controls. Use `Modifiers.For(part)` to discover the current IDs.
 
 All snapshots are immutable. Keep the returned value. Replacing a part clears settings owned by that socket. Length, thickness, taper and posture follow a new body plan while a compatible owner remains. Long body and Stout build work on their own and share these settings with the main body. Use `Owner(id)` when listing each shared setting once.
 
 ### Use the same controls as the designer
 
-Each of the 122 catalogue entries has two to four details. Base stage drives the silhouette. For instance, both manes develop longer, fuller, more mobile curls as they grow. Their details control coverage and silvering. `Modifiers.Active` lists all controls currently available across the catalogue. `Modifiers.Count` also includes reserved IDs for older saves. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
+Each of the 125 catalogue entries has two to four details. Base stage drives the silhouette. For instance, both manes develop longer, fuller, more mobile curls as they grow. Their details control coverage and silvering. `Modifiers.Active` lists all controls currently available across the catalogue. `Modifiers.Count` also includes reserved IDs for older saves. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
 
 ```csharp
 foreach (var setting in Modifiers.For(Trait.Segmented))
@@ -139,7 +158,7 @@ For ongoing edits, call `actor.TryUpdateSurface(next)` to reuse the current crea
 
 ### Branch a local Aspect
 
-Use `Aspects.Supports(part)` to check whether the part can take an Aspect. At `AspectBranches.UnlockRank` (5), `AspectBranches.For(aspect)` gives two alternatives. Each has five stages. The part's own stage and style can change independently. To show the next stage in a menu, use `Aspects.Stage(aspect, rank)` or the branch's `Stage(rank)`.
+Use `Aspects.Supports(part)` to check whether the part can take an Aspect. Only parts in Ears, Mouth, Crown, Feet, Tails, Sides and Back qualify. At `AspectBranches.UnlockRank` (5), `AspectBranches.For(aspect)` gives two alternatives. Each has five stages. The part's own stage and style can change independently. To show the next stage in a menu, use `Aspects.Stage(aspect, rank)` or the branch's `Stage(rank)`.
 
 ```csharp
 var moon = new Genome().With(Trait.Mane, 5)
@@ -256,7 +275,9 @@ On desktop, a scene with `WildformGame` alone opens the standalone title screen.
 
 The runtime includes [CreatureCode](../Assets/Wildform/Runtime/CreatureCode.cs), so a game can import portable files without installing the designer. Use `CreatureCode.Encode(design)` to export a code and `CreatureCode.TryDecode(text, out var design)` to validate one without changing the editor. A UTF-8 `.wildform` file contains the same `WF1:` prefix and complete current genome. The decoder limits inputs to 512 characters, trims surrounding whitespace, checks the version, validates the genome, and requires an exact round trip. Continue using `Genome.TryDecode` for stored journal records, including older versions.
 
-The genome payload uses `traits~paths~aspects` at standard size. The 125 trait slots and the first 89 path slots keep their original positions. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. Equipping any one of them extends the field to 97 slots. Removing the last whale path restores the 89- or 94-slot format required by the remaining paths. Designs without Aspect branches keep the original Aspect field. With a branch fitted, the field starts with `~V`, followed by two base-31 digits per installed Aspect-compatible part in increasing `Trait` ID order. A branch encodes its parent at five.
+The genome payload uses `traits~paths~aspects` at standard size. The original 125 trait slots and the first 89 path slots keep their positions. A design with Barbels, Veiled fins, Forked tail or more than one attachment on a shared page uses 128 trait slots. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. Equipping any one of them extends the field to 97 slots. Removing the last whale path restores the 89- or 94-slot format required by the remaining paths.
+
+A 125-slot design without Aspect branches keeps the original Aspect field. With a branch or 128 trait slots, the field starts with `~V`, followed by two base-31 digits per fitted part with an Aspect position (including legacy positions), in increasing `Trait` ID order. A branch encodes its parent at five. Body (`Slot.Build`), Head, Neck, Eyes and Legs retain their positions with zero values. When loading an older design, Wildform validates the stored data before clearing Aspects and their branches on those parts. The parts, their styles and shape settings, and effects on other parts stay in place.
 
 When legacy dimensions are the only edits and their original parents are at stage five, the encoder retains the six two-digit decimal step counts. For example, Sauropod still ends in `~140717102000`.
 

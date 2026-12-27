@@ -8,7 +8,7 @@ namespace Wildform
             new[]{"Kindle a rippling edge of fire.",
                 "Red gathers on the ribs","Embers curl","Gold veins rise","Flames part in the wind",
                 "Flame licks up a twisted crest","Two flames race along the sickle",
-                "Tall flames ripple down the sail","Flame tongues trail in the wake"},
+                "Gold flames curl into red tips","Flame tongues trail in the wake"},
             new[]{"Open a fan of burning pinions.",
                 "Scarlet fills the folds","The rays sweep back","Slits deepen","Bright edges flare apart",
                 "Four fiery fingers sweep back","A low fan flares toward the tail",
@@ -76,7 +76,7 @@ namespace Wildform
             new[]{"Draw out long streaks of amber.",
                 "The roots dim","Amber follows the ribs","The tips trail","Light streams down the folds",
                 "A long gilt blade sheds light","A fine gold rake sweeps aft",
-                "A bright train falls in steps","Amber tips trail on dark threads"}
+                "Gold streaks cross a copper sail","Amber tips trail on dark threads"}
         };
 
         static string Fins(int row,int rank,int style)=>finGrowth[row][rank>=5?5+style:rank];

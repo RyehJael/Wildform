@@ -37,7 +37,7 @@ namespace Wildform
         public DesignStep(Trait part,AspectBranch path,int direction):this(part,direction)
         {Kind=EditKind.AspectBranch; Path=path; Aspect=AspectBranches.Get(path)?.Parent??Aspect.None;}
         public DesignStep(Trait part,Modifier modifier,int direction):this(part,direction)
-        {Kind=EditKind.Shape; Modifier=modifier;}
+        {Kind=EditKind.Shape; Modifier=Modifiers.LocalDial(part,modifier);}
 
         public bool IsValid => Direction!=0 && (uint)Part<Catalogue.Items.Length && Kind switch {
             EditKind.Part=>true,
@@ -60,7 +60,7 @@ namespace Wildform
                 EditKind.Style=>sign+"S"+Id(Genome.SaveIndex(Style)),
                 EditKind.Aspect=>sign+"A"+part+"."+Id((int)Aspect),
                 EditKind.AspectBranch=>sign+"B"+part+"."+Id((int)Path),
-                EditKind.Shape=>sign+"M"+part+"."+Id((int)Modifier),
+                EditKind.Shape=>sign+"M"+part+"."+Id((int)Modifiers.TokenDial(Modifier)),
                 _=>sign+"P"+part
             };
         }
@@ -193,8 +193,8 @@ namespace Wildform
             }
             for(int i=0;i<shape.Length;i++)
             {
-                if(shape[i]==target.shape[i])continue;
-                var id=(Modifier)i;
+                var id=OrderedDial((Modifier)i);
+                if(shape[(int)id]==target.shape[(int)id])continue;
                 var owner=Owner(id);
                 if(!owner.HasValue || focus.HasValue && owner!=focus && !(Has(focus.Value) && Modifiers.Supports(focus.Value,id)))continue;
                 if(this[id]!=target[id])return new DesignStep(focus??owner.Value,id,target[id]-this[id]);

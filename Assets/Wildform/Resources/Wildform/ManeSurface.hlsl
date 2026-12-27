@@ -76,14 +76,14 @@ void ManeBend(inout float3 p,float4 detail,float element,float path)
     }
     // A pulse opens the collar around the temples. A long parting
     // carries that pulse along the shoulder with a delayed return.
-    if(_BackStyle.x>=13 && detail.x<=43 && path!=9)
+    if(_ManeStyle.x>=13 && detail.x<=43 && path!=9)
     {
         float wave=1.22*t-.32*z-4.3*h;
         float yieldToWind=element==2?.17:path==6 || path==2?.25:1;
-        float3 roll=_BackStyle.x==13?
+        float3 roll=_ManeStyle.x==13?
             float3(.34*sin(wave),.26*cos(wave),.19*sin(.76*wave)):
             float3(.41*sin(wave-2*h),.31*cos(1.24*wave),.54*sin(.7*wave));
-        drift+=roll*yieldToWind*_BackStyle.y;
+        drift+=roll*yieldToWind*_ManeStyle.y;
     }
     // CPU skinning settles the hair against the ground. Spend less of
     // the remaining flutter near the floor, especially on hanging drops.

@@ -97,3 +97,88 @@ void FinLight(inout float3 c,float3 n,float3 v,float2 uv,inout float4 d,float2 f
     // finishes only after deformation. Depth and shadow retain their IDs.
     d.x-=3;
 }
+
+// Thin web drawn between the opaque ribs. Work in stations along each ray
+// so the fibres and caustics move with the cloth, including curled lobes.
+half4 TideSurface(float3 dye,float3 n,float3 v,float4 web,float2 element,float2 path)
+{
+    float reach=saturate(web.y);
+    float incidence=1-saturate(abs(dot(n,v)));
+    float age=_AspectCue.z;
+    float u=web.z;
+    float across=6.2831853*u;
+    float wave=4.3*reach-.93*age+1.6*sin(across*.71);
+    float pleat=across*3.0+.54*sin(wave+across)+.24*sin(11*reach+across);
+    float fibre=pleat*4.5+.63*sin(2.7*pleat-.75*reach);
+    float visible=1-smoothstep(.42,3.1,fwidth(fibre));
+    float silk=pow(saturate(.5+.5*cos(fibre)),5)*visible;
+    float ripple=.5+.5*sin(pleat+.83*sin(wave));
+    float glimmer=pow(saturate(.5+.5*cos(14*reach-1.9*age+.57*pleat+1.3*ripple)),7);
+    float hem=smoothstep(.91,1,reach);
+    float rim=incidence*incidence;
+    float k=element.y;
+    float3 pigment=dye*(.82+.14*ripple+.13*silk);
+    float3 light=sqrt(saturate(dye));
+    float alpha=.86-.19*reach+.08*ripple+.15*rim+.14*hem;
+    // The fluke is skinned down its midrib (one lane across either side).
+    // Each bay of a pectoral fan spans an integer interval between rays.
+    bool fan=web.w>0;
+    float lane=fan?u:2*u-1;
+    float starfall=path.x==12?path.y:0;
+    float fire=element.x==1?k:0;
+    float copper=starfall+fire*path.y;
+    if(copper>0)
+    {
+        float heat=smoothstep(.18,.84,reach)*(.39+.47*ripple+.27*glimmer);
+        light=lerp(light,float3(1,.72,.37),.78*copper);
+        pigment+=float3(.21,.071,.023)*heat*copper;
+        alpha+=.065*heat*copper;
+    }
+    if(starfall>0)
+    {
+        // Stagger the passage of glints along individual fibres. Each
+        // glint leaves a taper of softer light all the way into the hem.
+        float thread=lane*(fan?7:21)+.14*sin(wave+.57*across);
+        float id=floor(thread);
+        float seed=frac(52.982*frac((id+31)*.06711));
+        float width=abs(frac(thread)-.5);
+        float ahead=frac(.19*age+seed-.63*reach+.027*sin(wave));
+        float trail=1-smoothstep(0,.22,ahead);
+        float gleam=1-smoothstep(.015,.16,width);
+        float head=1-smoothstep(.002,.033,min(ahead,1-ahead));
+        float pulse=gleam*trail*trail+.93*head*(1-smoothstep(0,.47,width));
+        float wash=smoothstep(.09,.55,reach)*(.22+.78*smoothstep(.14,.83,seed));
+        float3 radiance=lerp(float3(1,.43,.16),float3(1,.92,.76),head);
+        pigment+=starfall*wash*(radiance*pulse+.085*light*silk);
+        alpha+=starfall*(.12*pulse-.085*ripple);
+    }
+    if(fire>0)
+    {
+        // Hot gas rises from the ribs. Wider tongues split into narrower
+        // streams near their tips, where scorched gaps open in the web.
+        float ascent=10.8*reach-5.24*age;
+        float phase=lane*(fan?6.2831853:10.5);
+        float licks=phase+reach*(1.49*sin(ascent+.63*phase)+.53*sin(1.61*ascent-phase));
+        float seam=.5+.5*cos(licks);
+        float centre=fan?seam:lerp(seam,1-abs(lane),.57);
+        float eddy=sin(1.68*ascent+1.7*licks)+.44*sin(3.7*ascent-2*phase);
+        float coal=saturate(.74+.51*centre-.93*reach+.118*eddy+.13*ripple);
+        float strength=fire*fire*(1-path.y);
+        float3 flame=lerp(float3(.82,.039,.008),float3(1,.39,.015),smoothstep(0,.55,coal));
+        flame=lerp(flame,float3(1,.96,.53),smoothstep(.52,1,coal));
+        pigment=lerp(pigment,flame,.67*strength);
+        light=lerp(light,float3(1,.56,.08),strength);
+        alpha=lerp(alpha,.34+.65*smoothstep(.05,.51,coal),strength);
+    }
+    if(path.x==9)
+    {
+        float wash=.5+.5*cos(wave+across*.38);
+        alpha*=1-path.y*(.39+.37*wash);
+        light=lerp(light,lerp(float3(.83,.68,1),float3(.48,1,.91),wash),path.y);
+    }
+    if(path.x==10)light*=1-.68*path.y;
+    float glitter=.13*silk+.082*glimmer+.21*rim+.17*hem;
+    pigment+=light*glitter*(.19+.81*reach)*(.64+.36*k);
+    alpha=saturate(alpha);
+    return half4(SRGBToLinear(saturate(pigment))*alpha,alpha);
+}

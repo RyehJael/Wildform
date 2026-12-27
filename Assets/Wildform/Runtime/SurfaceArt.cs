@@ -60,6 +60,28 @@ namespace Wildform
             public float Grow(float t)=>Spread(Strength,t);
             public Color Paint(float u)=>u<.39f?Color.Lerp(Ink,Body,u/.39f):
                 u<.82f?Color.Lerp(Body,Tip,(u-.39f)/.43f):Color.Lerp(Tip,Light,(u-.82f)/.18f);
+
+            // On a pleated frill or a dorsal sail, heat wells up in the
+            // middle of each bay. Starlight follows the ribs to the hem.
+            public Color RadiantWeb(Color lining,float t,float fold,float phase)
+            {
+                float bay=Abs(fold);
+                if(Family==Aspect.Fire)
+                {
+                    float tongue=.25f+.42f*bay+.21f*phase;
+                    float core=Ease(tongue+.12f,tongue-.19f,t);
+                    var hot=Mix(Hex(0xff7214),Hex(0xfff4ac),core*bay);
+                    var flame=Mix(Hex(0xd41c0d),hot,.16f+.82f*core);
+                    return Mix(lining,flame,Grow(t)*(1-At(t))*Ease(.02f,.29f,t)*.88f);
+                }
+                if(Path!=AspectBranch.Starfall)return lining;
+                float taper=Ease(.03f,.65f,t);
+                var silk=Mix(Hex(0x542139),Hex(0xee7342),taper*(.54f+.46f*bay));
+                float streak=Pow(1-bay,5)*Ease(.22f,.85f,t);
+                float dust=Pow(phase,12)*Pow(bay,5)*t;
+                var gold=Mix(silk,Hex(0xffebb1),streak+dust+.52f*Ease(.89f,1,t));
+                return Mix(lining,gold,At(t)*(.54f+.36f*t));
+            }
         }
 
         // A membrane spans several independently skinned rays. Give the
@@ -76,11 +98,11 @@ namespace Wildform
             }
         }
 
-        // Only one Back can be equipped. Keep its anatomy and the two
-        // growth weights available in both the lit and shadow passes.
-        Vector4 BackStyle()
+        // A mane and the dorsal attachment can have different wind responses.
+        // Keep each set of growth weights in both the lit and shadow passes.
+        Vector4 BackStyle(Slot socket)
         {
-            if(genes.Equipped(Slot.Back) is not Trait part || Power(part)==0)return Vector4.zero;
+            if(genes.AtSocket(socket) is not Trait part || Power(part)==0)return Vector4.zero;
             int style=part switch {
                 Trait.Spines=>Has(Branch.CrystalSpines)?2:Has(Branch.QuillRows)?3:1,
                 Trait.Quills=>4,

@@ -6,7 +6,7 @@ namespace Wildform
     // The profile is derived, never saved. A change of host keeps the
     // same growth steps while selecting a different fitted construction.
     // Values are also used by SideSurface.hlsl.
-    public enum FinProfile { None, Fan, PufferFan, DiscFan, Blade, Flipper, Paddle, Frill, Mantle }
+    public enum FinProfile { None, Fan, PufferFan, DiscFan, Blade, Flipper, Paddle, Frill, Mantle, Veiled }
 
     public sealed partial class Genome
     {
@@ -17,6 +17,7 @@ namespace Wildform
             Trait.BladeFins=>FinProfile.Blade,
             Trait.GillFrills=>FinProfile.Frill,
             Trait.MantleFins=>FinProfile.Mantle,
+            Trait.VeiledFins=>FinProfile.Veiled,
             _=>FinProfile.None
         };
     }
@@ -25,7 +26,7 @@ namespace Wildform
     {
         Vector4 FinStyle()
         {
-            if(genes.Equipped(Slot.Sides) is not Trait part || Power(part)==0)return Vector4.zero;
+            if(genes.Equipped(Slot.Fins) is not Trait part || Power(part)==0)return Vector4.zero;
             return new Vector4((int)genes.FittedFin(part),Power(part),
                 genes.AspectBranchRank(part)/(float)AspectBranches.MaxRank,1+(int)part);
         }
@@ -70,7 +71,7 @@ namespace Wildform
 
         void PoseSideFins(float glide)
         {
-            if(genes.Equipped(Slot.Sides) is not Trait part || Power(part)==0)return;
+            if(genes.Equipped(Slot.Fins) is not Trait part || Power(part)==0)return;
             var profile=genes.FittedFin(part);
             float effort=Max(walk,glide);
             // A long flipper banks very little. A respiratory fan can
@@ -94,8 +95,8 @@ namespace Wildform
             for(int i=0;i<2;i++)
             {
                 int s=i*2-1;
-                bones[wings[i]].localRotation*=Quaternion.Euler(root.x,s*root.y,s*root.z);
-                bones[wingTips[i]].localRotation*=Quaternion.Euler(end.x,s*end.y,s*end.z);
+                bones[FinRoots[i]].localRotation*=Quaternion.Euler(root.x,s*root.y,s*root.z);
+                bones[FinTips[i]].localRotation*=Quaternion.Euler(end.x,s*end.y,s*end.z);
             }
         }
     }

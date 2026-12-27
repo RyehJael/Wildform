@@ -7,6 +7,7 @@ namespace Wildform
     public sealed partial class Creature
     {
         readonly int[] crownJoints=new int[2*Modifiers.MaxPairs+1];
+        readonly int[] antennaJoints=new int[2];
 
         void Crown()
         {
@@ -135,9 +136,19 @@ namespace Wildform
             // Let the growing antennae emerge behind their rear rim.
             float clearance=Has(Trait.Coil) && Has(Trait.FacetEyes)
                 ? L(Trait.FacetEyes)*Ease(0,2,genes.AspectRank(Trait.Feelers)):0;
-            var seat=Surface(-(.566f-.197f*clearance)*nose,PI*.5f-s*(.232f-.063f*clearance));
+            // A crown owns the poll. Bring the scapes forward along the
+            // brow and part them around the base of a medial horn.
+            float station=.566f-.197f*clearance;
+            float arc=.232f-.063f*clearance;
+            if(genes.AtSocket(Slot.Crown) is Trait crown)
+            {
+                bool medial=crown is Trait.Horn or Trait.CranialBlade;
+                station=medial?.618f:.739f;
+                arc=medial?.50f:.24f;
+            }
+            var seat=Surface(-station*nose,PI*.5f-s*arc);
             var start=seat-new Vector3(.029f*s,.043f,0);
-            int joint=crownJoints[i]=Joint("Antenna "+i,seat,head);
+            int joint=antennaJoints[i]=Joint("Antenna "+i,seat,head);
             float h=height*(.517f+.579f*strength);
             if(genes.AspectRank(Trait.Feelers)>0)SensoryCrown(s,i,joint,start,h,clearance);
             else if(Has(Branch.ClubFeelers)) ClubAntenna(s,i,joint,start,h,L(Branch.ClubFeelers));

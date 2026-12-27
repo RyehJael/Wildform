@@ -10,16 +10,31 @@ namespace Wildform
         readonly int[] wingTips=new int[2];
         readonly int[] hindwingTips=new int[2];
 
-        float ShoulderZ => .131f+stretch*(Has(Trait.BladeFins)?.082f:.26f)+(Has(Trait.FanEars)?.244f:0)+(Has(Trait.Mane) && !neckType.HasValue?.17f:0);
+        // Legacy fins use the original side anchors. Only animals with
+        // flight surfaces AND fins need a second pair of animated chains.
+        int[] finRoots,finTips;
+        int[] FinRoots=>finRoots??wings;
+        int[] FinTips=>finTips??wingTips;
+        string FinBone=>genes.CanFly?"Fin":"Wing";
+
+        float ShoulderZ=>Shoulder(!genes.CanFly && Has(Trait.BladeFins));
+        float Shoulder(bool blade)=>.131f+stretch*(blade?.082f:.26f)+(Has(Trait.FanEars)?.244f:0)+(Has(Trait.Mane) && !neckType.HasValue?.17f:0);
 
         bool TurtleFins=>genes.FittedFin(Trait.BladeFins)==FinProfile.Paddle;
 
         // Each design starts on the same lateral arc. The leading edge is kept
         // behind the widest sweep of the outer ears, including the folded pose.
-        void Flanks(bool fitted=false)
+        void Flanks(bool fitted=false,bool moth=false)
         {
-            var part=genes.Equipped(Slot.Sides);
+            Trait? part=moth?Trait.MothWings:genes.Equipped(Slot.Fins);
             if(!part.HasValue)return;
+            bool lower=!moth && genes.CanFly;
+            if(lower)
+            {
+                finRoots=new int[2];
+                finTips=new int[2];
+            }
+            if(part==Trait.VeiledFins) { BuildVeiledFins(); return; }
             float rank=part==Trait.MothWings?wingMaturity:L(part.Value);
             if(part==Trait.MantleFins)
             {
@@ -27,14 +42,14 @@ namespace Wildform
                 return;
             }
             float angle=Has(Trait.Shell) || Has(Trait.Mane) ? .168f :
-                Has(Trait.BladeFins) && !HasLegs ? -.327f : Has(Trait.GillFrills) ? .124f : .306f;
+                part==Trait.BladeFins && !HasLegs ? -.327f : part==Trait.GillFrills ? .124f : .306f;
             if(part==Trait.BladeFins && TurtleFins)angle=-.351f;
             if(part==Trait.Fins && !HasLegs)
                 angle=Lerp(angle,-.142f,Max(L(Trait.PuffBody),L(Trait.DiscBody)));
-            if(Has(Trait.BladeFins) && Has(Trait.Haunches) && !Has(Trait.Shell))
+            if(part==Trait.BladeFins && Has(Trait.Haunches) && !Has(Trait.Shell))
                 angle=Max(angle,.522f);
-            bool scaled=Has(Branch.MosaicWings);
-            float mount=part==Trait.MothWings && Has(Trait.Segmented)?.289f:ShoulderZ;
+            bool scaled=moth && Has(Branch.MosaicWings);
+            float mount=moth && Has(Trait.Segmented)?.289f:Shoulder(part==Trait.BladeFins);
             if(scaled)angle=Has(Trait.Shell)?.377f:.596f;
             // Carry the roots behind a knuckle walker's deltoids and above
             // the first sweep of the arm web. Lobes unfold in local space.
@@ -46,6 +61,14 @@ namespace Wildform
             }
             if(part==Trait.MothWings)
                 angle=Lerp(angle,.825f,stance*mantleRank);
+            // Folded primaries occupy the upper shoulder. On hybrids
+            // the respiratory frill starts just ahead of that shoulder,
+            // while paddle and fan roots ride low on the ribcage.
+            if(lower)
+            {
+                angle=HasLegs?-.11f:-.356f;
+                if(part==Trait.GillFrills)mount=Min(mount,.124f);
+            }
             if(part==Trait.BladeFins && Has(Branch.Rorqual))
             {
                 float whale=L(Branch.Rorqual);
@@ -70,8 +93,11 @@ namespace Wildform
                 if(fitted)p=Reshape(p);
                 float size=fitted?1-.293f*L(Trait.Sinuous):1;
                 int first=mesh.Count;
-                int joint=wings[i]=Joint("Wing root "+i,p,body,waveRoot:part!=Trait.MothWings);
-                int tip=wingTips[i]=Joint("Wing tip "+i,p+new Vector3(s*.55f,.295f,.27f)*((.43f+.6f*rank)*size),joint);
+                string name=moth?"Wing":FinBone;
+                int joint=Joint(name+" root "+i,p,body,waveRoot:!moth);
+                int tip=Joint(name+" tip "+i,p+new Vector3(s*.55f,.295f,.27f)*((.43f+.6f*rank)*size),joint);
+                (moth?wings:FinRoots)[i]=joint;
+                (moth?wingTips:FinTips)[i]=tip;
                 switch(part.Value)
                 {
                     case Trait.MothWings:
@@ -81,9 +107,22 @@ namespace Wildform
                         break;
                     case Trait.Fins: FanFin(p,s,rank,joint,tip); break;
                     case Trait.BladeFins: BladeFin(p,s,rank,joint,tip); break;
-                    case Trait.GillFrills: Frills(p,s,rank,joint,tip); break;
+                    case Trait.GillFrills: Frills(p,s,rank,joint,tip,mount,fitted); break;
                 }
                 Bud(part.Value,first,p);
+                if(lower && part!=Trait.BladeFins)
+                {
+                    // Route the upper rays outboard before they turn up.
+                    // Preserve the embedded cuff on the fitted flank.
+                    ShapeRange(first,mesh.Count,point=>{
+                        var delta=point-p;
+                        float free=Ease(.071f,.37f,delta.magnitude);
+                        float top=Max(0,delta.y)*free;
+                        point.x+=s*.55f*top;
+                        point.y-=.76f*top;
+                        return point;
+                    });
+                }
                 if(part==Trait.BladeFins)Finlets(s,rank,mount,fitted);
             }
         }
@@ -323,7 +362,7 @@ namespace Wildform
             }
         }
 
-        void Frills(Vector3 p,int s,float rank,int joint,int tip)
+        void Frills(Vector3 p,int s,float rank,int joint,int tip,float mount,bool fitted)
         {
             int rays=3+genes[Trait.GillFrills];
             float mature=Ease(.2f,1,rank);
@@ -332,8 +371,10 @@ namespace Wildform
             {
                 float f=j/(float)(rays-1);
                 float arc=Lerp(Has(Trait.Mane)||Has(Trait.Shell)?.583f:.729f,.114f,f);
-                var start=Surface(Slide(ShoulderZ,Modifier.FinPosition)+j*.012f,s>0?arc:PI-arc);
-                if(FittedFins)start=Reshape(start);
+                if(genes.CanFly)arc=Lerp(.103f,-.422f,f);
+                float z=genes.CanFly?mount:Slide(ShoulderZ,Modifier.FinPosition);
+                var start=Surface(z+j*.012f,s>0?arc:PI-arc);
+                if(fitted)start=Reshape(start);
                 start-=Vector3.right*(s*.061f);
                 var end=p+new Vector3(s*(.232f+.326f*rank),.796f-.974f*f,.458f+.406f*rank)*(.62f+rank*.56f);
                 end+=new Vector3(s*.118f,.266f*(1-2*f),.219f*(1-j%2))*mature;
@@ -364,8 +405,9 @@ namespace Wildform
             {
                 wingPreview=glide;
                 FlightStroke(wingAngle,flying,air,glide);
-                return;
+                if(!HasSlot(Slot.Fins))return;
             }
+            if(Has(Trait.VeiledFins)) { AnimateVeiledFins(glide); return; }
             if(Has(Trait.MantleFins)) { RippleFins(glide); return; }
             bool blade=Has(Trait.BladeFins);
             if(blade && Has(Branch.Rorqual)) { TrimFlippers(glide); PoseSideFins(glide); return; }
@@ -385,8 +427,8 @@ namespace Wildform
                     flap=1.74f*bank+trim+glide*4;
                     lag=.719f*flap;
                 }
-                bones[wings[i]].localRotation=Quaternion.Euler(.29f*flap,s*Sin(age*1.211f)*1.91f,s*flap);
-                bones[wingTips[i]].localRotation=Quaternion.Euler(.176f*lag,frill?s*lag:0,s*lag);
+                bones[FinRoots[i]].localRotation=Quaternion.Euler(.29f*flap,s*Sin(age*1.211f)*1.91f,s*flap);
+                bones[FinTips[i]].localRotation=Quaternion.Euler(.176f*lag,frill?s*lag:0,s*lag);
             }
             PoseSideFins(glide);
         }
