@@ -3,6 +3,8 @@ Creature Designer
 
 Extract the entire folder and open Wildform.exe. Keep Wildform_Data,
 MonoBleedingEdge, D3D12 and the runtime libraries beside it.
+Wildform opens in borderless fullscreen at your display's native resolution.
+Press Alt+Enter to switch between fullscreen and a window for this session.
 
 FIT A PART
 

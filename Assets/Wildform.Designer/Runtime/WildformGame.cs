@@ -75,8 +75,27 @@ namespace Wildform
             Title = false;
         }
 
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        static void OpenFullscreen()
+        {
+            // A remembered window size can override the player defaults.
+            // Keep explicit launch options available for windowed captures.
+            if (Application.isBatchMode) return;
+            foreach (var arg in Environment.GetCommandLineArgs())
+                if (arg is "-screen-fullscreen" or "-popupwindow" or "-screen-width" or "-screen-height") return;
+
+            var display=Screen.mainWindowDisplayInfo;
+            if (Screen.fullScreenMode!=FullScreenMode.FullScreenWindow ||
+                Screen.width!=display.width || Screen.height!=display.height)
+                Screen.SetResolution(display.width,display.height,FullScreenMode.FullScreenWindow);
+        }
+#endif
+
         void Start()
         {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (!Embedded) OpenFullscreen();
+#endif
 #if UNITY_WEBGL && !UNITY_EDITOR
             WebGLInput.captureAllKeyboardInput = false;
             if (!Embedded) Application.targetFrameRate = -1;
