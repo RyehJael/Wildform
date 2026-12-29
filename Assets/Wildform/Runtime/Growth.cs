@@ -341,12 +341,28 @@ namespace Wildform
                 foreach(var b in buds)
                 {
                     if(b.part!=target)continue;
-                    var prior=number<old.Count?old[number]:default;
-                    number++;
+                    bool spreading=target==Trait.Quills && before[target]!=genes[target];
+                    int index=number++;
+                    if(spreading)
+                    {
+                        // A new row changes all following indices. Keep each
+                        // spine near its own flank and sprout new roots in place.
+                        index=-1;
+                        float closest=.245f*.245f;
+                        for(int j=0;j<old.Count;j++)
+                        {
+                            float distance=(old[j].socket-b.socket).sqrMagnitude;
+                            if(distance>=closest)continue;
+                            index=j;
+                            closest=distance;
+                        }
+                    }
+                    var prior=index>=0 && index<old.Count?old[index]:default;
+                    if(spreading && index>=0)old.RemoveAt(index);
                     if(slot is Slot.Tail or Slot.Legs or Slot.Feet)continue;
                     bool unfolding=genes.AspectOf(target)==before.AspectOf(target);
                     bool match=unfolding && prior.last-prior.first==b.last-b.first;
-                    float retract=unfolding?.061f:.28f;
+                    float retract=spreading?.965f:unfolding?.061f:.28f;
                     if(target==Trait.Wings)
                     {
                         matchFold=match;

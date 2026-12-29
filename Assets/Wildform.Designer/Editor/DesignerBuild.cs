@@ -141,7 +141,7 @@ namespace Wildform.EditorTools
             }
             foreach(var part in Catalogue.Groups.SelectMany(group=>group))
             {
-                if(Catalogue.Get(part).Slot is not (Slot.Mouth or Slot.Feet))continue;
+                if(part!=Trait.CranialBlade && Catalogue.Get(part).Slot is not (Slot.Mouth or Slot.Feet))continue;
                 CheckPathArt(part+"Paths");
                 foreach(var option in Branches.For(part))CheckPathArt(option.Id+"Paths");
             }
@@ -250,6 +250,9 @@ namespace Wildform.EditorTools
                         File.Copy(Path.Combine(examples,stages),Path.Combine(target,stages),true);
                 }
                 foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Crowns.jpg","Colors.jpg","Segments.jpg",
+                    "Blade-Crest-Stages.jpg","Blade-Aspects.jpg","Hatchet-Aspects.jpg","Twin-Aspects.jpg",
+                    "Blade-Growth.jpg","Hatchet-Growth.jpg","Twin-Growth.jpg","Crest-Garden.jpg",
+                    "Puffer-Spines.jpg",
                     "Thaloryn - Fire.wildform","Thaloryn-Comparison.jpg",
                     "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg","FanEarAspects.jpg",
                     "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",

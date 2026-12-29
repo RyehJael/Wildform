@@ -354,6 +354,8 @@ Turn the creature from the side to the front to see how narrow **Disc body** bec
 
 ## Pufferfish
 
+Try each [Puffer spines stage](Examples/Puffer-Spines.jpg) on the **Back** tab. The first rows sit high on the back. At stage three they spread over the upper flanks. At stages four and five they wrap down both sides, leaving room for the fins to beat. On a walking creature the rows dip between the shoulders and hips.
+
 On the **Body** tab select **Puffer body** and preview **Inflate**. Lower the body rank to see the difference between the relaxed and fully rounded shapes. Apply **Frost** to **Puffer spines** for a row of ice crystals, or raise **Bloom** to five on the **Fan tail** and choose **Orchard** for pink petals.
 
 | Category | Upgrade and rank |
@@ -468,7 +470,7 @@ Try Frost on the flukes, Bloom on the flippers and Sun on the dorsal fin. Turn t
 
 ## Specializations
 
-The 94 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
+The 95 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
 
 | Fitted part | Choose one path |
 | --- | --- |
@@ -517,11 +519,13 @@ The 94 paths are available across 48 upgrades. Arrows in the recipes show which 
 | Ridge plates | Kite plates · Ridge armor · Fungal plates |
 | Feathers | Jewel plumage |
 | Spots | Reticulated coat |
-| Blade crest | Storm crest |
+| Blade crest | Hatchet crest · Twin crest |
 | Tufted tail | Flaming tail · Frost tail |
 | Membrane wings | Sail wings |
 
 You can choose a path on each eligible upgrade independently. For example, a heavy tail can grow a paired array of spikes while the same creature develops palmate antlers. If you switch to the elongated tail, the antlers stay intact.
+
+For dinosaur shapes, start with **Blade crest** at stage three. Its swept scimitar draws on *Spinosaurus mirabilis*. Apply **Hatchet crest** for the broad blade and rear spur of *Lambeosaurus* or **Twin crest** for the paired arches of *Dilophosaurus*. Each style starts at stage three with **Apply style**. Raise the active style to five to see its fantasy form, or clear the style and raise the base to five for the full scimitar.
 
 For a hooded snake, load **Snake**, raise **Slender neck** from four to five and choose **Cobra hood**. Try **Viper head** on its **Diamond head**. Turn to the front to see the hood spread and look down from above to compare the width of the cheeks. For a swimming ray, start from **Shark**, choose **Ray body** under **Streamlined** and swap the crescent tail for a tapered one.
 
@@ -530,7 +534,7 @@ For a hooded snake, load **Snake**, raise **Slender neck** from four to five and
 
 - Give a **Tufted tail** five ranks, then choose **Flaming tail** or **Frost tail**. The tip has its own color even if the body has a different affinity.
 - Try **Fungal plates** on **Ridge plates**. Combine them with **Geode hide** and **Runic bands** for a luminous stone creature.
-- Mix **Storm crest** on **Blade crest** with **Thunder hooves** on **Hooves**. For a fire theme, try **Sunfire talons** on **Talons** and add **Sun** to a crest.
+- Pair a **Blade crest** carrying the **Storm** Aspect with **Thunder hooves** on **Hooves**. For a fire theme, try **Sunfire talons** on **Talons** and add **Sun** to a crest.
 
 ## Local aspects
 

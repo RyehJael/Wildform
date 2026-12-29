@@ -70,6 +70,12 @@ Choose a part in **Back** and open its **Aspects**. Raise one of the six Aspects
 
 For a closer look at the two hair shapes, see [Mane Aspects](#mane-aspects). Shells have [their own growth sequence](#shell-aspects).
 
+## Puffer spines
+
+![Pufferfish, a walking creature and the starter body at all five stages of Puffer spines](Puffer-Spines.jpg)
+
+Load **Pufferfish** and lower **Back → Puffer spines** from stage 4 to 1. Face the fish toward you and step through the upgrades. The patch widens over the back and wraps below the widest part of the body. Turn to the side to see the opening around each fin. On a walking creature, the lowest rows grow between the legs.
+
 ## Shell growth
 
 ![Ancient Tortoise above and Sea Turtle below, each at shell stages 1 to 5](ShellStages.png)
@@ -144,6 +150,20 @@ Each row shows an Aspect at stage 5 and the two paths that grow from it. Open a 
 On Moose, clear the Palmate antlers style and try **Moon 5 → Eclipse** on the basic antlers. Turn the creature to see how the hooks frame the gaps between its tines. Switch to **Aurora** and follow the ridges back into the longer, iridescent strands. On the wider palms of the Moose, compare the jagged forks of **Lightning** with the backward sweep of **Tempest**.
 
 ## Crown shapes
+
+Choose **Crown → Blade crest** to grow a single blade. Open **Styles** to try **Hatchet crest** or **Twin crest**. Set the selected style to stage three to see the dinosaur profile, then raise it to five to see the fantasy version. The base Blade rank still controls the thickness of a styled crest.
+
+![The five stages of the Blade, Hatchet and Twin crests](Blade-Crest-Stages.jpg)
+
+Each gallery pairs the six Aspects with their two paths at full strength. To see a path unfold, raise the parent Aspect to five and step through the path one rank at a time.
+
+| Gallery | Silhouettes | What to look for |
+| --- | --- | --- |
+| [Blade crest](Blade-Aspects.jpg) | [All five tiers](Blade-Growth.jpg) | Look for the gaps between the hooked fingers of Eclipse and the long streamers of Starfall. |
+| [Hatchet crest](Hatchet-Aspects.jpg) | [All five tiers](Hatchet-Growth.jpg) | Watch the rear spur. In Caldera it carries a lava flow, while in Tempest the spur rolls into a second whirl. |
+| [Twin crest](Twin-Aspects.jpg) | [All five tiers](Twin-Growth.jpg) | Turn toward the face to see how the two banks of ice in Glacier differ from the open arches in Moon. |
+
+Try [Bloom and its paths on all three crests](Crest-Garden.jpg). The Blade unrolls into a fern. In Orchard its arch carries hanging bells. The Hatchet opens a broad flower over the forehead and trails a spray of smaller blossoms behind it. The Twin lifts two irises above the eyes. Switch to Briar and follow the thorns along the curling stems.
 
 ![Six crowns, including the Aurelith’s Starfall Palmate antlers](Crowns.jpg)
 

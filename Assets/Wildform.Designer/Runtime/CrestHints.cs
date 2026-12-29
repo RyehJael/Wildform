@@ -15,21 +15,30 @@ namespace Wildform
             },
             // Blade crest
             new[]{
-                "Fire ripples down the cutting edge","Long flame teeth rise in a rush","A blunt ridge rolls on the brow",
-                "Short ice blades hold a stiff edge","Interlocked facets lift in steps","Two banks drift over a soft fringe",
-                "A wide leaf cups the trailing edge","Pink lobes unfurl on both sides","Backward hooks flick toward the keel",
-                "The long edge flexes in a gust","A deep curl rolls above the ridge","Notched zigzags snap out behind",
-                "Silver teeth fold along a crescent","Light streams down a rippling edge","A dark arch curls under itself",
-                "Golden scallops flare along the back","Tall ridges open over the brow","Fine blades dive from a low sweep"
+                "Flames split and curl along the ridge","Fire opens into swept pinions","Lava breaks through tiers of basalt",
+                "Rime branches along a slender spine","Prisms split along a deep cleft","A snowy arch trails hanging drifts",
+                "A fern unrolls beneath a curled tip","Pink bells hang from a flowering arch","Three thorny canes turn back on themselves",
+                "Wind parts the blade into rising streams","An open curl rolls above the brow","A bright fork leaps from each bend",
+                "Slender silver hooks cradle an opening","A high veil streams into ribbons","A dark scythe closes on curling fingers",
+                "Gilded ribs arch over a hollow blade","Rosy folds spread into a golden fan","Copper strands stream behind a bright head"
             },
-            // Storm crest
+            // Hatchet crest
             new[]{
-                "Flames leap up in opposing pairs","Tall flames flare out from the keel","Paired basalt ribs brace the ridge",
-                "Blue ice rays hold a stepped fan","Twin walls of crystal tip together","Rounded tips sway over the temples",
-                "Paired leaves cup the central blade","Petals swing open above the brow","Barbed forks catch on the return",
-                "Two banks twist against the wind","Rolling forks lift away in a wave","Paired bolts snap across the crown",
-                "Pale hooks close over the center","Twin wakes ripple behind the brow","Dark fingers reach down and grasp",
-                "Two rows of rays flare outward","A golden palisade slowly opens","Long paired points dip to the sides"
+                "A breaking flame trails a second crest","A plume rises over a forked train","A molten spur spills from a broken rim",
+                "Ice teeth hang below a frosted vault","A crystal shelf breaks into high walls","A deep drift folds over a snowy ledge",
+                "A leafy hood shelters a trailing vine","An orchid opens ahead of hanging bells","Thorny jaws open above a bramble whip",
+                "A gust peels the brow into two banks","Two eddies turn in opposite directions","A jagged spur branches behind a bolt",
+                "An open silver vault lifts a curved spur","A thin curtain rolls into a divided train","Two hooked jaws reach for one another",
+                "Golden arches balance a folded tail","Two fans unfold in opposite directions","A bright brow sheds a long copper wake"
+            },
+            // Twin crest
+            new[]{
+                "Flames climb from nose to temples","Paired pinions open like wings","Molten faults divide two banks of rock",
+                "Frost needles branch along both ridges","Two crystal cliffs split into terraces","Snow curls over two rows of icicles",
+                "Two sprays of leaves fan outward","Irises unfurl around golden throats","Thorny vines fork at both temples",
+                "Wind parts the sails into curved vanes","Twin coils open around hollow eyes","Charged branches rise from both seams",
+                "Pale scrolls open above the eyes","Two drifting veils ripple apart","Dark talons curl into the central gap",
+                "Paired golden arches flare outward","Pleated fans lift above the temples","Two trains of light divide into fine strands"
             }
         };
     }

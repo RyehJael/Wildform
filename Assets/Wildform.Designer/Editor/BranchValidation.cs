@@ -18,8 +18,9 @@ namespace Wildform.EditorTools
             var icons=Resources.Load<Texture2D>("Wildform/Paths");
             Check(icons && icons.width*Branches.Rows==icons.height*Branches.Columns,
                 "Expected a 2D specialization sheet with square tiles. Render the catalogue portraits.");
-            Check(Branches.All.Length==94 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            Check(Branches.All.Length==95 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
             CheckVeinedWings();
+            CheckBladeCrests();
             var oldSave=new Genome().With(Trait.Tail,5).With(Branch.SpikedTail,4);
             var oldFields=oldSave.Encode().Split('~');
             foreach(int paths in new[]{50,65})
@@ -145,6 +146,51 @@ namespace Wildform.EditorTools
             Debug.Log($"Wildform branching passed. {Branches.All.Length} paths, all ranks, dependencies, conflicts and saves.");
         }
 
+        static void CheckBladeCrests()
+        {
+            const Trait blade=Trait.CranialBlade;
+            var styles=new[]{Branch.HatchetCrest,Branch.TwinCrest};
+            Check(Branches.For(blade).Select(p=>p.Id).SequenceEqual(styles),"Blade crest styles");
+            Check(!DesignStep.TryDecode("+S67",out _) && !DesignStep.TryDecode("-S67",out _) &&
+                !new DesignStep((Branch)67,1).IsValid,"Retired crest edits");
+            var mature=new Genome().With(blade,5);
+            var young=mature.With(blade,2);
+            var tuned=young.With(Modifier.CrownLength,3).WithAspect(blade,Aspect.Storm,5)
+                .WithAspectBranch(blade,AspectBranch.Tempest,4).With(Trait.CrescentTail,5).With(Branch.FlukeTail,2);
+            foreach(var design in new[]{mature,young,tuned})
+            {
+                string record=RetiredStyle(design,67)+(design==young?"~MAA":"");
+                Check(Genome.TryDecode(record,out var saved) && saved.Matches(design) &&
+                    CreatureCode.TryDecode("WF1:"+record,out var shared) && shared.Encode()==design.Encode(),
+                    "Retired crest style migration");
+            }
+            Check(!Genome.TryDecode(RetiredStyle(new Genome(),67),out _),"Orphaned retired crest style");
+            for(int i=0;i<styles.Length;i++)
+            {
+                var style=styles[i];
+                var design=tuned.With(style,3);
+                Check(Genome.SaveIndex(style)==97+i && DesignStep.TryDecode("+S"+(97+i),out var step) &&
+                    step.Style==style && step.Part==blade,"Crest edit token");
+                string code=CreatureCode.Encode(design);
+                Check(code.Split('~')[1]==tuned.Encode().Split('~')[1]+(i==0?"30":"03") &&
+                    CreatureCode.TryDecode(code,out var shared) && shared.Matches(design) &&
+                    design.With(style,0).Encode()==tuned.Encode(),"99-slot crest share code");
+                var fields=design.Encode().Split('~');
+                fields[1]=fields[1].Substring(0,98);
+                Check(!Genome.TryDecode(string.Join("~",fields),out _) &&
+                    !Genome.TryDecode(RetiredStyle(design,67),out _),"Partial or duplicate crest styles");
+            }
+        }
+
+        static string RetiredStyle(Genome design,int index)
+        {
+            var fields=design.Encode().Split('~');
+            var paths=fields[1].ToCharArray();
+            paths[index]='4';
+            fields[1]=new string(paths);
+            return string.Join("~",fields);
+        }
+
         static void CheckVeinedWings()
         {
             const Trait wings=Trait.MothWings;
@@ -156,27 +202,19 @@ namespace Wildform.EditorTools
                 "Style indices around retired wing slot");
 
             // A style on an immature wing used the shape marker even with no adjustments.
-            string Earlier(Genome design)
-            {
-                var fields=design.Encode().Split('~');
-                var paths=fields[1].ToCharArray();
-                paths[75]='4';
-                fields[1]=new string(paths);
-                return string.Join("~",fields);
-            }
             var mature=new Genome().With(wings,5);
             var young=mature.With(wings,2);
             var tuned=young.With(Modifier.WingTaper,7).WithAspect(wings,Aspect.Frost,5)
                 .WithAspectBranch(wings,AspectBranch.Glacier,3).With(Trait.Talons,5).With(Branch.SolarTalons,2);
             foreach(var design in new[]{mature,young,tuned})
             {
-                string record=Earlier(design)+(design==young?"~MAA":"");
+                string record=RetiredStyle(design,75)+(design==young?"~MAA":"");
                 Check(Genome.TryDecode(record,out var saved) && saved.Matches(design) &&
                     CreatureCode.TryDecode("WF1:"+record,out var shared) && shared.Encode()==design.Encode(),
                     "Retired wing style migration");
             }
-            Check(!Genome.TryDecode(Earlier(new Genome()),out _) &&
-                !Genome.TryDecode(Earlier(mature.With(Branch.MosaicWings,1)),out _),"Invalid retired wing style");
+            Check(!Genome.TryDecode(RetiredStyle(new Genome(),75),out _) &&
+                !Genome.TryDecode(RetiredStyle(mature.With(Branch.MosaicWings,1),75),out _),"Invalid retired wing style");
         }
 
         [MenuItem("Wildform/Check specialization models")]

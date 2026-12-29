@@ -112,7 +112,7 @@ Each style changes the shape and preview animation. Lowering a style to zero res
 
 Try **Frost 5** on Antlers. Choose **Glacier** for split, beveled blades or **Snowfall** for fine teeth that grow along the underside of each curve. Compare the six Aspects and their paths on [stag](Documentation/Examples/Stag-antlers.jpg), [spiked](Documentation/Examples/Spiked-antlers.jpg) and [palmate](Documentation/Examples/Palmate-antlers.jpg) antlers.
 
-See the [list of all 94 paths](Documentation/FieldGuide.md#specializations).
+See the [list of all 95 paths](Documentation/FieldGuide.md#specializations).
 
 ## Choose a form
 
@@ -261,7 +261,7 @@ Adding Feather wings, Membrane wings or Veined wings makes the fast option **Fly
 
 The designer previews form, movement and action animations. Each importing game defines its own ability strength, stats, unlocks and interactions.
 
-There are 125 base upgrades in 16 categories, plus the independent Aspects tab. Of those, 48 offer specializations. All 94 specializations have five ranks.
+There are 125 base upgrades in 16 categories, plus the independent Aspects tab. Of those, 48 offer specializations. All 95 specializations have five ranks.
 
 - **Body** lets you combine Long body and Stout build with one of eight shapes. Choose a lithe frame, raised chest, sinuous body, streamlined silhouette, mantle, segmented body, disc body or puffer body.
 - **Head** and **Neck** are independent. Any of the eight skull types can join any of the six neck shapes. Try **Tall neck** with **Petite head** or **Arched neck** with **Ridged head**.
@@ -284,7 +284,7 @@ There are 125 base upgrades in 16 categories, plus the independent Aspects tab. 
 
 Older Leaf cups, Sprig tail and Flower bud entries become Fan ears, Tapered tail and Shell with Bloom. Night lily becomes Moon on Shell. A saved local Aspect takes priority. An exact copy of the old Mossbell recipe also gains Amber pigment 3 to restore the copper coat. The retired journal positions stay reserved. The previous four aura slots have become three pigment traits and one marking. Earlier auras migrate to an existing compatible part with their rank. If a save has no eligible part the aura is discarded.
 
-Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots still load. Veined wings with the retired style keep their base stage and any local Aspect. Current journals use 125 or 128 part slots and 89, 94 or 97 path slots, including three reserved part positions and three reserved path positions. Equipping Whale body, Baleen head or Whale flukes uses the [97-slot format](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
+Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots still load. Veined wings and Blade crests with retired styles keep their base stage and any local Aspect. Current journals use 125 or 128 part slots and 89, 94, 97 or 99 path slots, including three reserved part positions and four reserved path positions. Whale styles need 97 slots. Hatchet crest and Twin crest use [99 slots](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
 
 | System | How the parts fit |
 | --- | --- |

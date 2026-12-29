@@ -386,7 +386,6 @@ namespace Wildform
             int fittedCount=mesh.Count;
             if(Has(Trait.Barbels)) BuildBarbels();
             if(Has(Trait.VeilFins)) VeilFins();
-            if(Has(Trait.Quills)) PufferQuills();
             if(genes.AspectCount>0)AspectMantles();
             if(flight) FlightRig();
             if(fitMoth) Flanks(true,true);
@@ -396,6 +395,8 @@ namespace Wildform
             int coatEnd=mesh.Count;
             if (HasLegs) LimbPairs();
             else MeasureBelly();
+            // Fit the last rows around the actual limb and fin sockets.
+            if(Has(Trait.Quills)) PufferQuills();
             if(Has(Trait.FlowMane)) FlowingMane();
             if(Has(Trait.Mane) || Has(Trait.FlowMane))ManeTrail();
             if(genes.AspectCount>0 || details.Count>0)

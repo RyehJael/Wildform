@@ -185,6 +185,11 @@ namespace Wildform.EditorTools
                 if(dense.AtSocket(accessory) is Trait old)dense=dense.With(old,0);
             foreach(var part in new[]{Streamlined,ManyEyes,Snout,Antlers,Haunches,TuftTail,MothWings,Mane,Rosettes,Fur})
                 dense=dense.Equip(part);
+            // A crest trades an antler control for two extra journal positions.
+            // Test both widths with the full, unpacked Aspect field.
+            var crested=Fill(dense.Equip(CranialBlade).With(Branch.TwinCrest,5));
+            Envelope(crested);
+            Rebuild(blank,crested);
             dense=Fill(dense);
             int plainSize=Envelope(dense);
             foreach(var part in Catalogue.Groups.SelectMany(g=>g))
@@ -192,6 +197,8 @@ namespace Wildform.EditorTools
                     dense=dense.WithAspect(part,Aspect.Moon,5).WithAspectBranch(part,AspectBranch.Eclipse,5);
             int packedSize=Envelope(dense);
             Require(packedSize<plainSize && dense.AspectCount>1,"packed aspect paths");
+            Envelope(Fill(full.Equip(CranialBlade).With(Branch.HatchetCrest,5)
+                .WithAspect(CranialBlade,Aspect.Moon,5).WithAspectBranch(CranialBlade,AspectBranch.Aurora,5)));
             full=Fill(full);
             int standardSize=Envelope(full);
             var allPaths=full;
@@ -354,17 +361,13 @@ namespace Wildform.EditorTools
         public static void Stages()
         {
             int count=0,corresponding=0;
-            foreach(var part in Catalogue.Groups.SelectMany(row=>row))
+            void CompareStages(Trait part,string name,Func<int,Genome> grow)
             {
-                if(!HasStageGeometry(part))continue;
-                var basis=new Genome();
-                if(Catalogue.Get(part).Slot==Slot.Feet)basis=basis.Equip(Striders);
-                if(part==FlowMane)basis=basis.Equip(ArchNeck);
                 Vector3[] previous=null;
                 for(int rank=1;rank<=Catalogue.MaxRank;rank++)
                 {
-                    string label=part+" stage "+rank;
-                    var points=Creature.StageGeometry(basis.With(part,rank),part);
+                    string label=name+" stage "+rank;
+                    var points=Creature.StageGeometry(grow(rank),part);
                     Require(points.Length>0,"empty "+label);
                     var box=new Bounds(points[0],Vector3.zero);
                     foreach(var p in points)box.Encapsulate(p);
@@ -387,6 +390,17 @@ namespace Wildform.EditorTools
                     previous=points;
                 }
             }
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row))
+            {
+                if(!HasStageGeometry(part))continue;
+                var basis=new Genome();
+                if(Catalogue.Get(part).Slot==Slot.Feet)basis=basis.Equip(Striders);
+                if(part==FlowMane)basis=basis.Equip(ArchNeck);
+                CompareStages(part,part.ToString(),rank=>basis.With(part,rank));
+            }
+            var crest=new Genome().With(CranialBlade,5);
+            foreach(var style in Branches.For(CranialBlade))
+                CompareStages(CranialBlade,style.Id.ToString(),rank=>crest.With(style.Id,rank));
             CheckSwimmerNeck(Form.All.Single(f=>f.Name=="Shark"));
             CheckSwimmerNeck(Variations.All.Single(f=>f.Name=="Dolphin"));
             Debug.Log($"Wildform base stage shapes passed. {count} transitions, {corresponding} normalized comparisons, "+

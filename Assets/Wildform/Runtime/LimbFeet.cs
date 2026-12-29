@@ -260,6 +260,10 @@ namespace Wildform
                             start.x+=side*localWidth*(.195f*armor+.144f*pillarSpread);
                             width+=localWidth*.094f*pillarSpread;
                         }
+                        // Seat the shoulders under the widening spine rows,
+                        // as with the shell rim. Keep the feet at their usual width.
+                        if(Has(Trait.Quills) && ape==0)
+                            elevation=Min(elevation,Lerp(.63f,.014f,Ease(1,5,genes[Trait.Quills])));
                         start.y=center.y+h*elevation;
                         float baseZ=f>.5f?z+.118f:z-.075f;
                         contactZ=Lerp(contactZ,baseZ,Ease(.61f,1.49f,spacing));

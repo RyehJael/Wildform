@@ -209,7 +209,7 @@ namespace Wildform
             new("Segmented body", Slot.Build, "Flex", ActionType.Guard, "Narrow the waist and ring the abdomen."),
             new("Thread legs", Slot.Legs, "Tripod step", ActionType.Leap, "Walk on three pairs of slender limbs."),
             new("Coiled tongue", Slot.Mouth, "Sip", ActionType.Bite, "Unroll a spiral tube to draw nectar."),
-            new("Blade crest", Slot.Crown, "Headwind", ActionType.Charge, "Sweep a single bony crest backward."),
+            new("Blade crest", Slot.Crown, "Headwind", ActionType.Charge, "Sweep a single scimitar-shaped blade back from the brow."),
             new("Button muzzle", Slot.Mouth, "Sniff", ActionType.Listen, "Grow soft cheeks and a button nose."),
             new("Runic bands", Slot.Marking, "Invoke", ActionType.Pulse, "Light bands of sigils across the skin."),
             new("Geode hide", Slot.Skin, "Refraction", ActionType.Guard, "Grow a faceted coat with shining seams."),
@@ -513,13 +513,18 @@ namespace Wildform
                 Has(Trait.Feelers) && Has(Trait.Tusks)) ? SavedParts : ReefParts;
         static int ReefPaths => SaveIndex(Branch.TallStance);
         static int UprightPaths => SaveIndex(Branch.Rorqual);
+        static int WhalePaths => SaveIndex(Branch.HatchetCrest);
         static int SavedPaths => Branches.SlotCount+2;
 
-        // Validate the former veined-wing style in its original slot before
-        // removing it. It could be the only reason for a shape field at all.
+        // A retired style can be the only reason for a shape field. Keep
+        // its original parent until the entire record has been validated.
+        const int RetiredCrestStyle=67;
         const int RetiredWingStyle=73;
-        static Trait StyleParent(int index)=>index==RetiredWingStyle
-            ?Trait.MothWings:Branches.Get((Branch)index).Parent;
+        static Trait StyleParent(int index)=>index switch {
+            RetiredCrestStyle=>Trait.CranialBlade,
+            RetiredWingStyle=>Trait.MothWings,
+            _=>Branches.Get((Branch)index).Parent
+        };
 
         // 'V' is outside the old alphabet. For a branching design, store a
         // pair of digits per eligible installed part, in permanent part order.
@@ -572,7 +577,7 @@ namespace Wildform
             for(int i=specializations.Length-1;i>=(int)Branch.TallStance;i--)
             {
                 if(specializations[i]==0)continue;
-                paths=i>=(int)Branch.Rorqual?SavedPaths:UprightPaths;
+                paths=i>=(int)Branch.HatchetCrest?SavedPaths:i>=(int)Branch.Rorqual?WhalePaths:UprightPaths;
                 break;
             }
             int width=PartWidth;
@@ -624,7 +629,7 @@ namespace Wildform
                 bool previous=length==105 && fields.Length==2 && (fields[1].Length==50 || fields[1].Length==65);
                 bool beforeReef=length==119 && (fields[1].Length==78 || fields[1].Length==80);
                 int paths=fields[1].Length;
-                bool current=CompleteWidth(length) && (paths==ReefPaths || paths==UprightPaths || paths==SavedPaths);
+                bool current=CompleteWidth(length) && (paths==ReefPaths || paths==UprightPaths || paths==WhalePaths || paths==SavedPaths);
                 if(fields.Length==4 && !current)return false;
                 if(!current && !beforeReef && !previous)return false;
             }
@@ -675,6 +680,8 @@ namespace Wildform
                     int index=i<68?i:i-2;
                     var parent=StyleParent(index);
                     if(!next.Has(parent) || !modern && fields[0][SaveIndex(parent)]!='5' || next.Path(parent)!=null)return false;
+                    // Path() cannot see a retired sibling in the same save.
+                    if(parent==Trait.CranialBlade && next.specializations[RetiredCrestStyle]!=0)return false;
                     next.specializations[index]=(byte)rank;
                 }
             }
@@ -763,6 +770,7 @@ namespace Wildform
             for(int i=0;i<next.aspects.Length;i++)
                 if(next.aspects[i]!=0 && !Aspects.Supports((Trait)i))next.aspects[i]=0;
             next.specializations[RetiredWingStyle]=0;
+            next.specializations[RetiredCrestStyle]=0;
             if(modern)next.MigrateShape();
             genome=next.Measure();
             return true;

@@ -42,7 +42,7 @@ namespace Wildform
                 Trait.Tusks=>SensorLabels[g[Branch.CurledTusks]>0?1:g[Branch.BladeTusks]>0?2:0],
                 Trait.Feelers=>SensorLabels[g[Branch.FanFeelers]>0?4:g[Branch.BeaconFeelers]>0?5:g[Branch.ClubFeelers]>0?6:3],
                 Trait.PlumeCrest=>CrestLabels[0],
-                Trait.CranialBlade=>CrestLabels[g[Branch.StormCrown]>0?2:1],
+                Trait.CranialBlade=>CrestLabels[g[Branch.HatchetCrest]>0?2:g[Branch.TwinCrest]>0?3:1],
                 _=>null
             };
             return labels?[i];

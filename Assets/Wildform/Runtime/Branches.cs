@@ -74,7 +74,7 @@ namespace Wildform
         Patchwork = 64,
         ClubFeelers = 65,
         SpearBeak = 66,
-        StormCrown = 67,
+        // 67 retired. Its journal slot is still read by Genome.
         FungalPlates = 68,
         FlameTail = 69,
         FrostTail = 70,
@@ -102,6 +102,8 @@ namespace Wildform
         Rorqual = 92,
         BaleenHead = 93,
         FlukeTail = 94,
+        HatchetCrest = 95,
+        TwinCrest = 96,
     }
 
     public sealed class BranchInfo
@@ -191,7 +193,6 @@ namespace Wildform
             new(Branch.Patchwork,Trait.Spots,"Reticulated coat","Dappled cover",ActionType.Guard,"Join dark patches with pale borders."),
             new(Branch.ClubFeelers,Trait.Feelers,"Clubbed feelers","Wind sense",ActionType.Listen,"Arch thin feelers with rounded tips."),
             new(Branch.SpearBeak,Trait.Beak,"Spear beak","Skewer",ActionType.Bite,"Lengthen the jaws to a fine point."),
-            new(Branch.StormCrown,Trait.CranialBlade,"Storm crest","Thunderhead",ActionType.Pulse,"Fork the crest into lightning bolts."),
             new(Branch.FungalPlates,Trait.Plates,"Fungal plates","Spore veil",ActionType.Pulse,"Stack gilled fungi along the ridge."),
             new(Branch.FlameTail,Trait.TuftTail,"Flaming tail","Fire whip",ActionType.Lash,"Ignite the brush with trailing flames."),
             new(Branch.FrostTail,Trait.TuftTail,"Frost tail","Ice cleave",ActionType.Lash,"Gather a cluster of ice at the tip."),
@@ -218,6 +219,8 @@ namespace Wildform
             new(Branch.Rorqual,Trait.Streamlined,"Whale body","Deep dive",ActionType.Glide,"Deepen the chest and taper the body aft."),
             new(Branch.BaleenHead,Trait.BroadHead,"Baleen head","Filter feed",ActionType.Bite,"Broaden the jaw and pleat the throat."),
             new(Branch.FlukeTail,Trait.CrescentTail,"Whale flukes","Power stroke",ActionType.Lash,"Spread two wide, horizontal tail lobes."),
+            new(Branch.HatchetCrest,Trait.CranialBlade,"Hatchet crest","Brow lift",ActionType.Listen,"Raise a broad hatchet blade with a slender spur behind it."),
+            new(Branch.TwinCrest,Trait.CranialBlade,"Twin crest","Paired display",ActionType.Guard,"Arch two thin crests over the eyes with a channel between them."),
         };
         static readonly Dictionary<Trait,BranchInfo[]> byParent=All.GroupBy(x=>x.Parent)
             .ToDictionary(x=>x.Key,x=>x.ToArray());

@@ -24,7 +24,8 @@ namespace Wildform.EditorTools
             Branch.FanFeelers=>new Vector3(14,-15),
             Branch.BeaconFeelers=>new Vector3(16,-18),
             Branch.ClubFeelers=>new Vector3(16,-14),
-            Branch.StormCrown=>new Vector3(14,-45),
+            Branch.HatchetCrest=>new Vector3(10,-67),
+            Branch.TwinCrest=>new Vector3(23,-38),
             _=>part switch {
                 Trait.Horn=>new Vector3(10,-42),
                 Trait.SweptHorns=>new Vector3(17,-31),
@@ -37,7 +38,10 @@ namespace Wildform.EditorTools
         };
 
         [MenuItem("Wildform/Check crown aspects")]
-        public static void Run()
+        public static void Run()=>RunChecks(false);
+        public static void CheckBlades()=>RunChecks(true);
+
+        static void RunChecks(bool bladesOnly)
         {
             var scene=EditorSceneManager.NewPreviewScene();
             var baked=new Mesh{indexFormat=IndexFormat.UInt32};
@@ -51,6 +55,7 @@ namespace Wildform.EditorTools
                 foreach(var part in Catalogue.Groups.SelectMany(page=>page))
                 {
                     if(Catalogue.Get(part).Slot!=Slot.Crown)continue;
+                    if(bladesOnly && part!=Trait.CranialBlade)continue;
                     void Check(Branch? variant)
                     {
                         try { Study(part,variant,group.transform,shader,baked); }
@@ -87,6 +92,9 @@ namespace Wildform.EditorTools
             var shapes=new HashSet<ulong>();
             var poses=new List<(string label,bool[] rest,bool[] travel,Quaternion[] motion)>();
             float closest=0;
+            bool[] lastRest=null,lastTravel=null;
+            float nearestStep=0;
+            string nearestLabel="";
             string pair="";
             void CheckStep(Creature c,int rank)
             {
@@ -140,7 +148,7 @@ namespace Wildform.EditorTools
                     baked.GetVertices(points);
                     foreach(int i in indices)
                         Require(float.IsFinite(points[i].sqrMagnitude),"invalid pose");
-                    if(rank!=5 || frame==2)continue;
+                    if(frame==2 || rank!=5 && part!=Trait.CranialBlade)continue;
                     var outline=TailOutline.Project(points,owners,model.triangles,part,
                         Quaternion.Euler(view-Vector3.up*(frame==6?0:24)));
                     Require(Array.IndexOf(outline,true)>=0,"empty outline");
@@ -151,6 +159,20 @@ namespace Wildform.EditorTools
                         else motion[joints.Length+i]=motion[i]*q;
                     }
                     if(frame==6){rest=outline;continue;}
+                    if(part==Trait.CranialBlade)
+                    {
+                        // The first rank of a specialization must also
+                        // visibly depart from the fully grown parent.
+                        if(lastRest!=null)
+                        {
+                            float step=.5f*(TailOutline.Overlap(rest,lastRest)+TailOutline.Overlap(outline,lastTravel));
+                            if(step>nearestStep){nearestStep=step;nearestLabel=label+" "+rank;}
+                            Require(step<.92f,$"negligible silhouette change ({step:P1})");
+                        }
+                        lastRest=rest;
+                        lastTravel=outline;
+                        if(rank!=5)continue;
+                    }
                     if(!fixedPalm)
                         Require(motion.Skip(joints.Length).Any(q=>Quaternion.Angle(q,Quaternion.identity)>.1f),
                             "no change in crown pose");
@@ -170,6 +192,12 @@ namespace Wildform.EditorTools
             }
             void Grow(Genome start,Aspect family,AspectBranch path)
             {
+                if(part==Trait.CranialBlade)
+                {
+                    var source=poses.Find(p=>p.label==family.ToString());
+                    lastRest=source.rest;
+                    lastTravel=source.travel;
+                }
                 Creature prev=new Creature(parent,start,shader);
                 try
                 {
@@ -192,6 +220,7 @@ namespace Wildform.EditorTools
                     Grow(basis.WithAspect(part,family,5),family,path.Id);
             }
             Debug.Log($"Wildform {name} crown passed. {shapes.Count} designs, {poses.Count} outlines. Closest {pair} {closest:P1}.");
+            if(part==Trait.CranialBlade)Debug.Log($"Wildform {name} closest adjacent silhouettes at {nearestLabel}, {nearestStep:P1}.");
         }
     }
 }

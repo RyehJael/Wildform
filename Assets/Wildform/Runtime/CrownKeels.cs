@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
@@ -7,252 +6,315 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // A sagittal blade changes the height of its web and the rake of
-        // its trailing teeth. A storm crest branches in pairs on either side
-        // of the same web. Neither draft lifts the roots off the skull.
-        int keelJoint;
-        void CrownKeel(Func<float,Vector3> spine,float charge,float span,float rise,float thickness,bool ridge)
-        {
-            var art=crestArt=new CrownArt(genes,Trait.CranialBlade);
-            float strength=art.Strength;
-            bool storm=charge>0;
-            Vector3 P(float y,float z)=>new(0,rise*y,span*z);
-            Vector3 Center(float t)
-            {
-                float b=Sin(PI*t), u=t*t, w=t*Sin(2*PI*t);
-                var parent=art.Family switch {
-                    Aspect.Fire=>P(1.57f*t-.176f*w,.974f*t-.061f*b),
-                    Aspect.Frost=>P(1.35f*t,1.13f*t),
-                    Aspect.Bloom=>P(1.7f*t+.173f*b,.87f*u),
-                    Aspect.Storm=>P(1.19f*t+.213f*w,1.461f*t),
-                    Aspect.Moon=>P(1.607f*t-.24f*b,1.05f*t+.213f*b),
-                    _=>P(1.51f*t+.14f*b,.824f*t)
-                };
-                var path=art.Path switch {
-                    AspectBranch.Phoenix=>P(2.24f*t-.119f*b,1.21f*t+.084f*w),
-                    AspectBranch.Caldera=>P(.96f*t+.219f*b,.931f*t),
-                    AspectBranch.Glacier=>P(1.951f*t,.719f*t),
-                    AspectBranch.Snowfall=>P(1.21f*t+.469f*b,1.26f*u),
-                    AspectBranch.Orchard=>P(1.76f*t+.232f*b,.668f*u+.072f*t),
-                    AspectBranch.Briar=>P(1.24f*t+.053f*t*Asin(.96f*Sin(12*t)),1.143f*t),
-                    AspectBranch.Tempest=>P(1.82f*t-.33f*w,.957f*t-.135f*b),
-                    AspectBranch.Lightning=>P(1.36f*t+.096f*t*Asin(.94f*Sin(12*t)),1.447f*t),
-                    AspectBranch.Aurora=>P(1.32f*t+.27f*b-.19f*w,1.63f*t),
-                    AspectBranch.Eclipse=>P(.913f*t+.691f*b,1.176f*t-.226f*b),
-                    AspectBranch.Daybreak=>P(2.17f*t+.137f*b,.49f*t),
-                    AspectBranch.Starfall=>P(1.22f*t+.292f*b,1.51f*u),
-                    _=>parent
-                };
-                var target=spine(0)+Vector3.Lerp(parent,path,art.At(t));
-                return Vector3.Lerp(spine(t),target,art.Grow(t)*(storm?.62f:1));
-            }
+        // These codes identify the fluting coordinates on a Crown surface.
+        enum CrestBlade { Scimitar=10, Chamber, Spur, Left, Right }
 
-            Vector2 Section(float t)
+        void BladeCrest()
+        {
+            var seat=Surface((Has(Trait.FlowMane) || Has(Trait.Spines)?-.65f:-.566f)*nose,PI*.5f);
+            int first=mesh.Count,joints=pivots.Count;
+            crestArt=new CrownArt(genes,Trait.CranialBlade);
+            int stage=genes[Trait.CranialBlade];
+            if(Has(Branch.TwinCrest))
             {
-                float crest=Sin(PI*t), f=1-t, growth=art.Grow(t);
-                float original=(1+.317f*crest)*Pow(f,.816f);
-                float Scallop(float center,float size)=>Rounded((t-center)/size);
-                float Tooth(float center,float size)=>Max(0,1-Abs(t-center)/size);
-                float body=art.Family switch {
-                    Aspect.Fire=>.372f*crest+.53f*Scallop(.381f,.104f)+.839f*Scallop(.643f,.136f),
-                    Aspect.Frost=>.364f*crest+1.12f*Tooth(.51f,.35f),
-                    Aspect.Bloom=>1.48f*Scallop(.496f,.294f),
-                    Aspect.Storm=>.322f*crest+.87f*Scallop(.34f,.141f)+.44f*Scallop(.747f,.187f),
-                    Aspect.Moon=>.866f*Scallop(.361f,.23f)+.164f*crest,
-                    _=>1.29f*Scallop(.543f,.244f)+.357f*Abs(Sin(5*PI*t))*crest
-                };
-                float path=art.Path switch {
-                    AspectBranch.Phoenix=>1.11f*Tooth(.451f,.224f)+.83f*Tooth(.681f,.136f)+.379f*crest,
-                    AspectBranch.Caldera=>1.24f*Scallop(.521f,.383f)+.14f*Abs(Sin(17*t)),
-                    AspectBranch.Glacier=>.67f*Tooth(.287f,.224f)+1.27f*Tooth(.667f,.317f),
-                    AspectBranch.Snowfall=>.91f*Scallop(.373f,.213f)+.693f*Scallop(.747f,.197f),
-                    AspectBranch.Orchard=>1.53f*Scallop(.621f,.289f)+.24f*crest,
-                    AspectBranch.Briar=>.39f*crest+.773f*Max(0,Sin(24*t))*crest,
-                    AspectBranch.Tempest=>1.39f*Scallop(.711f,.162f)+.44f*Scallop(.317f,.149f),
-                    AspectBranch.Lightning=>.19f*crest+.556f*Abs(Sin(17*t))*crest,
-                    AspectBranch.Aurora=>.57f*crest*(1+.44f*Sin(16*t)),
-                    AspectBranch.Eclipse=>.794f*Scallop(.39f,.171f)+.119f*crest,
-                    AspectBranch.Daybreak=>1.791f*Scallop(.461f,.424f)+.15f*Abs(Sin(8*PI*t)),
-                    AspectBranch.Starfall=>.72f*Tooth(.42f,.282f)+.23f*crest,
-                    _=>body
-                };
-                float breadth=Lerp(body,path,art.At(t))*Ease(1,.829f,t)+.437f*Pow(f,.83f);
-                float web=Lerp(original,breadth*(storm?.51f:.68f),growth);
-                return Sqrt(Ease(0,.196f,t))*new Vector2(.17f*width*Pow(f,.674f)*(1+.19f*growth),web*thickness);
+                int style=genes[Branch.TwinCrest];
+                BladePlate(CrestBlade.Left,style,stage,seat);
+                BladePlate(CrestBlade.Right,style,stage,seat);
             }
+            else if(Has(Branch.HatchetCrest))
+            {
+                int style=genes[Branch.HatchetCrest];
+                BladePlate(CrestBlade.Chamber,style,stage,seat);
+                BladePlate(CrestBlade.Spur,style,stage,seat);
+            }
+            else BladePlate(CrestBlade.Scimitar,stage,stage,seat);
+
+            // A long snout can change the seat without pulling a thin edge
+            // through the taper of the skull. Keep the joints in that frame.
+            float scale=Lerp(1,skullHeight,.61f);
+            Mount(first,seat,Quaternion.identity,new Vector3(Lerp(1,skullWidth,.65f),scale,scale),joints);
+            Bud(Trait.CranialBlade,first,seat);
+        }
+
+        // The two sides of a section can grow independently. In the vertical
+        // plates they follow the cutting and trailing edges. On the paired
+        // sails and the rear spur they run along the lower and upper margins.
+        readonly struct BladeSection
+        {
+            public readonly Vector3 Near,Far;
+            public readonly float Depth;
+            public BladeSection(Vector3 a,Vector3 b,float d){Near=a;Far=b;Depth=d;}
+            public Vector3 At(float v)=>Vector3.Lerp(Near,Far,.5f+.5f*v);
+        }
+
+        // The first cut happens in the bone itself. A fault, a rolled lip
+        // or a new sinus is visible even before the layers clear the plate.
+        // These contours recede with the plate when its growth opens out.
+        static BladeSection OpenSeams(BladeSection bone,CrestBlade part,Aspect family,float t,float k)
+        {
+            bool spur=part==CrestBlade.Spur;
+            bool pair=part is CrestBlade.Left or CrestBlade.Right;
+            bool upright=!spur && !pair;
+            bool axe=part==CrestBlade.Chamber;
+            float edge=Ease(.07f,.41f,t);
+            float crest=part switch {CrestBlade.Left or CrestBlade.Right=>.37f,CrestBlade.Chamber=>.74f,_=>.53f};
+            float Notch(float pos,float span)=>Max(0,1-Abs(t-pos)/span);
+            float Roll(float pos,float span)=>SmoothStep(0,1,Notch(pos,span));
+            float near=0,far=0,depth=0;
+            switch(family)
+            {
+                case Aspect.Fire:
+                    // The free edge forms a taller tongue above a cleft.
+                    far=.53f*Sin(14*t-2*crest)-.74f*Roll(crest+.15f,.089f);
+                    near=upright?.48f*Sin(12*t):0;
+                    break;
+                case Aspect.Frost:
+                    // A high cold front breaks along a succession of facets.
+                    far=.65f*Notch(crest,.096f)+.86f*Notch(crest+.19f,.11f)-.34f*Notch(crest-.13f,.11f);
+                    near=pair?0:.39f*Notch(.38f,.13f)+.61f*Notch(.67f,.105f);
+                    depth=.31f;
+                    break;
+                case Aspect.Bloom:
+                    // Split the rim between the folded bracts.
+                    far=.51f*Roll(crest-.13f,.23f)-.88f*Roll(crest+.043f,.13f)+.57f*Roll(crest+.21f,.18f);
+                    near=pair?0:.55f*Roll(.63f,.23f)-.46f*Roll(.41f,.092f);
+                    depth=.36f*Roll(.56f,.32f);
+                    break;
+                case Aspect.Storm:
+                    // A deep scoop separates the sheltered bank of wind.
+                    far=.82f*Roll(crest+.26f,.23f)-.88f*Roll(crest-.04f,.21f);
+                    near=upright?-.44f*Roll(.56f,.29f):0;
+                    break;
+                case Aspect.Moon:
+                    // The two margins bow into a deep concavity.
+                    far=pair?.6f*Roll(.22f,.18f)-1.12f*Roll(.61f,.37f):-.82f*Roll(.64f,.30f);
+                    near=pair?0:.67f*Roll(.59f,.37f)-.65f*Roll(.87f,.12f);
+                    depth=-.21f;
+                    break;
+                case Aspect.Sun:
+                    // Warm lobes push out from either side of a high vault.
+                    far=.78f*Roll(crest-.09f,.26f)+.53f*Roll(crest+.25f,.18f);
+                    near=upright?.54f*Roll(axe?.73f:.46f,.34f):0;
+                    depth=.31f;
+                    break;
+            }
+            float growth=Lerp(.63f,1,Ease(.2f,.48f,k))*edge;
+            Vector3 margin=(bone.Far-bone.Near)*(.5f*growth);
+            return new BladeSection(bone.Near-near*margin,bone.Far+far*margin,bone.Depth*(1+growth*depth));
+        }
+
+        void BladePlate(CrestBlade shape,int stage,int baseStage,Vector3 seat)
+        {
+            bool twin=shape is CrestBlade.Left or CrestBlade.Right;
+            bool spur=shape==CrestBlade.Spur;
+            bool hatchet=shape==CrestBlade.Chamber;
+            bool standing=!twin && !spur;
+            int side=shape==CrestBlade.Left?-1:twin?1:0;
+            var ink=crestArt;
+            bool magic=ink.Strength>0;
+            bool crowded=Has(Trait.FlowMane)||Has(Trait.Spines);
+            float stature=(stage-1)*.25f, adult=Ease(.1f,.6f,stature);
+            float myth=Ease(.5f,1,stature);
+            float bone=(baseStage-1)*.25f;
+            float length=nose*(crowded?.71f:HasSlot(Slot.Back)?.91f:1);
+            float high=height*(crowded?1.16f:1);
+            float gauge=width*(.75f+.25f*bone);
+            float lane=Has(Trait.Feelers)?.128f:HasSlot(Slot.Ears)?.18f:.215f;
+            // Seat the prong inside the rear wall, including when a branch
+            // leans the entire resonating chamber over the face.
+            float chamber=stage switch {1=>.38f,2=>.69f,3=>1.09f,4=>1.36f,_=>1.82f};
+            float spurRoot=.42f+.06f*adult;
+            // Anatomical units for the new growth. A pair of sails share
+            // the same pattern, reflected about the gap over the nose.
+            float reach=.275f+.725f*stature;
+            var offset=Vector3.right*(side*width*lane);
+            var scale=new Vector3((side==0?1:side)*gauge*(Has(Trait.Feelers)?1.27f:1.86f),
+                high*2.04f,length*1.92f)*reach;
+            Vector3 Local(Vector3 p)=>offset+Vector3.Scale(scale,p);
+            float convert=Ease(.03f,.98f,ink.Strength);
+            BladeSection CrossSection(CrestBlade part,float t)
+            {
+                float f=1-t, bell=Sin(PI*t);
+                bool upright=part is CrestBlade.Scimitar or CrestBlade.Chamber;
+                float h,center,radius,depth;
+                float x=0,flare=0;
+                // Contact at the foot, followed by one of three different
+                // growth histories. Stage three is the anatomical landmark.
+                if(part==CrestBlade.Scimitar)
+                {
+                    // A nasal boss acquires an upright cutting edge, then
+                    // the high tip draws back into a long recurved sabre.
+                    float rise=stage switch {1=>.37f,2=>.68f,3=>1.16f,4=>1.54f,_=>2.15f};
+                    float sweep=stage switch {1=>.035f,2=>.26f,3=>.73f,4=>1.24f,_=>1.81f};
+                    h=rise*t;
+                    center=sweep*(.05f*t+.95f*t*t)-(.016f+.24f*myth)*Sin(Tau*t)*bell;
+                    radius=(.305f+.075f*stature)*Pow(f,.48f+.28f*adult)*
+                        (1+(.14f+.65f*adult)*t+myth*(1.31f*bell*bell-.56f*Sin(Tau*t)));
+                    depth=gauge*(.105f+.045f*stature)*Pow(f,.45f+.34f*adult);
+                }
+                else if(part==CrestBlade.Chamber)
+                {
+                    // The rear wall pinches in above the prong, while the
+                    // forehead blooms forward into the broad axe head.
+                    h=chamber*t;
+                    center=-(.05f+.32f*adult+.23f*myth)*t*t+.11f*bell-.08f*myth*Sin(Tau*t);
+                    float crown=Ease(.26f,.81f,t);
+                    radius=(.29f+.082f*bone+adult*(.32f*crown-.099f*bell)+
+                        myth*(.16f*crown+.114f*Sin(PI*3*t)))*Sqrt(1-Pow(t,3+7*adult));
+                    depth=gauge*(.134f+.052f*stature)*Sqrt(1-t*t)*(1+.39f*crown);
+                }
+                else if(part==CrestBlade.Spur)
+                {
+                    float reach=stage switch {1=>.27f,2=>.55f,3=>.89f,4=>1.41f,_=>1.94f};
+                    h=reach*t;
+                    center=(.077f+.086f*bone)*t+myth*(.63f*t*t-.14f*bell);
+                    radius=(.098f+.127f*stature)*Pow(f,.71f)*(1+myth*.97f*Sin(PI*2*t)*Sin(PI*2*t));
+                    depth=gauge*.107f*Pow(f,.62f);
+                }
+                else
+                {
+                    // Two separate crests follow the nasal bones from low
+                    // ridges to rounded, thin fans with a scooped rear edge.
+                    float run=stage switch {1=>.53f,2=>.81f,3=>1.11f,4=>1.43f,_=>1.85f};
+                    float rise=stage switch {1=>.27f,2=>.47f,3=>.72f,4=>.96f,_=>1.34f};
+                    h=run*t;
+                    float arch=Pow(Max(0,bell),.68f-.27f*adult);
+                    float top=rise*arch*(.69f+.63f*t+myth*(.25f*bell-.25f*Sin(3*PI*t)+.22f*Sin(5*PI*t)));
+                    float root=-.068f-.115f*arch+myth*.77f*Ease(.46f,1,t);
+                    center=root+top*.5f;
+                    radius=top*.5f;
+                    x=side*width*lane*(.81f+.39f*t+.17f*bone);
+                    flare=side*width*(.048f+.16f*adult+.34f*myth)*arch*(.67f+.53f*t);
+                    depth=gauge*(.061f+.037f*stature)*arch;
+                }
+                float foot=upright?Sqrt(Ease(0,.135f,t)):part==CrestBlade.Spur?Sqrt(Ease(0,.092f,t)):1;
+                float near=center-radius*foot,far=center+radius*foot;
+                float d=depth*foot;
+                BladeSection original;
+                if(upright)
+                {
+                    float y=high*(h-.156f);
+                    float Z(float z)=>length*(z>0?z:z*(.95f-.14f*myth));
+                    original=new BladeSection(new Vector3(0,y,Z(near)),new Vector3(0,y,Z(far)),d);
+                }
+                else if(part==CrestBlade.Spur)
+                    original=new BladeSection(new Vector3(0,high*near,length*h),
+                        new Vector3(0,high*far,length*h),d);
+                else
+                {
+                    float z0=length*h-nose*(.24f+.19f*adult);
+                    if(Has(Trait.Feelers))flare*=.57f;
+                    original=new BladeSection(new Vector3(x,high*near,z0),new Vector3(x+flare,high*far,z0),d);
+                }
+                if(!magic)return original;
+                if(convert<1)original=OpenSeams(original,part,ink.Family,t,ink.Strength);
+
+                // The plate itself contracts to a supporting rib as the
+                // new surfaces unfold. Leave a solid foot under the skin.
+                Vector3 mid,span;
+                float blade=Max(0,bell);
+                if(upright)
+                {
+                    bool axe=part==CrestBlade.Chamber;
+                    mid=new Vector3(0,Lerp(-.067f,axe?.42f:.51f,t),axe?-.12f*t*t:.42f*t*t);
+                    span=Vector3.forward*((axe?.143f:.087f)*foot*Sqrt(f)*(1+.43f*blade));
+                }
+                else if(part==CrestBlade.Spur)
+                {
+                    mid=new Vector3(0,.10f*t*t,.43f*t);
+                    span=Vector3.up*(.056f*foot*Sqrt(f));
+                }
+                else
+                {
+                    mid=new Vector3(.049f*blade,-.04f+.11f*t*t+.154f*blade,-.19f+.70f*t);
+                    span=new Vector3(.05f,.183f,0)*blade;
+                }
+                return new BladeSection(Vector3.Lerp(original.Near,Local(mid-span),convert),
+                    Vector3.Lerp(original.Far,Local(mid+span),convert),d*Lerp(1,.58f,convert));
+            }
+            if(spur)seat+=CrossSection(CrestBlade.Chamber,spurRoot).At(.17f);
 
             int first=mesh.Count;
-            keelJoint=Joint("Crest keel",Center(.127f),head);
-            Skin Bind(float t)=>new Skin(head,keelJoint,Ease(.085f,.281f,t));
-            Color Paint(float t,float a)
+            int root=head,tip=head;
+            if(magic)
             {
-                float face=Abs(Sin(a));
-                float line=.076f*Sin(31*t+11*face);
-                float pigment=.24f+.283f*t+.317f*Pow(face,5)+.143f*Abs(Cos(a*2))+line;
-                return Mix(Colors.Base,art.Paint(pigment),art.Grow(t));
+                int parent=spur?crestRays[0].root:head;
+                root=Joint("Crest "+shape+" base",seat+CrossSection(shape,twin?.4f:.11f).At(twin?-1:0),parent);
+                tip=Joint("Crest "+shape+" lip",seat+CrossSection(shape,twin?.54f:.59f).At(0),root);
+                crestRays.Add((root,tip,side,spur?.51f:twin?.18f*side:0));
             }
-            // At a jagged cut the local tangent can reverse across a
-            // single ring. Spread the web over the chord of the whole
-            // crest, retaining the profile without folding its surface.
-            const int rings=82,sides=26;
-            var axis=(Center(1)-Center(0)).normalized;
-            var normal=Vector3.Cross(axis,Vector3.right).normalized;
+            Skin Bind(float u)
+            {
+                if(!magic)return head;
+                int support=spur?crestRays[0].root:head;
+                return u<.52f?new Skin(support,root,Ease(.085f,.46f,u)):new Skin(root,tip,Ease(.54f,.93f,u));
+            }
+
+            // Raised flutes grow out of the bone. Their axes follow the
+            // sweep of the scimitar, the resonating cavity, or the spread
+            // of the sails. The material uses the same section coordinates.
+            const int rings=92,sides=40;
+            var baseTint=Mix(Colors.Ink,Hex(twin?0x142e41:0x492032),.72f);
+            var field=Mix(Colors.Accent,Hex(hatchet?0x008e92:twin?0xe52131:0xc01741),.89f);
+            var amber=Mix(Hex(0xf09938),Colors.Accent,.18f);
+            var edge=Mix(Hex(0xffedb1),Colors.Belly,.19f);
             for(int i=0;i<=rings;i++)
             {
-                float t=i/(float)rings;
-                var size=Section(t);
-                var center=Center(t);
-                var skin=Bind(t);
+                float t=.5f-.5f*Cos(PI*i/rings);
+                var rib=CrossSection(shape,t);
+                float arch=Sin(PI*t);
+                float sweep=Sin(Tau*t);
                 int start=mesh.Count;
                 for(int j=0;j<sides;j++)
                 {
-                    float a=2*PI*j/sides,x=Cos(a),y=Sin(a);
-                    var p=center+Vector3.right*(size.x*x)+normal*(size.y*y);
-                    mesh.Point(p,Paint(t,a),skin,Finish.Enamel,x,y,t);
+                    float a=Tau*j/sides,u=Cos(a),v=Sin(a);
+                    var p=rib.At(v);
+                    float across=.5f+.5f*v;
+                    float face=twin?across:t;
+                    float axis=twin?(t-.45f)*(.48f+.65f*across)+.065f*v*v:
+                        hatchet?.49f*v+.22f*sweep-.15f*arch:
+                        spur?.38f*v+.22f*t:.52f*v+.24f*arch-.11f*sweep;
+                    float groove=Pow(.5f+.5f*Cos(Tau*axis*(twin?7:4)),3);
+                    float vein=1-Ease(.014f,.095f,Abs(axis+.08f));
+                    float keel=Ease(.55f,.79f,Abs(v))*(1-Ease(.8f,.96f,Abs(v)));
+                    float relief=.26f+.38f*adult+.36f*myth;
+                    p.x+=u*rib.Depth*(1+relief*(.42f*vein+.22f*groove+.4f*keel));
+                    float band=Ease(.22f,.82f,face+.17f*groove);
+                    var color=Mix(baseTint,field,.27f+.73f*band);
+                    float gold=hatchet?.23f*band*band:twin?.59f*band*across:.28f*(1-across)*band;
+                    color=Mix(color,amber,gold+relief*(.23f*groove+.51f*keel));
+                    color=Mix(color,baseTint,.63f*Ease(.79f,.9f,Abs(v)));
+                    float rim=Ease(.904f,.99f,Abs(v));
+                    float gild=Ease(.79f,.99f,face);
+                    color=Mix(color,Mix(amber,edge,gild),rim+myth*(.55f*vein+.23f*gild));
+                    if(magic)
+                    {
+                        float pigment=.16f+.35f*face+.13f*groove+.13f*vein+.16f*keel+.38f*rim;
+                        var baseColor=ink.Paint(pigment);
+                        if(ink.Family==Aspect.Bloom)
+                        {
+                            // Keep the supporting stalk green under the
+                            // flowers. Only the Briar path grows heartwood.
+                            var stalk=Mix(Hex(0x124d37),Hex(0x91c433),pigment);
+                            float wood=ink.Path==AspectBranch.Briar?ink.Power:0;
+                            baseColor=Mix(stalk,Mix(Hex(0x431b25),Hex(0x8c4220),pigment),wood);
+                        }
+                        color=Mix(color,baseColor,ink.Grow(face));
+                    }
+                    float weight=twin?across*Ease(0,.24f,arch)+.32f*Ease(.56f,1,t)*myth:t;
+                    mesh.Point(seat+p,color,Bind(weight),Finish.Enamel,u,v,t);
                 }
-                if(i>0)mesh.Band(start-sides,sides);
-                if(i==0 || i==rings)mesh.Pole(start,sides,i==0?-axis:axis);
+                if(i>0)mesh.Band(start-sides,sides,standing);
+                if(i==0 || i==rings)
+                    mesh.Pole(start,sides,(standing?Vector3.up:Vector3.forward)*(i==0?-1:1));
             }
-            DetailRange(first,Detail.Crown);
-            int count=storm?2+(genes[Branch.StormCrown]+1)/2:Max(2,genes[Trait.CranialBlade]-1);
-            for(int j=0;j<count;j++)
+            DetailRange(first,Detail.Crown,(float)shape,ink.Family==Aspect.Bloom?CrestCanvas.Stalk:myth);
+            if(magic)
             {
-                float f=j/(float)(count-1);
-                float t=.332f+.46f*f;
-                var root=Center(t);
-                if(storm)
-                {
-                    float spread=(.314f+.31f*charge)*(HasSlot(Slot.Ears)?.67f:1);
-                    float height=(.493f+.54f*charge)*(1-.319f*f);
-                    for(int s=-1;s<=1;s+=2)CrestProng(root,s,j,f,spread,height,ridge);
-                }
-                else CrestTooth(root,j,f,thickness,ridge);
+                var canvas=new CrestCanvas(this,shape,seat+offset,scale,
+                    t=>CrossSection(shape,t),offset,Bind);
+                canvas.Grow();
             }
-        }
-
-        // The edge grows out of the keel as a sequence of cut lobes. The
-        // first lobe is the lowest and takes the load of the following ones.
-        void CrestTooth(Vector3 root,int j,float f,float thickness,bool ridge)
-        {
-            var art=crestArt;
-            float reach=(1.74f-.419f*f)*thickness*(ridge?.689f:1);
-            Vector3 Point(float u)
-            {
-                float b=Sin(u*PI), d=u*u, k=.68f+.32f*f;
-                Vector3 Edge(float x,float y,float z)=>new(x*u,y*(ridge?1.28f:1),z*(ridge?.59f:1));
-                var natural=Edge(0,d*(.063f+.537f*f),u+.27f*b);
-                var body=art.Family switch {
-                    Aspect.Fire=>Edge(.086f*Sin(4*u+j),1.43f*u+.23f*f*d,.276f*d-.176f*b),
-                    Aspect.Frost=>Edge(.21f*Cos(PI*j),u*(.026f+.44f*f),u*1.67f),
-                    Aspect.Bloom=>Edge(.461f*Cos(j*PI),1.267f*d,u+.447f*b),
-                    Aspect.Storm=>Edge(.47f*Sin(6*u+f),.375f*u-.39f*b,1.894f*u),
-                    Aspect.Moon=>Edge(.167f*b,1.36f*d,u+.329f*b),
-                    _=>Edge(.197f*Cos(j*PI),u*(2.18f-1.81f*f),u*(1.81f*f-.56f))
-                };
-                var path=art.Path switch {
-                    AspectBranch.Phoenix=>Edge(.39f*Cos(j*PI),1.89f*d,1.832f*u+.273f*b),
-                    AspectBranch.Caldera=>Edge(.088f*Cos(PI*j),.182f*d,.97f*u),
-                    AspectBranch.Glacier=>Edge(.581f*Cos(PI*j),u*(1.132f+.52f*f),.89f*u),
-                    AspectBranch.Snowfall=>Edge(.174f*Cos(PI*j),.423f*b-.178f*d,1.14f*u),
-                    AspectBranch.Orchard=>Edge(.711f*Cos(j*PI),1.18f*d+.07f*b,1.09f*u+.117f*b),
-                    AspectBranch.Briar=>Edge(.21f*Cos(j*PI),.818f*d+.29f*b,-.49f*k*u+.161f*b),
-                    AspectBranch.Tempest=>Edge(.443f*Sin(u*PI),.289f*d-.41f*b,1.359f*u+.35f*b),
-                    AspectBranch.Lightning=>Edge(.37f*Cos(PI*j),.58f*f*u+.174f*u*Asin(.94f*Sin(13*u)),1.94f*u),
-                    AspectBranch.Aurora=>Edge(.45f*Sin(7*u+j),.33f*u*Sin(6*u+j)+.34f*d,2.21f*u),
-                    AspectBranch.Eclipse=>Edge(.87f*Cos(PI*j)*b,-.367f*d+.211f*b,1.49f*u+.548f*b),
-                    AspectBranch.Daybreak=>Edge(.144f*Cos(j*PI),.493f*u+.851f*f*u,1.39f*u),
-                    AspectBranch.Starfall=>Edge(.232f*Cos(j*PI),.447f*b-.17f*d,u*(2.779f-1.031f*f)),
-                    _=>body
-                };
-                return root+reach*Vector3.Lerp(natural,Vector3.Lerp(body,path,art.At(u)),art.Grow(u));
-            }
-            KeelRay(Point,j,0,f,1.16f,Vector3.right);
-        }
-
-        // Paired growths express the same Aspect laterally, opening above
-        // the brow. Station is measured from the forehead toward the nape.
-        void CrestProng(Vector3 root,int side,int j,float f,float spread,float height,bool ridge)
-        {
-            var art=crestArt;
-            Vector3 Point(float u)
-            {
-                float b=Sin(PI*u),d=u*u,lick=u*Sin(8*u+f*4);
-                float bolt=u*Asin(.974f*Sin(11*u+f));
-                float z=(.135f+.229f*f)*u;
-                Vector3 Ray(float x,float y,float trail)=>new(side*spread*x,height*y,(ridge?.46f:1)*trail);
-                var natural=Ray(u*(1-.31f*f)+.228f*bolt,u,z);
-                var body=art.Family switch {
-                    Aspect.Fire=>Ray(1.29f*u+.264f*lick,u*(1.39f-.77f*f),z+.13f*lick),
-                    Aspect.Frost=>Ray(u*(1.544f-f),u*(.61f+1.07f*f),z),
-                    Aspect.Bloom=>Ray(.341f*u+.63f*b,u*(1.31f-.637f*f),.43f*d),
-                    Aspect.Storm=>Ray(1.66f*u,u*(1.391f-.751f*f)-.191f*lick,z+.25f*b),
-                    Aspect.Moon=>Ray(.67f*u+.789f*b,1.13f*u+.48f*f*d,z-.21f*b),
-                    _=>Ray(u*(1.76f-.984f*f),u*(.73f+.811f*f),z)
-                };
-                var path=art.Path switch {
-                    AspectBranch.Phoenix=>Ray((1.833f-.83f*f)*d+.216f*lick,1.88f*u-.87f*f*d,.45f*u),
-                    AspectBranch.Caldera=>Ray((1.15f-.61f*f)*u,.612f*u+.164f*b,z),
-                    AspectBranch.Glacier=>Ray(.719f*u+.17f*Cos(j*PI)*d,1.94f*u-.786f*f*u,z),
-                    AspectBranch.Snowfall=>Ray((1.324f-.574f*f)*u,.74f*u+.49f*b,.573f*d),
-                    AspectBranch.Orchard=>Ray(1.676f*d+.226f*b,.961f*u-.346f*f*d,z-.14f*b),
-                    AspectBranch.Briar=>Ray(.74f*u+.317f*bolt,u*(1.169f+.318f*Cos(j*PI)),z),
-                    AspectBranch.Tempest=>Ray(1.06f*u+.579f*lick,1.61f*u-.547f*f*d,.629f*u-.211f*b),
-                    AspectBranch.Lightning=>Ray(1.71f*u+.391f*bolt,1.178f*u-.54f*f*u,z-.136f*bolt),
-                    AspectBranch.Aurora=>Ray(1.294f*u+.24f*lick,.963f*u+.238f*lick,1.45f*d),
-                    AspectBranch.Eclipse=>Ray(1.511f*u+.334f*b,1.47f*u-1.066f*d+.394f*b,z+.184f*lick),
-                    AspectBranch.Daybreak=>Ray((1.34f-.84f*f)*u,(1.234f+.13f*f)*u,z),
-                    AspectBranch.Starfall=>Ray((1.981f-.81f*f)*u,.538f*u+.421f*b,.97f*d),
-                    _=>body
-                };
-                return root+Vector3.Lerp(natural,Vector3.Lerp(body,path,art.At(u)),art.Grow(u));
-            }
-            KeelRay(Point,j,side,f,1,Vector3.forward);
-        }
-
-        void KeelRay(Func<float,Vector3> path,int j,int side,float f,float scale,Vector3 across)
-        {
-            var art=crestArt;
-            int id=crestRays.Count;
-            int first=mesh.Count;
-            int socket=Joint("Crest root "+id,path(.054f),keelJoint);
-            int tip=Joint("Crest ray "+id,path(.543f),socket);
-            crestRays.Add((socket,tip,side,f));
-            Skin Bind(float t)=>t<.31f?new Skin(keelJoint,socket,Ease(.02f,.279f,t)):
-                new Skin(socket,tip,Ease(.417f,.814f,t));
-            Vector2 Profile(float t)
-            {
-                float end=1-t,b=Sin(t*PI),rim=Rounded((t-.691f)/.24f);
-                float narrow=Pow(end,.74f);
-                float parent=art.Family switch {
-                    Aspect.Fire=>narrow*(1.12f+.31f*Sin(11*t)),
-                    Aspect.Frost=>Min(1,3.54f*end)*(.89f+.281f*t),
-                    Aspect.Bloom=>Sqrt(end)*(.737f+1.481f*b),
-                    Aspect.Storm=>narrow*(.63f+.47f*rim),
-                    Aspect.Moon=>narrow*(1.03f+.443f*b),
-                    _=>narrow*(.721f+1.32f*rim)
-                };
-                float cut=art.Path switch {
-                    AspectBranch.Phoenix=>narrow*(1.182f+.49f*rim),
-                    AspectBranch.Caldera=>Min(1,7*end)*1.616f,
-                    AspectBranch.Glacier=>Min(1,3.41f*end)*(1.21f+.477f*t),
-                    AspectBranch.Snowfall=>Sqrt(end)*(.91f+1.46f*rim),
-                    AspectBranch.Orchard=>Sqrt(end)*(.691f+2.1f*rim),
-                    AspectBranch.Briar=>narrow*(1.13f+.843f*Max(0,Sin(22*t))),
-                    AspectBranch.Tempest=>narrow*(.59f+.73f*b),
-                    AspectBranch.Lightning=>Pow(end,.842f)*(.671f+.63f*Abs(Sin(15*t))),
-                    AspectBranch.Aurora=>Sqrt(end)*(.842f+.336f*Sin(t*12+j)),
-                    AspectBranch.Eclipse=>narrow*(.53f+.23f*Sin(7*t)),
-                    AspectBranch.Daybreak=>Sqrt(end)*(.96f+1.54f*b),
-                    AspectBranch.Starfall=>Pow(end,.991f)*(.741f+.54f*rim),
-                    _=>parent
-                };
-                float breadth=Lerp(narrow,Lerp(parent,cut,art.At(t)),art.Grow(t))*Sqrt(Ease(0,.22f,t));
-                return scale*breadth*(side==0?new Vector2(.076f*width,.106f):new Vector2(.086f,.094f));
-            }
-            Color Shade(float t)=>Mix(Colors.Accent,art.Paint(.341f+.63f*t),art.Grow(t));
-            mesh.Tube(path,Profile,Shade,Bind,Finish.Enamel,41,12,across,.051f*art.Strength,
-                (t,a)=>Mix(Shade(t),art.Light,art.Grow(t)*Pow(Abs(Sin(a)),7)*.41f));
-            DetailRange(first,Detail.Crown,Repeat(f*.619f+.123f*side,1),.018f*art.Strength);
         }
     }
 }

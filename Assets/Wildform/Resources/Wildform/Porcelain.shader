@@ -42,6 +42,9 @@ Shader "Wildform/Porcelain"
     void AspectFlutter(inout float3 p,float4 detail,float element,float path,float across)
     {
         if(_AspectCue.w<1.5 || detail.w<=0 || detail.x<.5)return;
+        // Blade plates move on the crest joints. Their fourth channel
+        // carries the growth of the enamel inlay, never wind amplitude.
+        if(detail.x==63 && detail.z>=10 && detail.z<=14)return;
         if(detail.x>=78)
         {
             // Tail film uses its joint chain alone (zero sway). The paired
@@ -351,6 +354,7 @@ Shader "Wildform/Porcelain"
             #include "Pigment.hlsl"
             #include "AspectSurface.hlsl"
             #include "AntlerSurface.hlsl"
+            #include "BladeSurface.hlsl"
 
             struct Input
             {
@@ -523,6 +527,9 @@ Shader "Wildform/Porcelain"
                 }
                 [branch] if(mode==63)
                 {
+                    [branch] if(i.detail.z>9.5 && i.detail.z<14.5)
+                        return BladeSurface(c,n,v,i.param.xy,i.detail,i.element,i.path);
+
                     // The grooves follow the actual winding and growth
                     // coordinates of each tooth, vane, comb or horn.
                     float4 groove=float4(14,i.detail.y,0,0);

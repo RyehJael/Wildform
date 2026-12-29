@@ -16,7 +16,7 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, BladeCrests, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths, PufferSpines }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
@@ -25,6 +25,10 @@ namespace Wildform.EditorTools
 
         [MenuItem("Wildform/Render crown portraits")]
         public static void RenderCrownPaths()=>RenderCatalogue(Selection.CrownPaths);
+
+        [MenuItem("Wildform/Render blade crest portraits")]
+        public static void RenderBladeCrests()=>RenderCatalogue(Selection.BladeCrests);
+        public static void RenderPufferSpines()=>RenderCatalogue(Selection.PufferSpines);
 
         [MenuItem("Wildform/Render shell portraits")]
         public static void RenderShellPaths()=>RenderCatalogue(Selection.ShellPaths);
@@ -74,13 +78,23 @@ namespace Wildform.EditorTools
                     RenderSheet(camera,parent.transform,output,false);
                     RenderSheet(camera,parent.transform,output,false,true);
                 }
-                if(selection is Selection.All or Selection.CrownPaths or Selection.MouthAndFootPaths)
+                if(selection is Selection.BladeCrests or Selection.PufferSpines)
+                {
+                    var part=selection==Selection.BladeCrests?Trait.CranialBlade:Trait.Quills;
+                    RenderSheet(camera,parent.transform,output,false,only:part);
+                    if(part==Trait.Quills)RenderSheet(camera,parent.transform,output,false,aspectPart:part);
+                    else RenderSheet(camera,parent.transform,output,false,paths:true,only:part);
+                    RenderSheet(camera,parent.transform,output,true,only:part);
+                    RenderSheet(camera,parent.transform,output,true,variations:true,only:part);
+                }
+                if(selection is Selection.All or Selection.CrownPaths or Selection.BladeCrests or Selection.MouthAndFootPaths)
                 {
                     foreach(var page in Catalogue.Groups)
                     foreach(var part in page)
                     {
                         bool selected=Catalogue.Get(part).Slot switch {
-                            Slot.Crown=>selection is Selection.All or Selection.CrownPaths,
+                            Slot.Crown=>selection is Selection.All or Selection.CrownPaths ||
+                                selection==Selection.BladeCrests && part==Trait.CranialBlade,
                             Slot.Mouth or Slot.Feet=>selection is Selection.All or Selection.MouthAndFootPaths,
                             _=>false
                         };
@@ -224,7 +238,8 @@ namespace Wildform.EditorTools
             }
         }
 
-        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,Trait? aspectPart=null,Branch? variant=null,int profile=0)
+        static void RenderSheet(Camera camera,Transform parent,string output,bool forms,bool paths=false,bool variations=false,
+            Trait? aspectPart=null,Branch? variant=null,int profile=0,Trait? only=null)
         {
             bool aspects=aspectPart.HasValue;
             bool shell=aspectPart==Trait.Shell;
@@ -238,12 +253,14 @@ namespace Wildform.EditorTools
             bool wing=aspectPart is Trait.Wings or Trait.BatWings or Trait.MothWings;
             bool fin=aspectPart is Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins or Trait.VeiledFins;
             var examples=variations?Variations.All:Form.All;
+            if(forms && only.HasValue && !System.Array.Exists(examples,f=>f.Genome.Has(only.Value)))return;
             int count=aspects?AspectBranches.All.Length:paths?Branches.All.Length:forms?examples.Length:Catalogue.PartCount;
             int columns=aspects?WildformGame.AspectColumns:variations?WildformGame.VariationColumns:paths?Branches.Columns:forms?Form.Columns:Catalogue.PartColumns;
             int rows=paths?Branches.Rows:(count+columns-1)/columns;
             int w=forms?400:paths?200:164, h=forms?320:paths?200:164;
             var sheet=new Texture2D(columns*w,rows*h,TextureFormat.RGBA32,false);
             sheet.SetPixels32(new Color32[sheet.width*sheet.height]);
+            var painted=new List<int>();
             // The premultiplied effects include pure light with zero coverage.
             // Bake them over the same dark plate as the selector before masking.
             camera.backgroundColor=aspects?Tints.Hex(0x123531):Color.clear;
@@ -254,9 +271,26 @@ namespace Wildform.EditorTools
             camera.aspect=w/(float)h;
             try
             {
+                if(only.HasValue)
+                {
+                    // Read the original, uncompressed artwork. Keep the other
+                    // tiles pixel-identical, including their feathered alpha.
+                    var original=variations?"Variations":forms?"Portraits":paths?"Paths":"Parts";
+                    if(!sheet.LoadImage(File.ReadAllBytes(Path.Combine(output,original+".png"))) ||
+                        sheet.width!=columns*w || sheet.height!=rows*h)
+                        throw new System.InvalidOperationException("Render the full catalogue after a grid resize.");
+                    if(paths)
+                    {
+                        var empty=new Color[w*h];
+                        for(int n=0;n<columns*rows;n++)
+                            if(Branches.Get((Branch)n)==null)
+                                sheet.SetPixels(n%columns*w,(rows-1-n/columns)*h,w,h,empty);
+                    }
+                }
                 for(int i=0;i<count;i++)
                 {
                     var part=aspectPart??(paths?Branches.All[i].Parent:Catalogue.PartAt(i));
+                    if(only.HasValue && (forms?!examples[i].Genome.Has(only.Value):part!=only.Value))continue;
                     var g=forms?examples[i].Genome:new Genome().With(part,Catalogue.MaxRank);
                     if(paths)g=g.With(Branches.All[i].Id,Catalogue.MaxRank);
                     if(aspects)
@@ -343,7 +377,7 @@ namespace Wildform.EditorTools
                         if(g[Branch.CobraHood]>0){angle=25;elevation=14;}
                         if(g[Branch.ViperHead]>0){angle=51;elevation=39;}
                     }
-                    if(!forms && (part==Trait.Coil || part==Trait.ButtonSnout || part==Trait.CranialBlade ||
+                    if(!forms && (part==Trait.Coil || part==Trait.ButtonSnout ||
                         part==Trait.Filaments ||
                         part==Trait.TuftTail))
                     {
@@ -356,6 +390,12 @@ namespace Wildform.EditorTools
                     if(!forms && part==Trait.VeiledFins){angle=37;elevation=48;size=0;}
                     if(!forms && part==Trait.ForkedTail){angle=55;elevation=24;size=0;}
                     var rot=Quaternion.Euler(elevation,-angle,0);
+                    bool blade=!forms && !aspects && part==Trait.CranialBlade;
+                    if(blade)
+                    {
+                        rot=Quaternion.Euler(CrownAspectValidation.View(part,g.Path(part)?.Id));
+                        size=0;
+                    }
                     if(aspects)
                     {
                         // A three-quarter view keeps the ruff open. Turn further
@@ -410,7 +450,18 @@ namespace Wildform.EditorTools
                             c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
                             surface=posed;
                         }
-                        foreach(var point in surface.vertices)
+                        var vertices=surface.vertices;
+                        if(blade)
+                        {
+                            // Frame both plates of a twin crest. Keep the
+                            // skull visible at the root for scale and direction.
+                            var crest=new List<Vector3>();
+                            foreach(var span in c.AttachmentRanges())
+                                if(span.part==part)
+                                    for(int j=span.first;j<span.end;j++)crest.Add(vertices[j]);
+                            vertices=crest.ToArray();
+                        }
+                        foreach(var point in vertices)
                         {
                             var p=inverse*point;
                             low=Vector3.Min(low,p);
@@ -418,10 +469,11 @@ namespace Wildform.EditorTools
                         }
                         center=rot*((low+high)*.5f);
                         size=Max((high.x-low.x)/camera.aspect,high.y-low.y)*(forms?.524f:.549f);
-                        if(!forms && (part==Trait.Antlers || g.CanFly))
+                        if(blade)center-=rot*Vector3.up*(.16f*size);
+                        if(!forms && (blade || part==Trait.Antlers || g.CanFly))
                         {
                             // Keep the outlying points inside the round tile's feathered edge.
-                            foreach(var point in surface.vertices)
+                            foreach(var point in vertices)
                             {
                                 Vector2 offset=inverse*(point-center);
                                 size=Max(size,offset.magnitude/.89f);
@@ -435,14 +487,18 @@ namespace Wildform.EditorTools
                     RenderTexture.active=target;
                     int tile=paths?(int)Branches.All[i].Id:i;
                     sheet.ReadPixels(new Rect(0,0,w,h),(tile%columns)*w,(rows-1-tile/columns)*h,false);
+                    painted.Add(tile);
                 }
                 if(!forms)
                 {
                     var data=sheet.GetPixels32();
-                    for(int j=0;j<data.Length;j++)
+                    foreach(int tile in painted)
+                    for(int y=0;y<h;y++)
+                    for(int x=0;x<w;x++)
                     {
-                        float u=(j%w+.5f)/w-.5f;
-                        float v=((j/sheet.width)%h+.5f)/h-.5f;
+                        int j=((rows-1-tile/columns)*h+y)*sheet.width+tile%columns*w+x;
+                        float u=(x+.5f)/w-.5f;
+                        float v=(y+.5f)/h-.5f;
                         data[j].a=(byte)(data[j].a*(1-Tints.Ease(.451f,.488f,Sqrt(u*u+v*v))));
                     }
                     sheet.SetPixels32(data);

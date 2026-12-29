@@ -76,11 +76,12 @@ namespace Wildform.EditorTools
         // The release build checks the named recipes. The menu command adds
         // dense deterministic mixtures with maximum and varied ranks.
         public static void CheckForms() => Run(0);
+        public static void CheckPufferSpines() => Run(72,true);
 
         [MenuItem("Wildform/Check attachment clearance")]
         public static void CheckMixtures() => Run(72);
 
-        static void Run(int extras)
+        static void Run(int extras,bool pufferOnly=false)
         {
             const int poses=11;
             var scene=EditorSceneManager.NewPreviewScene();
@@ -92,6 +93,7 @@ namespace Wildform.EditorTools
             var indices=new List<int>();
             var candidates=new List<Triangle>();
             int designs=0,pairs=0,detailed=0;
+            int conflicts=0;
 
             Triangle Face(int i) => new(points[indices[i]],points[indices[i+1]],points[indices[i+2]]);
             bool Crosses(Region a,Region b)
@@ -115,6 +117,7 @@ namespace Wildform.EditorTools
 
             void Check(Genome genome,string label)
             {
+                if(pufferOnly && !genome.Has(Trait.Quills))return;
                 designs++;
                 using var creature=new Creature(parent.transform,genome,shader);
                 var renderer=creature.Root.GetComponent<SkinnedMeshRenderer>();
@@ -154,12 +157,16 @@ namespace Wildform.EditorTools
                         var a=regions[i];
                         var b=regions[j];
                         if(a.part==b.part)continue;
+                        if(pufferOnly && a.part!=Trait.Quills && b.part!=Trait.Quills)continue;
                         if(PartsHair(a.part,b.part) || PartsHair(b.part,a.part))continue;
                         pairs++;
                         if(!a.bounds.Intersects(b.bounds))continue;
                         detailed++;
-                        if(Crosses(a,b))
-                            throw new InvalidOperationException($"{label}, pose {frame}, {a.part} intersects {b.part}. Ranks {genome.Encode()}");
+                        if(!Crosses(a,b))continue;
+                        if(!pufferOnly)throw new InvalidOperationException($"{label}, pose {frame}, {a.part} intersects {b.part}. Ranks {genome.Encode()}");
+                        Debug.Log($"Wildform spine collision {label}, pose {frame}, {a.part} at {a.bounds.center} intersects {b.part} at {b.bounds.center}.");
+                        conflicts++;
+                        return;
                     }
                 }
             }
@@ -170,13 +177,28 @@ namespace Wildform.EditorTools
                 {
                     var recipe=Form.RecipeAt(index);
                     Check(recipe.Genome,recipe.Name);
+                    if(recipe.Genome.Has(Trait.Quills))
+                        for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                            if(rank!=recipe.Genome[Trait.Quills])
+                                Check(recipe.Genome.With(Trait.Quills,rank),recipe.Name+" spines "+rank);
                     // The emerging bridges can sweep past a different part of
                     // the shoulder than the completed belly shield.
                     if(recipe.Genome.Has(Trait.Shell))
                         for(int rank=1;rank<recipe.Genome[Trait.Shell];rank++)
                             Check(recipe.Genome.With(Trait.Shell,rank),recipe.Name+" shell "+rank);
                 }
-                if(extras>0)
+                if(pufferOnly)
+                {
+                    for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                    {
+                        var starter=new Genome().With(Trait.Quills,rank);
+                        var walker=starter.With(Trait.Striders,4).With(Trait.ArchNeck,3).With(Trait.KeenEyes,3).With(Trait.Length,3);
+                        Check(walker,"Walker spines "+rank);
+                        foreach(var side in Catalogue.Groups[Catalogue.PageOf(Trait.Wings)])
+                            Check(starter.With(side,Catalogue.MaxRank),$"Puffer spines {rank} with {side}");
+                    }
+                }
+                if(extras>0 && !pufferOnly)
                 {
                     // On narrow heads the brow, ear and horn must share a
                     // small patch of skull even during a listening gesture.
@@ -201,7 +223,7 @@ namespace Wildform.EditorTools
                 }
                 // Exercise the full sweep of the arm web and the shoulders
                 // with separate equipment at rest, during launch and in flight.
-                if(extras>0)
+                if(extras>0 && !pufferOnly)
                 foreach(var form in Form.All)
                 {
                     var g=form.Genome;
@@ -225,6 +247,7 @@ namespace Wildform.EditorTools
                     }
                     Check(g,"Mixed design "+(i+1));
                 }
+                if(conflicts>0)throw new InvalidOperationException($"{conflicts} spine conflicts in {designs} designs.");
                 Debug.Log($"Wildform attachment check passed. {designs} designs, {poses} poses each, {pairs} pairs, {detailed} triangle tests.");
             }
             finally

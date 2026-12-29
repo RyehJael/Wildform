@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
 
@@ -6,6 +7,7 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
+        readonly List<(int joint,float sway,float phase,float mirror)> crestLeaves=new();
         // Lift, torsion and opening each have their own phase. 'lag' measures
         // the distance from the first raised quill, rather than its bone index.
         static Vector3 CrestBeat(CrownArt a,float t,float lag,float lane,float u)
@@ -47,15 +49,9 @@ namespace Wildform
 
         void PoseCrests(float time,float travel)
         {
-            bool plume=Has(Trait.PlumeCrest),storm=Has(Branch.StormCrown);
+            bool plume=Has(Trait.PlumeCrest),hatchet=Has(Branch.HatchetCrest);
             var art=crestArt;
             float t=time+.112f*travel*Sin(Tau*motion.wave);
-            if(!plume && keelJoint!=0)
-            {
-                // The leading keel can pitch slightly, but must stay rooted.
-                var root=CrestBeat(art,t,0,0,.06f);
-                bones[keelJoint].localRotation=Quaternion.Euler(.26f*root.x,.131f*root.y,.156f*root.z);
-            }
             foreach(var (joint,end,lane,delay) in crestRays)
             {
                 Vector3 Angles(float u)
@@ -70,20 +66,41 @@ namespace Wildform
                         float bank=art.Path==AspectBranch.Aurora?art.At(u)*beat.y*.36f:0;
                         return new Vector3(beat.x+3.56f*travel*art.Strength,beat.y,-beat.z*spread+bank);
                     }
-                    if(storm)
+                    float wind=travel*art.Strength*u;
+                    if(hatchet)
                     {
-                        // The paired vanes can bank in opposition. A
-                        // travelling front widens toward the free ends.
-                        float brace=.62f+.38f*u;
-                        return new Vector3(beat.x*brace,-lane*beat.y,-lane*beat.z*brace);
+                        // The solid chamber rocks first. The light rear
+                        // prong follows it and springs back on the next beat.
+                        return delay>0?
+                            new Vector3(-.83f*beat.x-.42f*beat.z+wind,.67f*beat.y,.31f*beat.z):
+                            new Vector3(.39f*beat.x+wind,.21f*beat.z,.28f*beat.y);
                     }
-                    // The teeth on a single blade fold in the plane of the
-                    // skull. A smaller twist rolls light over the side faces.
-                    return new Vector3(.82f*beat.z-.36f*beat.x,.41f*beat.y,.35f*beat.x);
+                    // Both sails tilt out from the nasal seam. The free
+                    // rims flutter a little out of phase and fold in at speed.
+                    if(lane!=0)
+                        return new Vector3(.6f*beat.x+wind,-.4f*lane*beat.y,lane*(2*wind-.93f*beat.z));
+                    // A single sickle flexes in its own plane under load.
+                    return new Vector3(.68f*beat.z-.51f*beat.x+2*wind,.42f*beat.y,.31f*beat.x);
                 }
                 var q=Quaternion.Euler(Angles(.29f)*(plume?.78f:.61f));
                 bones[joint].localRotation=plume?bones[joint].localRotation*q:q;
                 bones[end].localRotation=Quaternion.Euler(Angles(.92f)*(plume?1.23f:1));
+            }
+            // Flex the free ends after the load-bearing crest has moved.
+            // Their own weight and delay keep neighboring layers apart.
+            foreach(var (joint,sway,phase,mirror) in crestLeaves)
+            {
+                float rate=art.Family switch {
+                    Aspect.Fire=>5.8f, Aspect.Storm=>3.8f, Aspect.Frost=>1.09f,
+                    Aspect.Moon=>1.31f, Aspect.Bloom=>1.67f, _=>2.07f
+                };
+                float cycle=t*rate+phase;
+                float open=Sin(cycle)+.33f*Cos(phase+1.78f*t);
+                float roll=Cos(.73f*cycle);
+                float lift=Sin(cycle*.88f+.46f);
+                var pulse=CrestBeat(art,t,.18f*phase,mirror,.84f);
+                bones[joint].localRotation=Quaternion.Euler(sway*(.56f*pulse+
+                    new Vector3(4*lift+3*travel,mirror*3*roll,-mirror*5*open)*art.Strength));
             }
         }
     }
