@@ -38,8 +38,6 @@ namespace Wildform
                     .27f*t+.15f*t*wave,cone*(1.24f+.34f*wave),cone*(.61f+.19f*wave)),
                 Aspect.Frost=>new PlateSlice(.52f*t,1.21f*t,-.21f*t,
                     (.79f+.34f*t)*rim,(.48f+.33f*t)*rim),
-                Aspect.Bloom=>new PlateSlice(.84f*q+.13f*bend,1.09f*t+.28f*bend,
-                    .52f*q,.41f*bud,.84f*bud),
                 Aspect.Storm=>new PlateSlice(.13f*t-.21f*bend,1.04f*t+.27f*bend,
                     .93f*q+.32f*t,roll*(1.19f-.62f*t),.72f*roll),
                 Aspect.Moon=>new PlateSlice(.41f*bend-.02f*t,(1.47f-.24f*rise)*t,
@@ -48,7 +46,6 @@ namespace Wildform
                     (1.04f-.42f*t)*rim,(.42f+.65f*t)*rim)
             };
             if(art.Path==AspectBranch.None)return scale;
-            float leaf=roll*(.61f+2.22f*q);
             var crown=art.Path switch {
                 AspectBranch.Phoenix=>new PlateSlice(.88f*t,.91f*t+.48f*bend,
                     1.03f*q,.39f*bud,.69f*bud),
@@ -58,10 +55,6 @@ namespace Wildform
                     (1.07f-.46f*t)*rim,(.57f-.24f*t)*rim),
                 AspectBranch.Snowfall=>new PlateSlice(.63f*q,.67f*t+.33f*bend,
                     .31f*q,1.31f*bud,.85f*bud),
-                AspectBranch.Orchard=>new PlateSlice(.78f*q,1.42f*t,.12f*t,
-                    .74f*leaf,1.12f*leaf),
-                AspectBranch.Briar=>new PlateSlice(-.26f*bend+.61f*q,1.61f*t,
-                    .14f*t+.27f*Sin(PI*1.7f*t),1.23f*cone,.56f*cone),
                 AspectBranch.Tempest=>new PlateSlice(.16f*t+.34f*bend,.91f*t,
                     .53f*q+.15f*bend,1.05f*bud,(.77f+.13f*wave)*bud),
                 AspectBranch.Lightning=>new PlateSlice(.59f*t-.23f*bend,(1.54f+.53f*beat)*t,

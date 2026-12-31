@@ -64,84 +64,29 @@ namespace Wildform
             return Vector3.Lerp(face,next,change)*t;
         }
 
-        // Flame trains have a long trailing spine. Each pair can split,
-        // braid, or flare away from it, still running from the same dock.
-        static Vector3 FlameTrainArc(TailArt art,float t,float s,float lane)
-        {
-            float e=Abs(s),b=Sin(PI*t),rim=t*t,peak=1-e;
-            float longPair=.5f+.5f*Cos(PI*lane),lobe=Sin(PI*e);
-            float wind=Sin(7*t-3*e),flick=Cos(7*t-3*e);
-            float blade=Asin(Sin(12*t))*.63662f;
-            float hook=Ease(.61f,1,t);
-            Vector3 core=art.Family switch {
-                Aspect.Fire=>new Vector3(s*(.63f+.19f*wind),
-                    .14f+.62f*rim*peak+.13f*flick+.12f*longPair,1.46f-.57f*e+.08f*wind),
-                Aspect.Frost=>new Vector3(s*(.87f-.19f*b),
-                    .45f-.53f*e+.19f*longPair,1.38f-.72f*e+.27f*longPair),
-                Aspect.Bloom=>new Vector3(s*(1.19f-.56f*hook),
-                    .12f+.41f*longPair+.25f*b-.35f*rim,1.02f-.52f*e+.42f*lobe),
-                Aspect.Storm=>new Vector3(.47f*s+.52f*wind,
-                    .19f+.39f*flick+.29f*s,1.39f-.32f*e+.21f*s),
-                Aspect.Moon=>new Vector3(s*(.56f+.39f*b),
-                    .48f*Sin(5*t+3*e)+.14f,1.09f+.69f*e),
-                _=>new Vector3(1.15f*s,.18f+.24f*b+.16f*rim,1.41f-.94f*e*e+.16f*longPair)
-            };
-            float change=art.At(t);
-            if(change==0)return core*t;
-            Vector3 path=art.Path switch {
-                AspectBranch.Phoenix=>new Vector3(s*(.98f+.16f*wind),
-                    .13f+rim*(.42f+.76f*lobe)-.11f*wind,1.19f+.28f*peak-.49f*lobe*hook),
-                AspectBranch.Caldera=>new Vector3(s*(.59f+.21f*hook),
-                    .19f+.18f*b-.39f*rim+.14f*longPair,.72f+.24f*longPair+.11f*peak),
-                AspectBranch.Glacier=>new Vector3(s*(.34f+.08f*rim),
-                    .24f+.11f*longPair+.34f*peak,1.85f-.97f*e),
-                AspectBranch.Snowfall=>new Vector3(s*(.68f+.31f*b),
-                    .49f*b-.4f*rim+.27f*longPair,.81f+.33f*longPair+.28f*lobe),
-                AspectBranch.Orchard=>new Vector3(s*(.89f-.34f*b+.21f*hook),
-                    .41f+.53f*longPair*rim+.34f*b-.48f*e,.87f+.39f*lobe+.08f*wind),
-                AspectBranch.Briar=>new Vector3(s*(.92f+.25f*blade-.48f*hook),
-                    .07f+.18f*blade+.39f*longPair,.73f+.59f*longPair+.36f*peak-.25f*hook),
-                // Teeth spiralling around the train's axis leave a clear
-                // current through the middle. Keep the spine as its axis.
-                AspectBranch.Tempest=>new Vector3(.76f*s*Cos(5*t)+.16f*wind,
-                    .29f+.77f*s*Sin(5*t),1.62f-.47f*e),
-                AspectBranch.Lightning=>new Vector3(s*(.81f+.23f*blade),
-                    .09f+.15f*blade+.24f*longPair,1.13f+.62f*peak-.29f*longPair*e),
-                AspectBranch.Aurora=>new Vector3(.69f*s+.43f*Sin(6*t+1.3f*s),
-                    .31f+.38f*Sin(6.3f*t-2.5f*s),1.77f-.47f*s+.18f*lobe),
-                AspectBranch.Eclipse=>new Vector3(s*(.89f+.18f*wind-.35f*hook),
-                    .49f*b-.41f*rim+.23f*flick,1.31f+.33f*longPair-.58f*hook-.31f*e),
-                AspectBranch.Daybreak=>new Vector3(s*(1.18f-.26f*b),
-                    .22f+.69f*rim-.44f*e,.66f+.34f*peak+.16f*b),
-                _=>new Vector3(s*(.43f+.17f*b),.51f*b-.32f*rim+.21f*longPair,
-                    1.17f+.83f*longPair+.34f*peak-.37f*e)
-            };
-            return Vector3.Lerp(core,path,change)*t;
-        }
-
-        static float TrainBarbs(TailArt art,bool eye,float t,float s,float phase)
+        static float EyeFanBarbs(TailArt art,float t,float s,float phase)
         {
             float rim=Ease(.56f,.72f,t)*(1-Ease(.82f,.97f,t));
             float tip=Ease(.38f,.9f,t);
             float pulse=Sin(21*t+phase);
-            float scale=eye?.74f+1.21f*rim:1.36f-.39f*tip;
+            float scale=.74f+1.21f*rim;
             float accent=art.Family switch {
                 Aspect.Fire=>1+.22f*pulse,
-                Aspect.Frost=>eye?1.04f+.93f*tip:.94f+.68f*tip,
-                Aspect.Bloom=>eye?.77f+.11f*rim:.86f+.29f*rim,
+                Aspect.Frost=>1.04f+.93f*tip,
+                Aspect.Bloom=>.77f+.11f*rim,
                 Aspect.Storm=>1.11f-.38f*tip,
                 Aspect.Moon=>.89f+.61f*rim,
                 _=>1.21f-.31f*Abs(s)
             };
             float next=art.Path switch {
-                AspectBranch.Phoenix=>(eye?.89f:1.07f+.94f*tip)+.39f*rim+.17f*pulse,
+                AspectBranch.Phoenix=>.89f+.39f*rim+.17f*pulse,
                 AspectBranch.Caldera=>1.22f+.19f*Abs(pulse),
                 AspectBranch.Glacier=>.74f+.38f*tip,
                 AspectBranch.Snowfall=>.87f+.56f*tip,
                 AspectBranch.Orchard=>.69f+.4f*tip,
                 AspectBranch.Briar=>1.21f+.89f*Pow(Max(0,pulse),4),
                 AspectBranch.Tempest=>1.52f-.68f*tip,
-                AspectBranch.Lightning=>(eye?.96f:1.16f+1.54f*tip)+.43f*Abs(pulse),
+                AspectBranch.Lightning=>.96f+.43f*Abs(pulse),
                 AspectBranch.Aurora=>1.17f+.16f*Sin(9*t+phase),
                 AspectBranch.Eclipse=>1.44f-.57f*tip,
                 AspectBranch.Daybreak=>.74f+.48f*rim,
@@ -186,43 +131,6 @@ namespace Wildform
                 _=>new Vector3(3.4f*Sin(2.78f*time-4*u-4*e),2.1f*row*crest,-1.7f*s*crest)
             };
             return Vector3.Lerp(lift,next,art.At(u));
-        }
-
-        static Vector3 FlameTrainMotion(TailArt art,float time,float u,float s)
-        {
-            float e=Abs(s),lag=u*5.6f;
-            float flare=Sin(5.7f*time-lag*1.4f-4*e);
-            float unfold=Sin(1.62f*time-lag*.61f-2*e);
-            float drift=Sin(1.94f*time-lag+3*s);
-            float gust=Sin(3.9f*time-lag+3*s);
-            float eddy=Cos(3.9f*time-lag+3*s);
-            float fold=Pow(Max(0,Cos(1.14f*time-lag*.46f-1.7f*e)),4);
-            float spark=Pow(Max(0,Cos(4.27f*time-u*1.8f-1.32f*e)),11);
-            // Components represent nod, lateral sweep and radial opening.
-            Vector3 motion=art.Family switch {
-                Aspect.Fire=>new Vector3(4*flare,2*gust,3*s*flare),
-                Aspect.Frost=>new Vector3(.67f*unfold,.34f*drift,.79f*s*unfold),
-                Aspect.Bloom=>new Vector3(-2*unfold,1.49f*drift,5*s*unfold),
-                Aspect.Storm=>new Vector3(3*eddy,6*gust,4*eddy),
-                Aspect.Moon=>new Vector3(3*drift,3*unfold,4*s*drift),
-                _=>new Vector3(-2*unfold,2*drift,2.47f*s*Sin(time*2-lag))
-            };
-            Vector3 branch=art.Path switch {
-                AspectBranch.Phoenix=>new Vector3(-7*fold+2*flare,4*gust,5*s*unfold),
-                AspectBranch.Caldera=>new Vector3(1.47f*fold,.3f*drift,.83f*s*fold),
-                AspectBranch.Glacier=>new Vector3(.41f*unfold,.22f*unfold,.15f*drift),
-                AspectBranch.Snowfall=>new Vector3(2*drift,3*unfold,2*drift),
-                AspectBranch.Orchard=>new Vector3(-4*fold,2*drift,7*s*fold),
-                AspectBranch.Briar=>new Vector3(-1.7f*gust,.83f*drift,-3*s*fold),
-                AspectBranch.Tempest=>new Vector3(5*gust,6*eddy,6*gust),
-                AspectBranch.Lightning=>new Vector3(-7*spark,5*spark*flare,8*s*spark),
-                AspectBranch.Aurora=>new Vector3(5*drift,5*Cos(1.94f*time-lag+3*s),4*unfold),
-                AspectBranch.Eclipse=>new Vector3(9*fold+3*drift,3*unfold,-9*s*fold),
-                AspectBranch.Daybreak=>new Vector3(-4*unfold,.93f*drift,5*s*Sin(time*1.3f-lag*.3f)),
-                _=>new Vector3(5*Sin(2.8f*time-lag*1.47f-5*e),2*drift,1.7f*s*unfold)
-            };
-            Vector3 v=Vector3.Lerp(motion,branch,art.At(u));
-            return new Vector3(v.x,v.z+.61f*v.y,v.y);
         }
     }
 }

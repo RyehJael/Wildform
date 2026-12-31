@@ -163,11 +163,13 @@ namespace Wildform
                 Frame(box,hover?Hex(0x316557):Ink,hover?Gold:Hex(0x537367),8);
                 Centered(box,game.Pad?(s==-1?"LB":"RB"):(s==-1?"Q":"E"),14,hover?Gold:Pale);
             }
-            float tabWidth=(w-36)/6;
+            const int columns=6;
             for(int i=0;i<=WildformGame.FormsPage;i++)
             {
                 bool forms=i==WildformGame.FormsPage, aspects=i==WildformGame.AspectPage;
-                var tab=Box(x+18+i%6*tabWidth,91+(i/6)*34,tabWidth,32);
+                int row=i/columns;
+                float tabWidth=(w-36)/Min(columns,WildformGame.FormsPage+1-row*columns);
+                var tab=Box(x+18+i%columns*tabWidth,91+row*34,tabWidth,32);
                 bool selected=i==game.Page;
                 bool hover=Target(tab,Command.Tab,i,forms?"Forms  ·  F":aspects?"Part aspects  ·  V":null);
                 bool filled=aspects?game.Displayed.AspectCount>0:!forms && System.Array.Exists(Catalogue.Groups[i],game.Displayed.Has);

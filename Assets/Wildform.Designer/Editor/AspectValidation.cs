@@ -10,7 +10,7 @@ namespace Wildform.EditorTools
 {
     public static class AspectValidation
     {
-        const int ExpectedTargets=57;
+        const int ExpectedTargets=65;
 
         static void Check(bool valid,string reason)
         {
@@ -20,9 +20,9 @@ namespace Wildform.EditorTools
         public static void Rules()
         {
             int targets=0, cases=0;
-            var pages=new[]{"Ears","Mouth","Crown","Feet","Tails","Sides","Back"};
+            var pages=new[]{"Ears","Mouth","Crown","Feet","Tails","Sides","Back","Skin"};
             var blank=new Genome();
-            foreach(Trait part in Enum.GetValues(typeof(Trait)))
+            foreach(var part in Catalogue.Groups.SelectMany(g=>g))
             {
                 Check(Aspects.Supports(part)==pages.Contains(Catalogue.Pages[Catalogue.PageOf(part)]),
                     "aspect availability on "+part);
@@ -283,7 +283,8 @@ namespace Wildform.EditorTools
         // meridians underneath it must keep evolving through all five ranks.
         static void CheckPaddle(Transform parent,Shader shader)
         {
-            const int dock=53,keel=59,scale=61; // UV5 in AspectDetails
+            const int keel=59,scale=61; // UV5 in AspectDetails
+            var material=new List<Vector4>();
             var g=new Genome().With(Trait.Tail,5).With(Branch.PaddleTail,5).With(Trait.Striders,3);
             var marks=new List<Vector4>();
             int sockets=0;
@@ -299,19 +300,23 @@ namespace Wildform.EditorTools
             {
                 using var c=new Creature(parent,g.WithAspect(Trait.Tail,Aspect.Frost,stage),shader);
                 c.Model.GetUVs(5,marks);
+                c.Model.GetUVs(0,material);
                 c.Model.GetVertices(points);
                 int rows=0,keels=0,shafts=0;
                 ulong hash=14695981039346656037UL;
                 foreach(var b in c.AttachmentRanges())
                 {
                     if(b.part!=Trait.Tail)continue;
-                    bool scute=false,flute=false,shaft=false;
+                    // The paddle core now wears the body coat all the way
+                    // from the first cross section through to the end cap.
+                    bool scute=false,flute=false;
+                    bool shaft=b.end>b.first && material[b.first].w<.1f && material[b.end-1].w>.99f;
                     for(int i=b.first;i<b.end;i++)
                     {
                         int id=(int)marks[i].x;
                         scute|=id==scale;
                         flute|=id==keel;
-                        shaft|=id==dock;
+                        shaft&=id==0 && material[i].z==(int)Finish.Coat;
                         if(id==scale || id==keel)
                             unchecked{hash=(hash^(uint)points[i].GetHashCode())*1099511628211UL;}
                     }

@@ -21,6 +21,11 @@ namespace Wildform
 
         static string Lookup(Genome g,Trait part,int row,int rank)
         {
+            if(part==Trait.SpiritTails && row==Aspects.All.Length+(int)AspectBranch.Lightning-1 && rank<Catalogue.MaxRank)
+                return rank switch {
+                    1=>"The brushes narrow",2=>"Dark strands draw out",3=>"Copper seams form",4=>"The tips catch sparks",
+                    _=>"Draw the tails into fine live wires."
+                };
             if(part==Trait.ForkedTail && row>=0 && row<forkHints.Length)
                 return forkHints[row][Mathf.Clamp(rank,0,Catalogue.MaxRank)];
             int group=Material(part);
@@ -43,10 +48,7 @@ namespace Wildform
                     Branch.PaddleTail=>sailLabels[1],
                     Branch.Stinger=>SentinelLabels[0],
                     Branch.Rattle=>SentinelLabels[1],
-                    Branch.EyeFan=>DisplayLabels[0],
-                    Branch.FlameTrain=>DisplayLabels[1],
-                    Branch.FlameTail=>DisplayLabels[2],
-                    Branch.FrostTail=>DisplayLabels[3],
+                    Branch.EyeFan=>eyeFanLabels,
                     _=>silhouettes[type]
                 };
                 return labels[index];
@@ -152,7 +154,7 @@ namespace Wildform
                 "Flame brushes curl upright","Two long arcs sweep skyward","Heavy curls bunch shoulder to shoulder",
                 "An open spray of rigid points","Facets lock into a high crown","Soft tips hang in a low canopy",
                 "Leaves cup around a hollow","Petals fall around an open center","Woody coils reach to either side",
-                "The brushes sweep to one side","A rolling wave breaks overhead","Thin forks snap in opposite directions",
+                "The brushes sweep to one side","A rolling wave breaks overhead","Gold sparks trail on fine strands",
                 "Outer tails cradle the open center","Ribbons rise and fall in waves","Tendrils reach down and curl",
                 "Rays spread in a low starburst","A broad fan opens from the center","Golden tails tumble in long arcs"
             },

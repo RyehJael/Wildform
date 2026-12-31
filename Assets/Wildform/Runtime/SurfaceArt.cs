@@ -10,19 +10,19 @@ namespace Wildform
     {
         // A coloured inner layer and an edge facing the light. Dark stops
         // stay distinct even when two ranks of blades overlap in profile.
-        readonly struct SurfaceArt
+        internal readonly struct SurfaceArt
         {
             public readonly Aspect Family;
             public readonly AspectBranch Path;
             public readonly float Strength,Power;
             public readonly Color Ink,Body,Tip,Light;
 
-            public SurfaceArt(Genome g,Trait part)
+            public SurfaceArt(Genome g,Trait part,bool baseOnly=false)
             {
                 Family=g.AspectOf(part);
-                Path=g.AspectBranchOf(part);
+                Path=baseOnly?AspectBranch.None:g.AspectBranchOf(part);
                 Strength=g.AspectRank(part)/(float)Catalogue.MaxRank;
-                Power=g.AspectBranchRank(part)/(float)AspectBranches.MaxRank;
+                Power=baseOnly?0:g.AspectBranchRank(part)/(float)AspectBranches.MaxRank;
                 var baseTone=Family switch {
                     Aspect.Fire=>(0x481129,0xc72e20,0xff8525,0xffe589),
                     Aspect.Frost=>(0x193467,0x357cbc,0x88dfff,0xf5fffe),
@@ -39,6 +39,7 @@ namespace Wildform
                     AspectBranch.Orchard=>(0x49182a,0xc63858,0xff979b,0xffefae),
                     AspectBranch.Briar=>(0x24141a,0x693023,0xb56c35,0xf1bf79),
                     AspectBranch.Tempest=>(0x0e1d39,0x295876,0x74b5cb,0xd2f6ff),
+                    AspectBranch.Lightning when part==Trait.Sleek=>(0x130f20,0x372139,0xb76529,0xffda76),
                     AspectBranch.Lightning=>(0x150b39,0x5425a5,0x8c7bff,0xd7ffff),
                     AspectBranch.Aurora=>(0x433e6a,0x9e90cf,0x96e3d3,0xf4e1ff),
                     AspectBranch.Eclipse=>(0x060310,0x1e0a34,0x6923a9,0xd486ff),
@@ -106,7 +107,7 @@ namespace Wildform
             int style=part switch {
                 Trait.Spines=>Has(Branch.CrystalSpines)?2:Has(Branch.QuillRows)?3:1,
                 Trait.Quills=>4,
-                Trait.Plates=>Has(Branch.KitePlates)?6:Has(Branch.RidgeArmor)?7:Has(Branch.FungalPlates)?8:5,
+                Trait.Plates=>Has(Branch.KitePlates)?6:Has(Branch.RidgeArmor)?7:genes.AspectOf(part)==Aspect.Bloom?8:5,
                 Trait.DorsalFin=>Has(Branch.Rorqual)?10:9,
                 Trait.Sail=>11, Trait.VeilFins=>12, Trait.Mane=>13, Trait.FlowMane=>14,
                 _=>0

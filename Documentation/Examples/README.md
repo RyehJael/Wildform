@@ -8,7 +8,7 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 
 | Category | Form | Start | Steps | Try this |
 | --- | --- | --- | ---: | --- |
-| Realistic | [Tiger](Tiger.wildform) | Lion | [61](Steps/Tiger.txt) | Try a shorter brush on the tail. Vary the scale and edging of Stripes. |
+| Realistic | [Tiger](Tiger.wildform) | Lion | [61](Steps/Tiger.txt) | Adjust the curl of the tail. Vary the scale and edging of Stripes. |
 | Realistic | [Dolphin](Dolphin.wildform) | Shark | [118](Steps/Dolphin.txt) | Narrow the muzzle. Try different dorsal positions and fluke angles. |
 | Realistic | [Dragonfly](Dragonfly.wildform) | Blank | [150](Steps/Dragonfly.txt) | In Veined wings, decrease Taper and increase Separation to spread out the four lobes. |
 | Realistic | [Ancient Tortoise](Ancient%20Tortoise.wildform) | Blank | [114](Steps/Ancient%20Tortoise.txt) | Lower the shell to stage 1, then grow it back to stage 5. Watch the rim curl down beside the legs. |
@@ -16,6 +16,83 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 | Mythical | [River Drake](River%20Drake.wildform) | Water Dragon | [99](Steps/River%20Drake.txt) | Change the number of leg pairs along the sinuous body. Watch it crawl. |
 | Mythical | [Aurelith](Aurelith.wildform) | Lion | [363](Steps/Aurelith.txt) | Adjust Beam reach to change the cupped antlers. |
 | Mythical | [Thaloryn](Thaloryn.wildform) | Blue Whale | [337](Steps/Thaloryn.txt) | Try Swim and Burst to see how the paired fins and flukes move. |
+| Mythical | [Vespertine](Vespertine.wildform) | Blank | [210](Steps/Vespertine.txt) | Lower Orchard on the back and leave the bud on the tail intact. |
+| Mythical | [Velisca](Velisca.wildform) | Blank | [219](Steps/Velisca.txt) | Lower Orchard on Gill frills to uncurl the scythes. |
+| Mythical | [Nereth](Nereth.wildform) | Blank | [203](Steps/Nereth.txt) | Lower Orchard on Veiled fins and leave the kelp along the tail intact. |
+| Mythical | [Vaulith](Vaulith.wildform) | Blank | [166](Steps/Vaulith.txt) | Lower Lightning on Swept horns by one stage to break the arc. |
+
+## Vaulith, the Thunder Harvester
+
+![Vaulith in Wildform](Vaulith.jpg)
+
+Choose **Forms → Mythical → Vaulith** and press **3** to fly. Look underneath the wings to see the overlapping gill plates. The [six views](Vaulith-Views.jpg) include the folded wings and a close-up of the crown.
+
+Vaulith uses a Ray body, a Jackal head and three pairs of eyes. Swept horns, Membrane wings, Gill frills, Spirit tails and Sleek skin each carry **Storm → Lightning**. Clear the Aspect on one part to see its natural shape. Try changing the wings while the horns still carry a charge.
+
+Read the [stage comparison](Vaulith-Stages.jpg) from left to right. The first row grows the five plain parts together. The second grows Storm on the mature parts. The third grows Lightning, and the last shows how the prongs fork and finally connect. To replay the [recipe](Steps/Vaulith.txt), press **I**, choose **Start from → Blank** and press **Space** to advance one step.
+
+## Nereth, the Tideweaver
+
+![Nereth in Wildform](Nereth.jpg)
+
+Choose **Forms → Mythical → Nereth**. Press **2** for Swim, then **3** for Burst. Watch a bend pass from the broad amber fins down the teal spine to the two curling tips. The [side, swimming and front views](Nereth-Views.jpg) include a fourth view of the same creature with all Aspects removed.
+
+Try editing one part at a time. The two fine **Barbels** carry **Bloom 5**. Five other parts take **Bloom 5 → Orchard 5**.
+
+- **Tapered muzzle** forms the upturned lip. **Long ears** sweep back from the head in layers. Change Spread to open the gap between them.
+- **Scales** form the braided surface from neck to tail. The turquoise dots follow the bend of the tail even with its own Aspect removed.
+- **Veiled fins** open into a pair of rippled kelp blades. Change Width, then turn the camera above the shoulders to see the branching veins.
+- **Forked tail** carries smaller fronds and blue air sacs. Change Spread to separate the tips, then compare the same part on [Thaloryn](#thaloryn-the-tideweaver) with Starfall.
+
+[Compare the skin and tail separately](Nereth-Layers.jpg). Read across a row to change skin while keeping the same tail. Read down a column to keep the skin and change the tail. In the [close-ups](Nereth-Detail.jpg), the same amber leaves and buds grow from three different surfaces.
+
+Try other combinations in [all ten tail types](Tail-Skins.jpg) and [all nine styles and a Tufted tail with Glacier](Tail-Styles.jpg). The skin wraps around each shaft. A blade, a brush tip or a pair of flukes can still carry the tail’s own colors.
+
+Read the [stage comparison](Nereth-Stages.jpg) from left to right. The rows show base stages 1–5, Bloom 1–5 and Orchard 1–5. To rebuild Nereth from the [step list](Steps/Nereth.txt), press **I**, choose **Start from → Blank** and press **Space** to apply each edit.
+
+## Velisca, the Veiled Orchid
+
+![Velisca in Wildform](Velisca.jpg)
+
+Choose **Forms → Mythical → Velisca**. Press **2** for Crawl or **3** for Scuttle. Two pairs of Jointed legs carry the Segmented body. The curved blades move independently of the legs. Compare the [front and side views](Velisca-Views.jpg) with the same creature stripped of its Aspects in the lower right.
+
+Each of six parts has its own **Bloom 5 → Orchard 5** path. Try changing one at a time.
+
+- **Frilled ears** unfurl into the spotted veil. Adjust Spread to fan the petals around the face.
+- **Beak** forms the wine-colored hood and spotted lower lip. **Barbels** carry the four golden stamens. Increase Pairs on Barbels to add stamens while keeping the lip in place.
+- **Gill frills** form the two scythes. Turn to the side and change Position to move their roots along the body.
+- **Sleek skin** gives the body its pale folds and the legs their green stems. Remove **Raking claws** to see where the skin ends and the toes begin.
+
+Read the [stage comparison](Velisca-Stages.jpg) from left to right for stages 1 through 5. The top row shows the base parts, the middle row shows Bloom and the bottom row shows Orchard. To follow the [step list](Steps/Velisca.txt), press **I**, choose **Start from → Blank** and press **Space** for each edit.
+
+## Vespertine
+
+![Vespertine in Wildform](Vespertine.jpg)
+
+Choose **Forms → Mythical → Vespertine**. The starting shape uses a Blunt head and Feline muzzle, an Arched neck and Spring legs with Big cat stride. The [front and side views](Vespertine-Views.jpg) show the normal idle and running animations. The lower right view shows the same animal with all six Aspects removed.
+
+- **Mane** grows a fan of folded leaves with curling shoots. Turn the camera to the front to see how the fan frames the smaller leaves on the **Feline muzzle**.
+- **Thick hide → Bloom** weaves bark and roots around the neck, torso and legs. Remove Ridge armor and Raking claws to see the roots continue across the spine and down to the ankles. [Compare the four combinations](Vespertine-Layers.jpg).
+- **Raking claws → Bloom** shapes the toes and claw tips. Replace the claws with hooves to keep the climbing roots and change the foot.
+- **Ridge plates → Ridge armor** carries the orchids. Lower the base stage to shorten the rows of leaves. Lower Orchard to turn the open flowers back into buds. Removing the plates leaves the skin in place.
+- **Tufted tail** carries a separate Orchard bud. Try a smaller Tip curl to let it hang farther from the body.
+
+The [stage comparison](Vespertine-Stages.jpg) shows the base parts, Bloom and Orchard in three rows. Each row moves from stage 1 on the left to stage 5 on the right. To build the full design one edit at a time, open **I → Start from → Blank** and press **Space** to follow the [210 steps](Steps/Vespertine.txt).
+
+## Skin Aspects
+
+Fit a skin, press **V** and choose an element. Each column in the galleries shows one Aspect above its two paths. All three rows use stage 5 on the same body. Try a different skin to see how the same element changes the silhouette. [Compare eight moving forms](Skin-Contours.jpg) to see the patterns turn with the neck, legs and tentacles.
+
+| Skin | What to look for |
+| --- | --- |
+| [Fur](Fur-skin.jpg) | Follow the guard hairs from the glossy sweep of Moon to the long strands of Aurora. |
+| [Scales](Scales-skin.jpg) | Watch the seams between hot scales open into the molten cracks of Caldera. |
+| [Feathers](Feathers-skin.jpg) | Compare the split red and gold vanes of Phoenix with the dark, hooked edges of Eclipse. |
+| [Pebbled skin](Pebbled-skin.jpg) | Compare the interlocking green cushions of Bloom with the pink centers of Orchard. |
+| [Sleek skin](Sleek-skin.jpg) | Look along the spine for curling currents under Tempest and sharply forked ridges under Lightning. |
+| [Thick hide](Hide-skin.jpg) | Follow the roots under the ribs. Orchard sprouts blossoms and Briar grows recurved thorns. |
+| [Color cells](Chromatophores-skin.jpg) | Turn the creature to see the raised borders around each pool of pigment. |
+| [Geode hide](CrystalSkin-skin.jpg) | Compare the raised shelves of Glacier with the softer crystal edges of Snowfall. |
 
 ## Thaloryn, the Tideweaver
 
@@ -25,19 +102,19 @@ Import the [Fire version](Thaloryn%20-%20Fire.wildform) to see the same four par
 
 ![Starfall and Fire on Thaloryn at rest and swimming](Thaloryn-Comparison.jpg)
 
-- **Mouth → Barbels** trails six pairs of ivory whiskers from the cheeks and chin. Adjust Pairs, Length, Spread and Curl. Add a mouth part to see the whiskers stay fitted.
-- **Sides → Veiled fins** stretches translucent webbing between long rays. Both fins start at their natural angle. Adjust either tilt independently or add wings above them.
-- **Tails → Forked tail** carries two curling flukes high on a flexible stalk. Change Left curl or Right curl, then switch between idle, Swim and Burst to see the stroke.
+- **Mouth → Barbels** trails six pairs of ivory whiskers from the cheeks and chin. Adjust Pairs, Length and Spread. Add a mouth part to see the whiskers stay fitted.
+- **Sides → Veiled fins** stretches translucent webbing between long rays. Adjust Length and Width, or add wings above them.
+- **Tails → Forked tail** carries two curling flukes high on a flexible stalk. Change Length or Spread, then switch between idle, Swim and Burst to see the stroke.
 
 Each of these parts works on other creatures. Select the fitted part and open Aspects to try all six elements. Each element unlocks two paths at rank five.
 
 ## Ear Aspects
 
-![Nine ear shapes with mature Aspects](EarAspects.jpg)
+![Nine examples of mature ear Aspects](EarAspects.jpg)
 
 Choose **Ears**, then open **Aspects**. Grow an Aspect to tier 5 to unlock its two paths. Each path develops over five more steps. Try the same choice on several shapes and use the listening action to see how the rim responds.
 
-- Start with **Pointed ears** on Kitsune. Try **Leaf ears** for branching folds or **Split ears** for two listening cups on each side. The plain pointed ear grows sideways on Giraffe and Moose to clear the crown.
+- Start with **Pointed ears** on Kitsune. Add [**Bloom**](Ears-Stages.jpg) to grow veined leaves along the rim. **Orchard** rounds them into petals and **Briar** draws them out into hooks. Try the **Split ears** style for two listening cups on each side. The plain pointed ear grows sideways on Giraffe and Moose to clear the crown.
 - Try **Orchard** on Lion’s **Round ears** for soft petal cups. On Elephant’s [**Fan ears**](FanEarAspects.jpg), each petal reaches the cheek. Switch to **Caldera** for slabs of basalt with glowing seams, or **Aurora** for translucent ribbons.
 - Compare **Long ears**, **Frilled ears** and **Tufted ears** with **Eclipse**. Watch the tip of the long ear, the individual rays of the frill and the tufts at the margin.
 
@@ -62,11 +139,13 @@ Choose a part in **Back** and open its **Aspects**. Raise one of the six Aspects
 | --- | --- | --- |
 | Spines | Fire, then Phoenix | The central crest sweeps back. Crystal spines split in pairs and Quill rows fan out to the sides. |
 | Pufferfish | Sun, then Daybreak | Rows of short rays spread around the flanks and leave the face clear. |
-| Ridge plates | Bloom, then Orchard | Compare the paired scales with tall Kite plates, low Ridge armor and the fluted cups of Fungal plates. |
+| Ridge plates | Bloom, then Orchard | [Gilled shelves](Plates-Stages.jpg) open into flower cups. Choose Briar to grow a woody, barbed rim instead. Compare these with Kite plates and Ridge armor. |
 | Shark or Blue Whale | Storm, then Lightning | The shark's deep fin and the whale's curved sickle carry different forks. |
 | Dorsal sail | Storm, then Tempest | The ribs roll into low crests and carry a swell across the sail. |
 | Angelfish | Moon, then Aurora | Light ripples down both veils and their trailing threads. |
 | Lion or Unicorn | Moon, then Eclipse | The ruff draws down around the cheeks. The long mane curls around the shoulders. |
+
+[Compare Bloom, Orchard and Briar on Pointed ears and Ridge plates](Bloom.jpg). Both parts start with the base shape and no style selected.
 
 For a closer look at the two hair shapes, see [Mane Aspects](#mane-aspects). Shells have [their own growth sequence](#shell-aspects).
 
@@ -196,7 +275,7 @@ Start from blank and choose **Body → Segmented body**. The first four views us
 
 ![Two color recipes on each of Butterfly, Phoenix and Snake](Colors.jpg)
 
-Start with the original form in each row. Under **Traits**, Amber pigment colors the Butterfly's wing panels and Melanism supplies its dark outlines. On Snake, use Leaf camouflage. On Phoenix, use **Affinity → Fire**. Each hue step turns the color by 5°. The two alternatives in a row each start from the original.
+Start with the original form in each row. Under **Traits**, Amber pigment colors the Butterfly's wing panels and Melanism supplies its dark outlines. On Snake, use Leaf camouflage. On Phoenix, select **Skin → Feathers** and adjust **Coat hue**. The older color sheet predates Skin Aspects. Each hue step turns the color by 5°. The two alternatives in a row each start from the original.
 
 ## Replay a design in Unity
 

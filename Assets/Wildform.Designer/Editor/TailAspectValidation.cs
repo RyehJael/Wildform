@@ -57,8 +57,7 @@ namespace Wildform.EditorTools
                     // Test under real pelvis motion, wing tuck and swimming.
                     Genome FormOf(string name)=>Form.All.First(f=>f.Name==name).Genome;
                     var body=part switch {
-                        Trait.PlumeTail=>FormOf("Phoenix").With(Branch.FlameTrain,0),
-                        Trait.TuftTail=>FormOf("Lion"),
+                        Trait.PlumeTail=>FormOf("Phoenix"),
                         Trait.CrescentTail=>FormOf("Blue Whale"),
                         _=>FormOf("Kitsune").With(Trait.SpiritTails,0).With(Trait.Fur,0)
                     };
@@ -98,9 +97,10 @@ namespace Wildform.EditorTools
                 using var c=new Creature(parent,g,shader);
                 var renderer=c.Root.GetComponent<SkinnedMeshRenderer>();
                 c.Model.GetUVs(4,owners);
+                var visible=TailOutline.Selection(owners,part,c);
                 var indices=new List<int>();
-                for(int j=0;j<owners.Count;j++)
-                    if(owners[j].w>=.02f && Mathf.RoundToInt(owners[j].z/owners[j].w)==1+(int)part)indices.Add(j);
+                for(int j=0;j<visible.Length;j++)
+                    if(visible[j])indices.Add(j);
                 if(indices.Count==0)throw new InvalidOperationException("Missing Spirit tail surfaces");
                 for(int tick=0;tick<240;tick++)
                 {
@@ -137,7 +137,6 @@ namespace Wildform.EditorTools
             Branch.Stinger=>new Vector3(16,-106),
             Branch.Rattle=>new Vector3(23,-108),
             Branch.EyeFan=>new Vector3(10,-179),
-            Branch.FlameTrain=>new Vector3(46,-140),
             Branch.FlukeTail=>new Vector3(65,-110),
             _=>new Vector3(16,-103)
         };
@@ -165,14 +164,16 @@ namespace Wildform.EditorTools
 
         internal static void Study(Genome basis,Trait part,Transform parent,Shader shader,Mesh baked,Branch? variant=null)
         {
-            const int dock=53,scale=61; // TailDock through TailScale in AspectDetails
+            const int dock=53,fiber=56,blade=60,scale=61,tideFilm=78; // Detail IDs in AspectDetails
+            bool Trim(float material)=>material>dock && material<=scale || material==tideFilm;
             var points=new List<Vector3>();
+            var parameters=new List<Vector4>();
             var marks=new List<Vector4>();
             var owners=new List<Vector4>();
             var shapes=new HashSet<(int pose,int section,ulong shape)>();
             string label=variant?.ToString()??(basis[Branch.FlukeTail]>0?"Flukes":part.ToString());
 
-            bool tuft=variant is Branch.FlameTail or Branch.FrostTail;
+            bool tuft=part==Trait.TuftTail;
             var locks=new HashSet<(int pose,ulong shape)>();
             var outlines=new List<(string name,bool[] rest,bool[] travel,Quaternion[] motion)>();
             float closest=0;
@@ -191,24 +192,40 @@ namespace Wildform.EditorTools
             void Inspect(Creature c)
             {
                 var g=c.Genes;
+                int tipMaterial=g.AspectBranchOf(part)==AspectBranch.Orchard?blade:fiber;
                 string stage=$"{label} {g.AspectOf(part)} {g.AspectRank(part)} {g.AspectBranchOf(part)} {g.AspectBranchRank(part)}";
                 void Require(bool ok,string reason)
                 {
                     if(!ok)throw new InvalidOperationException(stage+" "+reason);
                 }
                 var model=c.Model;
+                model.GetUVs(0,parameters);
                 model.GetUVs(4,owners);
                 model.GetUVs(5,marks);
-                Require(marks.Count==model.vertexCount && owners.Count==marks.Count,"missing tail data");
+                Require(marks.Count==model.vertexCount && owners.Count==marks.Count && parameters.Count==marks.Count,"missing tail data");
                 Require(!model.HasVertexAttribute(VertexAttribute.TexCoord7),"detached effect");
                 Require(model.GetBlendShapeIndex("Growth")>=0,"missing growth");
+                // The last attachment is the continuous loft. Its signed
+                // section coordinate survives changes of skin and material.
+                // Whale flukes share the loft but restart the coordinate.
+                var shaft=c.AttachmentRanges().Last(r=>r.part==part);
+                float Station(int j)=>Mathf.Abs(parameters[j].w);
+                int stockEnd=shaft.end;
+                if(g[Branch.FlukeTail]>0)
+                {
+                    stockEnd=shaft.first+1;
+                    while(stockEnd<shaft.end && Station(stockEnd)>=Station(stockEnd-1))stockEnd++;
+                    Require(stockEnd<shaft.end && Station(stockEnd-1)>.99f,"missing fluke transition");
+                }
+                bool Stock(int j)=>j>=shaft.first && j<stockEnd;
+                bool Root(int j)=>Stock(j) && Station(j)<=.12f;
                 int count=0;
                 for(int j=0;j<marks.Count;j++)
                 {
-                    if(marks[j].x<dock || marks[j].x>scale && marks[j].x!=78)continue;
+                    if(marks[j].x!=dock && !Trim(marks[j].x))continue;
                     var owner=owners[j];
                     Require(owner.w>(marks[j].x==dock?0:.9f) && Mathf.RoundToInt(owner.z/owner.w)==1+(int)part,"unbound surface");
-                    count++;
+                    if(Trim(marks[j].x))count++;
                 }
                 Require(count>0,"no fitted surfaces");
 
@@ -224,8 +241,8 @@ namespace Wildform.EditorTools
                         film.GetFloat("_Destination")==(int)BlendMode.OneMinusSrcAlpha &&
                         !film.GetShaderPassEnabled("ShadowCaster"),"opaque veil material");
                     var layer=model.GetTriangles(1);
-                    Require(Array.Exists(layer,j=>marks[j].x>=dock && marks[j].x<=scale),"missing tail on film");
-                    Require(Array.Exists(model.GetTriangles(0),j=>marks[j].x==dock),"missing solid dock");
+                    Require(Array.Exists(layer,j=>Trim(marks[j].x)),"missing tail on film");
+                    Require(Array.Exists(model.GetTriangles(0),Root) && !Array.Exists(layer,Root),"missing solid dock");
                     if(g.AspectBranchRank(part)==AspectBranches.MaxRank)
                     {
                         const int veil=16,dust=62;
@@ -266,7 +283,8 @@ namespace Wildform.EditorTools
                     for(int j=0;j<points.Count;j++)
                     {
                         var d=marks[j];
-                        if(d.x<dock || d.x>scale && d.x!=78)continue;
+                        bool stock=Stock(j);
+                        if(!stock && !Trim(d.x))continue;
                         var p=points[j];
                         if(!float.IsFinite(p.sqrMagnitude+d.sqrMagnitude))
                             throw new InvalidOperationException(stage+" non-finite pose");
@@ -274,20 +292,21 @@ namespace Wildform.EditorTools
                         var q=Vector3Int.RoundToInt(p*10000);
                         unchecked
                         {
-                            if(d.x==dock && d.y>=.16f && d.y<=.46f)
+                            float station=Station(j);
+                            if(stock && station>=.16f && station<=.46f)
                             {
                                 root=(root^(uint)q.GetHashCode())*1099511628211UL;
                                 near++;
                             }
-                            // These two tufts leave the switch bare up to
-                            // .914. Check its middle AND the locks separately.
-                            if(tuft && d.x==56 && d.y>=.93f && d.y<=.986f)
+                            // Orchard replaces the locks with petals. Sample
+                            // that terminal structure separately from the shaft.
+                            if(tuft && d.x==tipMaterial && d.y>=.93f && d.y<=.986f)
                             {
                                 tuftShape=(tuftShape^(uint)q.GetHashCode())*1099511628211UL;
                                 fibers++;
                             }
-                            if(tuft?d.x==dock && d.y>=.52f && d.y<=.83f:
-                                d.x!=dock && d.y>=.23f && d.y<=.83f)
+                            if(tuft?stock && station>=.52f && station<=.83f:
+                                Trim(d.x) && d.y>=.23f && d.y<=.83f)
                             {
                                 span=(span^(uint)q.GetHashCode())*1099511628211UL;
                                 far++;
@@ -297,10 +316,10 @@ namespace Wildform.EditorTools
                     if(tick==2)continue;
                     Require(near>0 && shapes.Add((tick,0,root)),"unchanged dock at tick "+tick);
                     Require(far>0 && shapes.Add((tick,1,span)),"unchanged span at tick "+tick);
-                    if(tuft)Require(fibers>0 && locks.Add((tick,tuftShape)),"unchanged locks at tick "+tick);
+                    if(tuft)Require(fibers>0 && locks.Add((tick,tuftShape)),"unchanged tuft at tick "+tick);
                     if(!mature)continue;
                     var mask=TailOutline.Project(points,owners,triangles,part,
-                        Quaternion.Euler(view+Vector3.up*(tick==6?0:12)));
+                        Quaternion.Euler(view+Vector3.up*(tick==6?0:12)),fitted:c);
                     Require(Array.IndexOf(mask,true)>=0,"empty silhouette");
                     if(tick==6){rest=mask;continue;}
                     foreach(var other in outlines)

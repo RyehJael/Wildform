@@ -78,60 +78,29 @@ namespace Wildform
         // A graduated row of lamellae forms the outer half of the
         // upright ear. The index f runs from the cheek to the high tip.
         // Bow, spacing and reach follow the row as well as each blade.
+        // Every leaflet runs from the shared cartilage to its own free
+        // tip. Keep the midrib fixed while the blade rolls into a petal
+        // or hardens into a recurved woody hook.
         static Vector3 PinnaLeaf(SurfaceArt art,float t,float f,float alternating)
         {
-            float tip=1-t;
             float bow=Max(0,Sin(PI*t));
-            float lobed=Pow(bow,.48f);
-            float slit=Pow(bow,.79f);
-            float blade=Min(t*2.7f,tip*1.48f);
+            float lobed=Pow(bow,.52f);
             float tall=Sin(PI*f);
             float end=1-f;
-            float lean=Sin(Tau*t+.68f*f);
-            float snap=Abs(2*PingPong(t*3,1)-1);
-            float offset=alternating*.09f;
-            float flare=.59f+.32f*tall+offset;
-            Vector3 family=art.Family switch {
-                Aspect.Fire=>new((.76f-.36f*f+offset)*t+.116f*lean*t,
-                    (.36f+.52f*f)*t-.14f*bow,slit*(1.08f+.38f*lean)),
-                Aspect.Frost=>new((1.02f-.49f*f+offset)*t,
-                    (.57f*f-.17f)*t,blade*(.86f+.21f*snap)),
-                Aspect.Bloom=>new(flare*t-.22f*f*t,
-                    (.11f+.68f*f)*t-.14f*bow,lobed*(1.18f+.36f*bow)),
-                Aspect.Storm=>new((.59f+.54f*tall)*t+.09f*lean*t,
-                    (.39f*f+.09f)*t+.15f*lean*t,slit*(1.34f+.4f*lean)),
-                Aspect.Moon=>new((.48f+.67f*end*end)*t-.23f*f*bow,
-                    (.95f*f-.28f)*t+.24f*(2*f-1)*bow,slit*.84f),
-                _=>new((.92f-.49f*f+offset)*t,(-.21f+1.13f*f)*t,slit)
+            float offset=alternating*.084f;
+            float flare=.62f+.32f*tall+offset-.24f*f;
+            var leaf=new Vector3(flare*t-.037f*bow,
+                (.11f+.68f*f)*t-.14f*bow,lobed*(1.13f+.39f*bow)*(1.16f-.34f*t));
+            var mature=art.Path switch {
+                AspectBranch.Orchard=>new Vector3((.55f+.39f*tall)*t+.16f*bow*end,
+                    (-.21f+.96f*f+offset)*t-.08f*bow,
+                    lobed*(.74f+1.52f*t)*(1-.18f*Ease(.83f,1,t))),
+                AspectBranch.Briar=>new Vector3((.53f+.39f*end+offset)*t+.12f*bow,
+                    (.27f+.35f*f)*t+.43f*bow,
+                    Min(t*3.2f,(1-t)*1.56f)*(1.16f-.76f*t)),
+                _=>leaf
             };
-            Vector3 path=art.Path switch {
-                AspectBranch.Phoenix=>new((.72f+.42f*tall-.18f*f)*t-.22f*bow,
-                    (.43f+.77f*f)*t-.18f*bow,slit*(1.6f-.64f*t)),
-                AspectBranch.Caldera=>new((.53f+.21f*tall+offset)*t,
-                    (.36f*f-.06f)*t,Min(1,Min(t*5,tip*6))*(1.08f+.17f*snap)),
-                AspectBranch.Glacier=>new((.41f+.16f*end)*t,
-                    (.29f+.79f*f+offset)*t,Min(t*3,Min(1.21f,tip*5))),
-                AspectBranch.Snowfall=>new((.87f-.38f*f)*t+.1f*bow,
-                    (.44f*f-.46f+offset)*t+.23f*bow,lobed*(.84f+.78f*t)),
-                AspectBranch.Orchard=>new((.56f+.39f*tall)*t+.16f*bow*end,
-                    (-.13f+.85f*f+offset)*t-.07f*bow,lobed*(.82f+1.43f*t)),
-                AspectBranch.Briar=>new((.54f+.41f*end+offset)*t,
-                    (.32f+.34f*f)*t+.36f*bow,blade*(1.16f-.78f*t)),
-                AspectBranch.Tempest=>new((.83f+.14f*Sin(PI*3*f))*t,
-                    (.23f*f+.09f)*t+.27f*bow,lobed*(1.25f+.29f*Sin(13*t))),
-                AspectBranch.Lightning=>new((.69f+.32f*tall+offset)*t,
-                    (.81f*f-.38f)*t+.17f*(snap-1),blade*(.95f+.45f*snap)),
-                AspectBranch.Aurora=>new((.87f+.54f*end+offset)*t,
-                    (.63f*f-.32f)*t+.21f*Sin(Tau*t+.76f*f)*t,lobed*(1.06f+.28f*lean)),
-                AspectBranch.Eclipse=>new((.76f+.29f*f+offset)*t+.19f*bow,
-                    (-.62f+.74f*f)*t+.37f*bow,slit*(1.18f-.84f*t)),
-                AspectBranch.Daybreak=>new((.98f-.71f*f+offset)*t,
-                    (.23f+.98f*f+offset)*t-.1f*bow,slit*(1.29f-.78f*t)),
-                AspectBranch.Starfall=>new((.75f+.62f*f+offset)*t,
-                    (-.68f+.88f*f)*t+.16f*bow,blade*(.93f-.43f*t)),
-                _=>family
-            };
-            return Vector3.Lerp(family,path,art.At(t));
+            return Vector3.Lerp(leaf,mature,art.At(t));
         }
 
         static float PinnaInk(SurfaceArt art,float t,float u,float v,bool cup,float phase)
@@ -177,7 +146,7 @@ namespace Wildform
             float maturity=Ease(.23f,1,rank);
             float h=height*(.565f+.672f*rank)*(1-.18f*L(Trait.EquineHead));
             float w=PinnaWidth(rank,false);
-            float growth=L(split?Branch.SplitEars:Branch.LeafEars);
+            float growth=split?L(Branch.SplitEars):art.Strength;
             float sweep=Has(Trait.EquineHead)?.276f:.352f;
             float roll=.143f*maturity*(HasSlot(Slot.Back)?.67f:1);
             float bend=Has(Trait.EquineHead) && !HasMouthpiece && !crown?-.156f:.043f;
@@ -187,7 +156,9 @@ namespace Wildform
             bool crystal=art.Path==AspectBranch.Glacier;
             bool polar=art.Path==AspectBranch.Aurora && art.Power>=.4f;
             bool hook=art.Path is AspectBranch.Briar or AspectBranch.Eclipse;
-            int count=split?1:2+genes[Branch.LeafEars];
+            // The first two levels open the margin. Subsequent shoots
+            // alternate between established leaves without moving their roots.
+            int count=split?1:7;
 
             // Each lobe is a closed pinna with a rolled helix and an
             // indented bowl. Leaf veins rise from the actual front lamina.
@@ -207,7 +178,7 @@ namespace Wildform
                     shape.y=.47f*t+.61f*shape.y;
                     shape.z*=.73f;
                 }
-                return Vector3.Lerp(start,shape,.45f+.55f*art.Grow(t));
+                return Vector3.Lerp(start,shape,split?.45f+.55f*art.Grow(t):art.Grow(t));
             }
             Vector3 Core(float t)
             {
@@ -226,8 +197,10 @@ namespace Wildform
                 bool cup=upper || split;
                 float f=upper || split?0:(j-1f)/(count-1);
                 float join=upper?0:split?.13f:.14f+.63f*f;
+                float shoot=cup?1:Ease(.08f+.52f*f+.11f*(j%2),.65f+.32f*f,growth);
+                if(shoot<=0)continue;
                 float phase=upper?0:split?2.1f:.6f+4.5f*f;
-                float scale=upper?1:split?.59f+.41f*growth:.326f+.674f*growth;
+                float scale=upper?1:split?.59f+.41f*growth:shoot;
                 float sway=h*(upper?.082f:split?.118f:.139f)*scale;
                 float odd=j%2==0?1:-1;
                 var anchor=Core(join);
@@ -246,30 +219,30 @@ namespace Wildform
                     float k=.45f+.55f*art.Grow(t);
                     float bow=Max(0,Sin(PI*t));
                     float z=t*(.059f+.06f*f)+.036f*bow;
-                    Vector3 original,form;
+                    Vector3 form;
                     if(split)
                     {
-                        original=new Vector3(1.206f*t*(1-t)+(.43f+.49f*growth)*t*t,
+                        var original=new Vector3(1.206f*t*(1-t)+(.43f+.49f*growth)*t*t,
                             .04f*t*(1-t)+(.193f+.337f*growth)*t*t,
                             .59f*Pow(1-t,.614f)*(.73f+bow));
                         form=PinnaFork(art,t,true);
                         form.x*=scale;
                         form.y*=scale;
                         form.z*=.78f*scale;
+                        form=Vector3.Lerp(original,form,k);
                     }
                     else
                     {
-                        float length=(.22f+.411f*growth)*(.84f+.16f*Sin(PI*f));
-                        original=new Vector3(length*(1-.439f*f)*t+.058f*bow,
-                            length*(.161f+.738f*f)*t-.057f*bow,.129f*Pow(bow,.656f));
                         form=PinnaLeaf(art,t,f,odd);
-                        form.x*=scale;
-                        form.y*=scale;
-                        form.z*=scale*.122f;
+                        // Immature leaflets hug the helix. The full blades
+                        // spread out from the edge as their veins extend.
+                        form.x*=shoot;
+                        form.y=shoot*(form.y+.24f*(1-shoot)*t);
+                        form.z*=shoot*.122f;
+                        z=shoot*(z+.038f*odd*bow);
                     }
-                    var p=Vector3.Lerp(original,form,k);
-                    radius=(split?w:h)*p.z*(split?Ease(0,.105f,t):1);
-                    return anchor+new Vector3(s*p.x,p.y,z+k*.062f*Sin(t*6+phase)*bow)*h;
+                    radius=(split?w:h)*form.z*(split?Ease(0,.105f,t):1);
+                    return anchor+new Vector3(s*form.x,form.y,z+shoot*k*.062f*Sin(t*6+phase)*bow)*h;
                 }
 
                 // The inside of a tight curl can be narrower than the
@@ -316,6 +289,13 @@ namespace Wildform
                         var point=center+size*(span*right+depth*Vector3.back);
                         float ink=PinnaInk(art,t,u,v,cup,phase);
                         var colour=Shade(art.Paint(ink),.71f+.29f*k);
+                        if(!split)
+                        {
+                            var native=Mix(Colors.Base,Colors.Belly,.59f*Ease(.18f,.86f,v));
+                            colour=Mix(native,colour,k);
+                            if(art.Path==AspectBranch.Orchard && !cup)
+                                colour=Mix(colour,Hex(0x50803c),q*Ease(.32f,0,t));
+                        }
                         mesh.Point(point,colour,bind,Finish.Petal,u,v,t);
                     }
                     if(i>0)mesh.Band(start-sides,sides,s<0);
@@ -329,7 +309,7 @@ namespace Wildform
                 {
                     int col=cup?(edge==0?4:12):4;
                     float u=mesh.Parameters(startLobe+col).x;
-                    float size=upper?w*.044f:split?w*.033f:h*.007f;
+                    float size=upper?w*.044f:split?w*.033f:h*.007f*shoot;
                     if(polar)size*=cup?1.17f:1.28f;
                     Vector3 Ridge(float t)
                     {

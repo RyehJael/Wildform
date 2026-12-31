@@ -52,6 +52,7 @@ namespace Wildform
             // Leave the centre of the chin free when a beak, trunk or
             // oral arms already occupy it. Wide pinnae lower the route
             // of the cheek row, underneath their lowest moving rib.
+            float dew=art.Family==Aspect.Bloom && art.Path==AspectBranch.None?art.Strength:0;
             float fanRoom=Max(L(Trait.FrilledEars),L(Trait.FanEars));
             bool occupied=genes.AtSocket(Slot.Mouth) is Trait mouth && mouth!=Trait.Snout;
             float station=chin?(occupied?Lerp(.787f,.703f,lane):Lerp(.955f,.845f,lane)):
@@ -65,6 +66,15 @@ namespace Wildform
             {
                 station=chin?Lerp(.523f,.41f,lane):Lerp(.377f,.49f,lane);
                 angle=chin?Lerp(-1.23f,-.907f,lane):Lerp(-.288f,-.531f,lane)-.14f*fanRoom;
+            }
+            // A flared lip occupies the front of the cheeks and chin.
+            // Root these filaments a little farther back along the jaw.
+            float hood=OrchidLip && !ivoryGuard?new SurfaceArt(genes,Trait.Beak).Power:0;
+            station-=hood*(chin?.25f:.17f);
+            if(dew>0 && !ivoryGuard)
+            {
+                angle=Lerp(angle,chin?-1.26f:-.67f-.23f*lane,dew);
+                station=Lerp(station,chin?.59f:.633f-.09f*lane,dew);
             }
             Vector3 Seat(float u,float a)
             {
@@ -99,6 +109,8 @@ namespace Wildform
             var start=socket-normal*(radius*.73f);
             var outTurn=normal*(chin?.108f:.133f)*Min(flow,size*1.65f);
             float tipCurl=.039f*Sin(seed+.49f)+.21f*curl;
+            float flower=art.Path==AspectBranch.Orchard?Ease(0,1,art.Power):0;
+            float pendent=size*length*(.45f+.89f*rank)*(chin?.84f+.12f*lane:1+.16f*lane);
             Vector3 Strand(float t)
             {
                 float arc=PI*t;
@@ -115,6 +127,32 @@ namespace Wildform
                 var sweep=new Vector3(0,lift,lateral);
                 if(art.Strength>0)sweep+=BarbelBend(art,t,seed);
                 p+=flow*(sweep.x*direction+vertical*sweep.y+across*sweep.z);
+                if(flower>0)
+                {
+                    // Pendulous stamens. The outside filaments sweep clear
+                    // of the chin pair and arc back beneath their own weight.
+                    float fall=Min(pendent,depth*.81f);
+                    float fanOut=(chin?.108f+.25f*lane:.42f+.42f*lane)*(.87f+.47f*spread);
+                    float lead=(chin?.72f:.52f)+.08f*Sin(seed);
+                    float droop=1.19f*t*t-.19f*t*t*t;
+                    float flex=Sin(PI*t)*(.117f+curl*.13f);
+                    var filament=start+outward*(pendent*(fanOut*t+flex))+
+                        Vector3.back*(pendent*(lead*Lerp(1-Pow(1-t,2.1f),t*t,hood)+.26f*t*t)+.52f*(pendent-fall)*t)+
+                        Vector3.down*(fall*droop+.086f*size*Sin(PI*t));
+                    p=Vector3.Lerp(p,filament,flower);
+                }
+                if(dew>0)
+                {
+                    // A thread of sap drawn out under the chin. The swell
+                    // travels down the strand instead of pulling at the jaw.
+                    float trail=flow*(chin?.91f:1);
+                    float droop=Min(depth*.9f,.91f*trail);
+                    float fanOut=(chin?.112f:.235f)+.25f*spread;
+                    var thread=start+Vector3.down*droop*(t+.024f*Sin(2*arc))+
+                        outward*(trail*t*(fanOut+.07f*Sin(arc+seed)))+
+                        Vector3.back*trail*(.42f*t+.34f*Sin(1.38f*arc)*t+.063f*Sin(arc));
+                    p=Vector3.Lerp(p,thread,Ease(.08f,.98f,dew));
+                }
                 // Conservative clearance for ordinary strides, even at full
                 // length. Blend the limit so the last segment still curls.
                 float floorY=Min(start.y,.109f+.041f*size+radius);
@@ -137,22 +175,72 @@ namespace Wildform
                 if(strength==0)return Mix(Mix(Colors.Base,ivory,.61f),ivory,Ease(.01f,.208f,t));
                 float value=.15f+.83f*t+.068f*Cos(15*t+seed);
                 if(art.Path==AspectBranch.Eclipse)value*=1-.51f*power;
-                return Shade(art.Paint(value),.74f+.26f*art.Grow(t));
+                var pigment=Shade(art.Paint(value),.74f+.26f*art.Grow(t));
+                if(dew>0)return Mix(pigment,Mix(Hex(0x948331),Hex(0xafe9f7),Ease(.035f,.47f,t)),dew);
+                return Mix(pigment,Mix(Hex(0xb8494a),Hex(0xffca46),Ease(0,.42f,t)),flower);
             }
             Vector2 Radius(float t)
             {
                 float r=radius*(.65f+.48f*(1-Ease(.01f,.29f,t))+.23f*rank)*Pow(Max(0,1-t),.712f);
                 if(strength==0)return Vector2.one*r;
-                return r*TendrilSection(art,t,seed);
+                var filament=Vector2.one*(size*(.0081f+.008f*Ease(.44f,0,t)+.004f*t*t+.002f*dew));
+                return Vector2.Lerp(r*TendrilSection(art,t,seed),filament,Max(flower,.99f*dew));
             }
             mesh.Tube(Strand,Radius,Pigment,Bind,strength>0?Finish.Petal:Finish.Enamel,strength>0?64:32,
                 art.Family==Aspect.Frost?6:9,vertical);
             if(strength>0)
             {
                 DetailRange(first,TendrilMaterial(art),seed);
-                BarbelEdges(art,Strand,Bind,vertical,across,flow,radius,seed,room,chin);
+                if(dew>0)
+                {
+                    int startDrop=mesh.Count;
+                    int beads=1+RoundToInt((1+4*rank)*dew);
+                    for(int j=0;j<beads;j++)
+                    {
+                        float t=.32f+.67f*(j+1)/beads;
+                        float r=size*(.014f+.027f*Pow(.5f+.5f*Cos(2.92f*j+seed),3))*(.51f+.49f*rank);
+                        mesh.Oval(Strand(t),new Vector3(r,r*1.58f,r),
+                            Hex(0x9be9fa),Bind(t),Finish.Enamel,Quaternion.FromToRotation(Vector3.up,
+                                (Strand(t+.003f)-Strand(t-.003f)).normalized),10,7,Hex(0x3b7da3));
+                    }
+                    DetailRange(startDrop,Detail.Dew,seed);
+                }
+                else if(flower<1)BarbelEdges(art,Strand,Bind,vertical,across,flow,radius,seed,room,chin);
+                if(flower>0)PollenTip(Strand,Bind,size*(chin?.9f:1)*Pow(length,.23f),art.Power,seed);
             }
             RecordBud(part,first,socket);
+        }
+
+        // A paired, furrowed anther grows directly out of the last joint.
+        // Its two halves open along a seam as the pollen ripens.
+        void PollenTip(Func<float,Vector3> strand,Func<float,Skin> bind,float size,float power,float phase)
+        {
+            int first=mesh.Count;
+            var tip=strand(1);
+            var axis=(tip-strand(.944f)).normalized;
+            var along=Vector3.Cross(axis,Abs(axis.z)<.91f?Vector3.forward:Vector3.right).normalized;
+            var cross=Vector3.Cross(axis,along);
+            var baseColor=Hex(0xbe5413);
+            var pollen=Hex(0xffcf4c);
+            float scale=size*(.36f+.64f*power);
+            var skin=bind(1);
+            for(int s=-1;s<=1;s+=2)
+            {
+                Vector3 Lobe(float t)=>tip+scale*(axis*(.144f*t-.067f)+
+                    along*(s*t*(.018f+.026f*power))+cross*(.03f*Sin(t*PI)));
+                mesh.Tube(Lobe,t=>new Vector2(.031f,.041f)*scale*Pow(Clamp01(Sin(PI*t)),.52f),
+                    t=>Mix(baseColor,pollen,.23f+.74f*t),t=>skin,Finish.Gold,13,8,along);
+                int grains=RoundToInt(17*Ease(.35f,1,power));
+                for(int j=0;j<grains;j++)
+                {
+                    float t=.22f+.61f*(j+.5f)/grains;
+                    float a=phase+j*2.4f;
+                    var n=along*Cos(a)+cross*Sin(a);
+                    mesh.Oval(Lobe(t)+n*(scale*.031f),Vector3.one*(scale*(.009f+.004f*Sin(7*a))),
+                        Mix(pollen,Hex(0xffee99),.4f+.38f*Cos(a)),skin,Finish.Gold,Quaternion.identity,5,3);
+                }
+            }
+            DetailRange(first,Detail.Petal,phase);
         }
 
         // A whisker and an oral arm can both flatten into a ribbon or
@@ -363,7 +451,7 @@ namespace Wildform
                         Shoot(Detail.Ice,.188f,.51f*parent,.12f*parent,0,.62f,a.Body,a.Tip);
                         break;
                     case Aspect.Bloom:
-                        float leaf=parent+(a.Path==AspectBranch.Orchard?.68f*path:0);
+                        float leaf=parent;
                         Shoot(Detail.Leaf,.116f,.83f*leaf,.232f*leaf,.15f,.17f,Hex(0x176342),Hex(0xb8de52));
                         break;
                     case Aspect.Storm:
@@ -391,17 +479,6 @@ namespace Wildform
                     case AspectBranch.Snowfall:
                         Shoot(Detail.Snow,.114f,.86f*path,.053f*path,.16f,.42f,a.Tip,a.Light);
                         Shoot(Detail.Snow,.04f,.65f*path,.037f*path,.13f,.42f,a.Tip,a.Light);
-                        break;
-                    case AspectBranch.Orchard:
-                        if(j%3!=0)break;
-                        // Open a five-lobed flower at the leaf axil.
-                        for(int lobe=0;lobe<5;lobe++)
-                        {
-                            float turn=Tau*lobe/5+seed;
-                            var petal=up*Cos(turn)+across*Sin(turn);
-                            Vector3 BloomAt(float t)=>origin+scale*path*(.46f*t*petal+.25f*t*t*axis);
-                            Silk(Detail.Petal,.156f*scale*path,.28f,a.Body,a.Tip,BloomAt,_=>bind(u),turn,8);
-                        }
                         break;
                     case AspectBranch.Briar:
                         Shoot(Detail.Sap,-.085f,.82f*path,.137f*path,.147f,.71f,a.Ink,a.Tip);

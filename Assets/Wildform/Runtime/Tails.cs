@@ -99,10 +99,10 @@ namespace Wildform
             bool foil=kind is Trait.CrescentTail or Trait.FanTail;
             float mature=Ease(.2f,1,rank);
             float plume=spikes+stretched+club+spear+paddle==0 ? mature*(1-.77f*power) : 0;
-            bool magic=Has(Branch.FlameTail) || Has(Branch.FrostTail);
-            bool lowTuft=kind==Trait.TuftTail && Has(Branch.LongStride) && !magic;
+            bool vine=kind==Trait.TuftTail && aspect==Aspect.Bloom;
+            bool lowTuft=kind==Trait.TuftTail && Has(Branch.LongStride);
             float sting=L(Branch.Stinger), rattle=L(Branch.Rattle);
-            float fan=L(Branch.EyeFan), flame=L(Branch.FlameTrain);
+            float fan=L(Branch.EyeFan);
             bool hanging = kind==Trait.TaperTail && Has(Trait.Pillars) && !Has(Trait.Sinuous) && sting+rattle==0;
             tailScale=genes.Scale(Proportion.TailLength);
             // A short switch hangs between the hocks. A long counterweight
@@ -121,7 +121,7 @@ namespace Wildform
                 Trait.TuftTail when lowTuft => 1.19f+.41f*rank,
                 Trait.TuftTail => .79f+1.743f*rank,
                 Trait.PlumeTail when fan>0 => 2.016f+1.788f*fan,
-                Trait.PlumeTail => 1.036f+1.234f*rank+2.483f*flame,
+                Trait.PlumeTail => 1.036f+1.234f*rank,
                 Trait.SpadeTail => 1.02f+2.85f*rank,
                 _ => .52f+1.62f*rank+4.482f*stretched+.476f*spikes+.682f*club+1.967f*spear+2.48f*paddle
             };
@@ -183,7 +183,7 @@ namespace Wildform
                     Trait.TuftTail => Tufted(t),
                     Trait.SpiritTails => BrushCurve(seat,length,0,t),
                     Trait.PlumeTail when fan>0 => DisplayCurve(seat,length,0,t,false),
-                    Trait.PlumeTail => StreamerCurve(seat,length,0,t,flame),
+                    Trait.PlumeTail => StreamerCurve(seat,length,0,t),
                     Trait.SpadeTail => seat + new Vector3(-.351f*rank*Sin(PI*1.716f*t)*t,
                         (raised?.114f:-.43f)*bow+.113f*length*t*t,length*t),
                     Trait.Tail when spear>0 => seat+new Vector3(
@@ -264,6 +264,13 @@ namespace Wildform
                     if(kind==Trait.SpadeTail)widthChange*=.31f;
                     radii.x*=1+growth*widthChange;
                     radii.y*=1+growth*(.64f*widthChange+.058f*art.Wave(t));
+                    if(vine)
+                    {
+                        // The terminal tuft grows its own flower. Carry it on
+                        // a narrow pedicel instead of a second bulge of hair.
+                        float stem=(.119f-.084f*t)*Sqrt(Max(0,1-Pow(t,32)));
+                        radii=Vector2.Lerp(radii,Vector2.one*stem,power*(1-.35f*brush));
+                    }
                 }
                 return radii*genes.Scale(Modifier.TailThickness);
             }
@@ -299,6 +306,11 @@ namespace Wildform
                         return Vector2.one*((.132f-.058f*rank)*(1-.373f*t)+.047f*tuftSize*Ease(.734f,.922f,t))*Sqrt(1-Pow(t,23));
                     case Trait.TuftTail:
                         return new Vector2(.102f,.099f)*(1-.381f*t+.754f*tuftSize*Exp(-Pow((t-.916f)/.061f,2)))*Sqrt(1-Pow(t,28));
+                    case Trait.SpiritTails when art.Path==AspectBranch.Lightning:
+                        // Tuck the center stock inside its tapering lock
+                        // without changing the ring shared with the rump.
+                        float coreScale=Lerp(1,.115f,art.At(t)*Ease(0,.21f,t));
+                        return Vector2.one*(coreScale*.16f*(1-t)*Sqrt(1-t*t));
                     case Trait.SpiritTails when aspect!=Aspect.None:
                     case Trait.PlumeTail when aspect!=Aspect.None:
                         return Vector2.one*(.16f*(1-t)*Sqrt(1-t*t));
@@ -307,7 +319,7 @@ namespace Wildform
                     case Trait.PlumeTail when fan>0:
                         return DisplayProfile(t,fan,false);
                     case Trait.PlumeTail:
-                        return new Vector2(.185f+.062f*flame,.071f)*(.71f+.35f*rank)*PlumeWidth(t);
+                        return new Vector2(.185f,.071f)*(.71f+.35f*rank)*PlumeWidth(t);
                     case Trait.SpadeTail when aspect!=Aspect.None:
                         return CarvedSpade(t,rank,raised,art);
                     case Trait.SpadeTail:
@@ -338,6 +350,7 @@ namespace Wildform
             for (int i = 1; i < tail.Length; i++)
                 tail[i] = Joint("Tail "+i,Path((i-.7f)/tail.Length),tail[i-1]);
             tailStart = mesh.Count;
+            TailStock();
 
             // A cubic joins each meridian to the rump at matching position and
             // tangent. Keep its length in model units even on a short tail.
@@ -369,7 +382,8 @@ namespace Wildform
             {
                 float t=i/(float)TailRings;
                 var profile=Size(t);
-                float rootDye=art.RootDye(t);
+                bool tip=stock.Tissue(i)<1;
+                float rootDye=tip?art.RootDye(t):0;
                 var axisPoint=power>0?Path(t):Vector3.zero;
                 float upper=0,lower=0;
                 if(power>0 && kind==Trait.SpadeTail && t>.58f)
@@ -401,28 +415,14 @@ namespace Wildform
                         if(paddle>0)plane=Vector3.Lerp(plane,Vector3.up,.86f*power);
                         p+=plane*(d.y*outside);
                     }
+                    // Only a blade, tuft or other integral tip has its own
+                    // pigment. Skin is sampled after fitting every stock.
                     Color coat = Colors.Base;
-                    switch(kind)
+                    if(tip)switch(kind)
                     {
-                        case Trait.TuftTail when magic:
-                            coat=Mix(Colors.Base,Has(Branch.FlameTail)?Hex(0xff6c14):Hex(0x67e4ff),Ease(.553f,.977f,t));
-                            break;
-                        case Trait.Tail when spear+paddle>0:
-                            float bar=t*(42+11*paddle)+1.8f*d.y+.22f*Sin(13*d.y);
-                            float patch=Ease(.22f,.86f,Sin(bar))*Ease(.036f,.38f,t);
-                            coat=Mix(coat,Colors.Ink,patch*(.237f+.302f*paddle));
-                            coat=Mix(coat,Colors.Belly,.58f*Ease(-.435f,-.809f,d.y));
-                            break;
-                        case Trait.Tail when spikes+club>0:
+                        case Trait.Tail when club>0:
                             coat=Mix(coat,Colors.Ink,Ease(.309f,.702f,t)*.7f);
                             coat=Mix(coat,Colors.Accent,.31f*Ease(.679f,.836f,t));
-                            break;
-                        case Trait.Tail:
-                            coat = Mix(coat,Colors.Accent,Ease(.21f,.78f,t)*.64f);
-                            float band=t+.041f*stretched*d.y+plume*.047f*Cos(6*PI*j/sides+9*t);
-                            coat=Mix(coat,Colors.Ink,plume*.536f*Ease(.61f,.904f,Cos(band*30))*Ease(.138f,.463f,t));
-                            coat=Mix(coat,Colors.Ink,.432f*stretched*Ease(.11f,.81f,Sin(47*band))*Ease(.185f,.49f,t));
-                            coat = Mix(coat,Colors.Belly,Ease(.75f,.82f,band));
                             break;
                         case Trait.TuftTail when lowTuft:
                             coat=Mix(Colors.Base,Hex(0x351f18),Min(1,tuftSize)*Ease(.705f,.838f,t));
@@ -449,7 +449,7 @@ namespace Wildform
                             coat=DisplayPigment(t,d.x,0);
                             break;
                         case Trait.PlumeTail:
-                            coat = StreamerColor(t,d.x,flame);
+                            coat = StreamerColor(t,d.x);
                             break;
                         case Trait.SpadeTail:
                             coat = Mix(coat,Colors.Ink,Ease(.57f,.78f,t));
@@ -465,10 +465,14 @@ namespace Wildform
                         float flute=art.Flute(t,a);
                         if(t>blend)
                             p+=(p-axisPoint)*(flute*.093f*power*Ease(blend,blend+.19f,t));
-                        var stop=.31f+.37f*t+.146f*d.y+.109f*flute;
-                        float coverage=Ease(0,.27f,t)*(.22f+.78f*power)*
-                            (.35f+.65f*Ease(.68f-.71f*power,1.08f-.82f*power,t));
-                        coat=Mix(coat,art.Paint(stop),Max(rootDye,coverage));
+                        if(tip)
+                        {
+                            var stop=.31f+.37f*t+.146f*d.y+.109f*flute;
+                            float coverage=Ease(0,.27f,t)*(.22f+.78f*power)*
+                                (.35f+.65f*Ease(.68f-.71f*power,1.08f-.82f*power,t));
+                            var dye=vine?Mix(Hex(0x301b1a),Hex(0x805234),stop):art.Paint(stop);
+                            coat=Mix(coat,dye,Max(vine?power*power:rootDye,coverage));
+                        }
                     }
                     // This central loft shares its first band with the body.
                     // Keep a single surface ID across those triangles, so the
@@ -520,7 +524,7 @@ namespace Wildform
             if(power>0)
             {
                 bool bridge=foil || kind==Trait.TuftTail;
-                DetailRange(tailStart,Detail.TailDock,bridge && art.Path==AspectBranch.Aurora?.5f:0);
+                if(stock.HasTip)DetailRange(stock.End,Detail.TailDock,bridge && art.Path==AspectBranch.Aurora?.5f:0);
                 if(art.Path==AspectBranch.Aurora && !hair && !foil && kind!=Trait.SilkenTail)
                 {
                     int lanes=kind==Trait.TuftTail?2:5;
@@ -532,6 +536,12 @@ namespace Wildform
                 {
                     if(kind==Trait.FanTail)CaudalFan(Path(.76f),rank);
                     else AspectCrescent(Path(1),rank,art);
+                }
+                else if(vine)
+                {
+                    if(art.Path==AspectBranch.Orchard)OrchardTuft(art,Path,rank);
+                    else TailLocks(kind,art,Path,Size,seat,length,rank);
+                    SwitchVines(art,Path,Size,blend,rank);
                 }
                 else if(hair || kind is Trait.SilkenTail or Trait.TuftTail)
                     TailLocks(kind,art,Path,Size,seat,length,rank);
@@ -569,7 +579,6 @@ namespace Wildform
             else if(fan>0) DisplayFan(seat,length,fan);
             else if (kind==Trait.SpiritTails || kind==Trait.PlumeTail)
                 TailBranches(kind,seat,length,rank);
-            else if(magic) MagicTuft(Path);
             else if(kind==Trait.SilkenTail || kind==Trait.TuftTail && brush<.32f)
                 TailHair(kind,Path,rank);
             else if (kind==Trait.CrescentTail)
@@ -648,54 +657,36 @@ namespace Wildform
             return Pow(Max(.00001f,Sin(PI*t)),.61f)*(.95f+.352f*eye-.214f*Sin(PI*t*2));
         }
 
-        Vector3 StreamerCurve(Vector3 seat,float length,float spread,float t,float flame)
+        Vector3 StreamerCurve(Vector3 seat,float length,float spread,float t)
         {
             float edge=Abs(spread);
             float curl=Sin(PI*t*2.376f+.951f*edge);
-            float y=.075f*t+.126f*curl*t+.171f*t*t-edge*t*.197f;
-            // Leave a little air between the upper train and the paired vanes.
-            // Unraised hips send the vanes up instead of curling under the belly.
-            y-=(.041f+.073f*edge)*Sin(PI*t);
             float lowHips=1-Ease(.045f,.544f*LimbScale,floor);
-            y+=lowHips*(.124f*t+.028f*Sin(PI*t));
-            float basic=(.107f+.106f*lowHips)*t+.105f*t*t-.13f*edge*t;
-            if(Has(Branch.HoverWings))basic-=.434f*L(Branch.HoverWings)*t;
-            y=Lerp(basic,y,flame);
+            float y=(.107f+.106f*lowHips)*t+.105f*t*t-.13f*edge*t;
+            if(Has(Branch.HoverWings))y-=.434f*L(Branch.HoverWings)*t;
             return seat+new Vector3(length*spread*t*(.462f+.074f*curl),
                 length*y,length*t*(1-.298f*edge*edge));
         }
 
-        Color StreamerColor(float t,float side,float flame)
+        Color StreamerColor(float t,float side)
         {
             float line=t-.089f*Abs(side);
             var pigment=Mix(Colors.Base,Colors.Accent,Ease(0,.45f,t));
-            if(flame==0)
-            {
-                var edge=Mix(pigment,Colors.Ink,.416f*Ease(.53f,.961f,Abs(side)));
-                return Mix(edge,Colors.Belly,.829f*Ease(.653f,.911f,line));
-            }
-            var fire=Mix(Hex(0xff4011),Colors.Accent,.17f);
-            pigment=Mix(pigment,fire,Ease(.136f,.594f,t));
-            line+=.056f*Sin(side*5.56f+3.71f*t)*flame;
-            pigment=Mix(pigment,Mix(Hex(0xc51b13),Colors.Ink,.162f),.63f*Ease(.45f,.57f,line));
-            pigment=Mix(pigment,Gold,Ease(.57f,.68f,line));
-            float ember=side*side+Pow((t-.776f)/.103f,2);
-            pigment=Mix(pigment,fire,1-Ease(.26f,.54f,ember));
-            return Mix(pigment,Mix(Colors.Glow,Hex(0xfff8a3),.43f),Ease(.748f,.96f,line));
+            var edge=Mix(pigment,Colors.Ink,.416f*Ease(.53f,.961f,Abs(side)));
+            return Mix(edge,Colors.Belly,.829f*Ease(.653f,.911f,line));
         }
 
         void TailBranches(Trait kind,Vector3 seat,float length,float rank)
         {
             bool brush=kind==Trait.SpiritTails;
-            float flame=L(Branch.FlameTrain);
-            int count=brush ? genes[Modifier.TailPairs] : flame>0 ? 3+genes[Branch.FlameTrain]/2 : 1+genes[kind]/2;
+            int count=brush ? genes[Modifier.TailPairs] : 1+genes[kind]/2;
             for(int j=-count;j<=count;j++)
             {
                 if(j==0 && !brush) continue;
                 float spread=j/(float)Max(1,count);
                 float angle=count>4?spread*1.552f:.388f*j;
                 if(brush && count>4)angle+=.031f*Sin(4.48f*j);
-                Vector3 Path(float t) => (brush ? BrushCurve(seat,length,angle,t) : StreamerCurve(seat,length,spread,t,flame))
+                Vector3 Path(float t) => (brush ? BrushCurve(seat,length,angle,t) : StreamerCurve(seat,length,spread,t))
                     +Vector3.forward*(tailExtension*t);
                 Vector3 across=brush ? new Vector3(Cos(angle),-Sin(angle),0) :
                     new Vector3(1,spread*1.03f,spread*.25f);
@@ -713,8 +704,11 @@ namespace Wildform
                 if(brush)
                 {
                     if(j!=0)
+                    {
                         mesh.Tube(Path,t=>BrushSize(length,t)*genes.Scale(Modifier.TailThickness),t=>BrushColor(t,0),SkinAt,
-                            Finish.Satin,52,18,across,.024f,BrushColor);
+                            Finish.Coat,52,18,across,.024f,BrushColor);
+                        BrushStock(start,52,18);
+                    }
                     // Swept locks sit on the broad faces, away from the next brush.
                     for(int k=0;k<64;k++)
                     {
@@ -737,11 +731,10 @@ namespace Wildform
                 }
                 else
                 {
-                    float w=(.109f+.113f*rank+.055f*flame)*(1-.17f*Abs(spread));
+                    float w=(.109f+.113f*rank)*(1-.17f*Abs(spread));
                     mesh.Tube(Path,t=>new Vector2(w,.043f)*(PlumeWidth(t)*(.22f+.78f*Ease(.06f,.22f,t))),
-                        t=>StreamerColor(t,0,flame),SkinAt,Finish.Feather,53,24,across,.015f,
-                        (t,a)=>StreamerColor(t,Cos(a),flame));
-                    if(flame>0) FlameBarbs(Path,SkinAt,across,spread,w,flame);
+                        t=>StreamerColor(t,0),SkinAt,Finish.Feather,53,24,across,.015f,
+                        (t,a)=>StreamerColor(t,Cos(a)));
                 }
                 Bud(kind,start,seat);
             }
@@ -839,7 +832,6 @@ namespace Wildform
             Capture(tail);
             if(armedHinges!=null)Capture(armedHinges);
             if(foilRays!=null)Capture(foilRays);
-            if(flameJoints!=null)Capture(flameJoints);
             foreach(var branch in tailFan)Capture(branch.joints);
             float dock=Attached(hip,pivots[tail[1]]).z;
             bool spread=(Has(Trait.SpiritTails) || Has(Branch.ElongatedTail)) && tailArt.Strength>0;
@@ -877,8 +869,7 @@ namespace Wildform
                 && !Has(Branch.Stinger) && !Has(Branch.Rattle);
             bool caudal=Has(Trait.FanTail);
             bool fish=Has(Trait.CrescentTail) || caudal;
-            bool lowTuft=Has(Trait.TuftTail) && Has(Branch.LongStride) &&
-                !Has(Branch.FlameTail) && !Has(Branch.FrostTail);
+            bool lowTuft=Has(Trait.TuftTail) && Has(Branch.LongStride);
             bool longTail=Has(Branch.ElongatedTail), fan=Has(Branch.EyeFan);
             float hammer=L(Branch.ClubTail)+L(Branch.SpikedTail);
             float spear=L(Branch.SpearTail), paddle=L(Branch.PaddleTail);

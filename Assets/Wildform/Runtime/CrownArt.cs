@@ -37,6 +37,7 @@ namespace Wildform
                     AspectBranch.Orchard=>(0x481938,0xb74257,0xffa39a,0xffedbf),
                     AspectBranch.Briar=>(0x250f1b,0x74312a,0xb6693a,0xf9ca85),
                     AspectBranch.Tempest=>(0x0f2040,0x126781,0x52cfcb,0xc9ffff),
+                    AspectBranch.Lightning when part==Trait.SweptHorns=>(0x170e1e,0x552639,0xd17430,0xffe894),
                     AspectBranch.Lightning=>(0x130c3a,0x5530ac,0x977fff,0xceffff),
                     AspectBranch.Aurora=>(0x453964,0x9689c9,0x8fdad3,0xf3d9ff),
                     AspectBranch.Eclipse=>(0x060411,0x1c0b2f,0x6020ab,0xdb85ff),

@@ -59,6 +59,45 @@ float FlightGrain(float a)
     return sin(a)*(1-smoothstep(.63,3.1,fwidth(a)));
 }
 
+// Each fork starts on its parent channel. Use the same coordinates on the
+// upper and lower surfaces, with a filtered core and a wider copper penumbra.
+float SurgeNoise(float t)
+{
+    float4 peaks=abs(frac(t*float4(5.3,13.7,31.3,73.1)+float4(.11,.47,.29,.63))-.5)-.25;
+    return dot(peaks,float4(.18,.094,.045,.022));
+}
+float4 ChargedFoil(float3 paint,float2 uv,float rank,inout float glow)
+{
+    float u=uv.x, v=uv.y;
+    float y=v-.43-.076*sin(6.6*u)-SurgeNoise(u);
+    float thickness=.002+.0052*(1-u);
+    float d=abs(y);
+    float reach=smoothstep(.01,.32,rank);
+    // Alternating leaders run toward the front and trailing edges.
+    // Two short daughter branches leave each one at different heights.
+    float2 h=max(float2(y,-y),0);
+    float2 lane=4.7*(u-h*float2(.63,.49))+float2(.35,.79);
+    lane+=1.28*SurgeNoise(abs(y)*1.25+.47*u)-1.28*SurgeNoise(.47*u);
+    float2 gap=abs(frac(lane)-.5);
+    float fork=min(gap.x+step(y,0),gap.y+step(0,y));
+    float high=abs(y);
+    float secondary=abs(fork-max(0,high-.13)*1.56)+max(0,.13-high)*3;
+    float tertiary=abs(fork-max(0,high-.26)*2.27)+max(0,.26-high)*3;
+    float tips=smoothstep(.24,.78,rank);
+    float branch=min(fork*1.44,min(secondary*1.82,tertiary*2.4)+.38*(1-tips));
+    d=min(d,.83*branch+.32*(1-smoothstep(.09,.48,rank)));
+    float width=max(.0015,.47*fwidth(v)+fwidth(u));
+    float core=(1-smoothstep(max(0,thickness-width),thickness+width,d))*saturate(1.72*thickness/width);
+    float rim=1-smoothstep(.001,.01+width,min(v,1-v));
+    float heat=exp2(-47*d);
+    float pulse=pow(FlightWave(7*u-3.4*_AspectCue.z+2*y),8);
+    float live=reach*(.71+.29*pulse);
+    float3 c=paint+float3(.45,.141,.025)*(heat+.58*rim)*live;
+    c=lerp(c,float3(1,.64,.19),live*saturate(core+.19*rim));
+    glow=live*(core*(.79+.76*pulse)+.23*heat);
+    return float4(c,1);
+}
+
 float4 WingSurface(float3 paint,float3 n,float3 view,float4 data,float4 uv,float4 detail,float2 path,inout float glow)
 {
     int id=(int)round(path.x), element=(int)round(data.x);
@@ -66,6 +105,7 @@ float4 WingSurface(float3 paint,float3 n,float3 view,float4 data,float4 uv,float
     bool feather=mode==47, web=mode==48, scale=mode==49 || mode==50;
     bool silk=mode==52, rib=mode==51;
     float t=saturate(detail.y), x=uv.x, lane=detail.z;
+    if(web && id==8 && lane>1.5)return ChargedFoil(paint,uv.xy,path.y,glow);
     float station=web?(lane<0?x:1.2-lane-.2*x):scale?x+.33*lane:lane;
     float time=_AspectCue.z;
     float intensity=saturate(data.y);

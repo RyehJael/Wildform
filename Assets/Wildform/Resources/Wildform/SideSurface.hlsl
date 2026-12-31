@@ -100,7 +100,7 @@ void FinLight(inout float3 c,float3 n,float3 v,float2 uv,inout float4 d,float2 f
 
 // Thin web drawn between the opaque ribs. Work in stations along each ray
 // so the fibres and caustics move with the cloth, including curled lobes.
-half4 TideSurface(float3 dye,float3 n,float3 v,float4 web,float2 element,float2 path)
+half4 TideSurface(float3 dye,float3 n,float3 v,float4 uv,float4 web,float2 element,float2 path)
 {
     float reach=saturate(web.y);
     float incidence=1-saturate(abs(dot(n,v)));
@@ -177,6 +177,33 @@ half4 TideSurface(float3 dye,float3 n,float3 v,float4 web,float2 element,float2 
         light=lerp(light,lerp(float3(.83,.68,1),float3(.48,1,.91),wash),path.y);
     }
     if(path.x==10)light*=1-.68*path.y;
+    if(path.x==5)
+    {
+        // Kelp. Interrupted capillaries fan out from the midrib into
+        // progressively thinner, light-transmitting amber margins.
+        float t=uv.w,x=uv.x,e=abs(x);
+        float row=7*t-1.74*e+.31*x+.114*sin(16*t+9*x);
+        float fork=row*2.56+1.18*e+.31*sin(8*row+16*e);
+        float ridge=abs(frac(row)-.5);
+        float spine=1-smoothstep(.008,.044,abs(x));
+        float crosscut=(1-smoothstep(.009,.088,ridge))*(1-smoothstep(.13,.63,fwidth(row)));
+        float capillary=(1-smoothstep(.004,.09,abs(frac(fork)-.5)))*
+            (1-smoothstep(.18,.83,fwidth(fork)))*smoothstep(.17,.54,e);
+        float gold=smoothstep(.017,.43,t)*(1-smoothstep(.56,.989,e));
+        float caustic=.5+.5*sin(9*t+6*x+1.52*sin(13*x-6*t)+.78*age);
+        float radiance=gold*(.31+.69*caustic);
+        float lip=smoothstep(.915,1,e);
+        float streak=smoothstep(.9,1,.5+.5*sin(37*t+9*x+3*sin(15*t+11*x)-.7*age));
+        float3 tissue=dye*float3(.87,.71,.53)*(.78+.22*caustic);
+        tissue+=float3(.41,.39,.042)*radiance+float3(.32,.2,.08)*rim;
+        tissue*=1-.57*spine-.43*crosscut-.22*capillary;
+        tissue+=float3(.98,.65,.23)*(.43*lip+.2*streak*rim+.27*capillary+.21*crosscut);
+        float glass=.63+.16*gold+.17*rim+.14*lip-.16*streak*e;
+        pigment=lerp(pigment,tissue,path.y);
+        alpha=lerp(alpha,glass,path.y);
+        silk*=1-path.y;
+        glimmer=lerp(glimmer,.7*streak*lip,path.y);
+    }
     float glitter=.13*silk+.082*glimmer+.21*rim+.17*hem;
     pigment+=light*glitter*(.19+.81*reach)*(.64+.36*k);
     alpha=saturate(alpha);

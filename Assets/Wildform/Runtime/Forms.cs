@@ -101,11 +101,12 @@ namespace Wildform
             new Form("Kitsune",33,(Length,2),(Lithe,5),(WedgeHead,4),(TaperNeck,4),(Ears,5),(Snout,5),(SlitEyes,2),(Mask,4),
                 (Striders,4),(Paws,2),(SpiritTails,5),(Fur,3),(Insulation,2)).Mythical(),
             new Form("Dragon",59,(Length,4),(Lithe,2),(RidgedHead,5),(ArchNeck,5),(SweptHorns,5),(SlitEyes,5),(Fangs,5),
-                (Haunches,4),(Claws,5),(BatWings,5),(Spines,4),(SpadeTail,5),(Scales,4),(Fire,4)).Specialize(Branch.ArmoredJaw).Mythical(),
+                (Haunches,4),(Claws,5),(BatWings,5),(Spines,4),(SpadeTail,5),(Scales,4)).Imbue(Scales,Aspect.Fire,4).Specialize(Branch.ArmoredJaw).Mythical(),
             new("Elephant",48,(Bulk,5),(Length,3),(DomedHead,4),(HeavyNeck,4),(FanEars,5),(BeadEyes,3),(Trunk,5),(Tusks,4),
                 (Pillars,5),(WideFeet,5),(TaperTail,3),(Hide,5)),
             new Form("Phoenix",33,(Upright,4),(FineHead,4),(HighNeck,3),(PlumeCrest,5),(Beak,5),(KeenEyes,5),(Stilts,3),(Talons,4),
-                (Wings,5),(PlumeTail,5),(Feathers,5),(Fire,5)).Specialize(Branch.HookedBeak,Branch.FlameTrain).Mythical(),
+                (Wings,5),(PlumeTail,5),(Feathers,5))
+                .Imbue(Feathers,Aspect.Fire,5).Imbue(PlumeTail,Aspect.Fire,5).Specialize(Branch.HookedBeak).Mythical(),
             new("Snake",52,(Length,3),(Sinuous,5),(DiamondHead,5),(NarrowNeck,4),(SlitEyes,4),(ForkedTongue,5),(TaperTail,4),(Scales,3),(Bands,3),(Verdant,5)),
             new("Shark",63,(Streamlined,5),(Length,3),(BroadHead,4),(FlushNeck,4),(BeadEyes,4),(Maw,5),(CrescentTail,5),
                 (DorsalFin,5),(BladeFins,5),(Countershade,4),(Sleek,5)),
@@ -147,7 +148,7 @@ namespace Wildform
                 (Fins,2),(FanTail,3),(Spots,4),(Amber,4)),
             new Form("Water Dragon",58,(Sinuous,5),(Length,5),(Bulk,5),(RidgedHead,4),(ArchNeck,5),
                 (SweptHorns,5),(KeenEyes,4),(FrilledEars,4),(BladeFins,5),(TaperTail,5),
-                (Scales,4),(Frost,4),(Amphibious,3),(FlowMane,5))
+                (Scales,4),(Amphibious,3),(FlowMane,5)).Imbue(Scales,Aspect.Frost,4)
                 .Imbue(SweptHorns,Aspect.Sun,5)
                 .Extend((Proportion.BodyLength,21),(Proportion.TailLength,7)).Mythical(),
             new Form("Sauropod",62,(Length,5),(Bulk,5),(FineHead,3),(HighNeck,5),

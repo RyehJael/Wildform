@@ -108,6 +108,9 @@ namespace Wildform
                 int s=2*i-1;
                 float x=s*(many?spacing*.77f+.025f:spacing);
                 float y=eyeLine+(style==Trait.KeenEyes?.057f:0);
+                // A narrow, sloping wedge carries the side lenses along
+                // the upper rim of the cheek, clear of the pointed snout.
+                if(many)y+=.148f*L(Trait.WedgeHead);
                 if(many && (Has(Trait.Trunk) || Has(Trait.ArmCrown) || Has(Trait.Beak) || longJaw))y=.314f;
                 Vector2 size=style switch {
                     Trait.SlitEyes => new(.155f+.035f*rank,.104f+.058f*rank),
@@ -191,6 +194,10 @@ namespace Wildform
                     size*=.882f;
                 int first=mesh.Count;
                 PlaceEyes(ref x,ref y,ref size);
+                // A folded orchid hood tightens the opening around the
+                // corners. Keep the glass, lids and brow on the same ellipse.
+                if(OrchidLip && (style==Trait.SlitEyes || style==Trait.KeenEyes))
+                    size.y*=1-.43f*new SurfaceArt(genes,Trait.Beak).Power;
                 int lens=eyes[i]=Lens(x,y,size,style,rank);
                 if (many) BrowEyes(i,x,y,rank);
                 else if(style==Trait.MysticEyes)
@@ -253,7 +260,9 @@ namespace Wildform
             {
                 (float u,float v,float radius)=pair switch
                 {
-                    0 => (.587f+.86f*spread, y+.023f, .081f),
+                    0 => (.576f+.78f*spread, y+.078f, .09f),
+                    1 when satelliteEyes.Length==4 && !highBridge =>
+                        (.753f+.48f*spread, y+.137f, .088f),
                     1 => (.487f+.68f*spread, y+.256f, .073f),
                     2 => (.266f+.54f*spread, y+.293f, .069f),
                     3 => (.109f+.13f*spread, bridge, .062f),
@@ -293,7 +302,7 @@ namespace Wildform
             var rot=LensRotation(pos,y);
             if(genes.HasChanges(Modifier.EyeTilt))rot*=Quaternion.AngleAxis(Sign(x)*genes[Modifier.EyeTilt]*5,Vector3.forward);
             int joint=Joint("Lens",pos,head);
-            bool angular=(style==Trait.SlitEyes||style==Trait.KeenEyes) && !Has(Trait.ArmCrown)
+            bool angular=(style==Trait.SlitEyes||style==Trait.KeenEyes||style==Trait.ManyEyes) && !Has(Trait.ArmCrown)
                 && !(mantleRank>0 && style==Trait.SlitEyes && !HasMouthpiece);
             bool faceted=style==Trait.FacetEyes;
             float depth=size.y*(faceted?.626f:.373f);
@@ -369,6 +378,14 @@ namespace Wildform
             bool socket=Has(Trait.ArmCrown);
             Color surrounding=Has(Trait.RaptorFeet)?Colors.Belly:Colors.Base;
             Color crease=Mix(Colors.Ink,Mouth,.49f);
+            if(OrchidLip)
+            {
+                // The lip's dark edge continues around the natural orbital.
+                float spread=new SurfaceArt(genes,Trait.Beak).Power;
+                surrounding=Mix(surrounding,Hex(0x6b1435),spread);
+                crease=Mix(crease,Hex(0x320b22),spread);
+                rot*=Quaternion.AngleAxis(side*genes[Modifier.EyeTilt]*5*spread,Vector3.forward);
+            }
             for(int i=0;i<2;i++)
             {
                 bool upper=i==0;

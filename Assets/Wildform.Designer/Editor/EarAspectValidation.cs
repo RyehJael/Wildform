@@ -25,7 +25,6 @@ namespace Wildform.EditorTools
         {
             var g=new Genome().With(Length,3).With(Part(profile),5).With(Fur,2);
             return profile switch {
-                EarProfile.Leaf=>g.With(Branch.LeafEars,5),
                 EarProfile.Split=>g.With(Branch.SplitEars,5),
                 EarProfile.Lateral=>g.With(EquineHead,5).With(Snout,5).With(Branch.BluntMuzzle,5),
                 EarProfile.Fan=>g.With(DomedHead,4).With(HeavyNeck,4),

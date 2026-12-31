@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using static UnityEngine.Mathf;
 using static Wildform.Tints;
@@ -7,189 +6,105 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
-        // The bracket is a continuous double surface. Fold its upper
-        // skin and gills together so that a petal cut or rime scallop on
-        // the pileus also reappears in the underside and the rolled lip.
-        // x scales radius, y offsets height, z twists the gill meridian.
-        static Vector3 BracketFold(SurfaceArt art,float r,float a,float upper,float phase)
+        // Use the same socket, section order and skin as the original plate.
+        // Its shoulder spreads outward into the gills, folds over along the
+        // scalloped margin and closes again at the crown of the cap.
+        void FungalBracket(SurfaceArt art,Vector3 seat,Skin skin,int side,int row,float u,
+            float heightPlate,float width,float step,float age)
         {
-            float q=r*r;
-            float crest=Cos(a);
-            float gust=Sin(a);
-            float rib=Cos(6*a+phase);
-            float scallop=.5f+.5f*rib;
-            float flute=Sin(5*a+phase+r*2);
-            float flame=Sin(4*a+phase-r*3);
-            float lobe=.5f+.5f*Sin(8*a+2*r);
-            float hex=1/(1.14f*Cos(Repeat(a,PI/3)-PI/6));
-            float dome=(1-r)*upper;
-            float veil=q*(1-upper);
-            var cap=art.Family switch {
-                Aspect.Fire=>new Vector3(1+.17f*flame,.29f*dome+q*(.19f+.24f*flame),.51f*q),
-                Aspect.Frost=>new Vector3(hex,.12f*dome+q*(.091f*scallop-.18f*crest),0),
-                Aspect.Bloom=>new Vector3(.91f+.19f*flute,.36f*q+.12f*flute*r,.27f*r),
-                Aspect.Storm=>new Vector3(1+.32f*gust,.14f*dome+.28f*gust*r+.15f*q*flame,.74f*q),
-                Aspect.Moon=>new Vector3(.74f+.27f*q,.36f*dome-.29f*q+.21f*r*crest,-.36f*q),
-                _=>new Vector3(.98f+.11f*lobe,.11f*dome+.09f*lobe*r+.14f*r*crest,0)
-            };
-            if(art.Path==AspectBranch.None)return cap;
-            float fin=Pow(scallop,3);
-            float hook=Pow(lobe,4);
-            var lip=art.Path switch {
-                AspectBranch.Phoenix=>new Vector3(.95f+q*(.3f*lobe+.46f*gust),
-                    r*(.21f+.36f*lobe+.32f*gust),.31f*r),
-                AspectBranch.Caldera=>new Vector3(.86f+.08f*rib,
-                    .34f*Ease(.36f,.72f,r)-.19f*Ease(.74f,1,r)+.08f*q*flute,0),
-                AspectBranch.Glacier=>new Vector3(.85f*hex,
-                    .49f*dome+q*(.21f+.41f*fin),0),
-                AspectBranch.Snowfall=>new Vector3(1.17f+.061f*flute,
-                    .07f*dome-.14f*q-.28f*veil*fin,.12f*r),
-                AspectBranch.Orchard=>new Vector3(1.01f+.29f*rib,
-                    q*(.24f+.38f*scallop)+.09f*flute*r,.43f*r),
-                AspectBranch.Briar=>new Vector3(.89f+.54f*hook,
-                    .17f*dome+q*(-.1f+.56f*hook),-.36f*q),
-                AspectBranch.Tempest=>new Vector3(1.02f+.14f*flame,
-                    .19f*dome+.15f*r*flame+.12f*q*flute,1.22f*r),
-                AspectBranch.Lightning=>new Vector3(.68f+.51f*fin,
-                    .14f*dome+.32f*q*crest+.49f*fin*q,.46f*Ease(.43f,.58f,r)),
-                AspectBranch.Aurora=>new Vector3(.86f+.22f*flute,
-                    .12f*dome-.49f*q+.22f*r*flame,1.19f*q),
-                AspectBranch.Eclipse=>new Vector3(.76f+.11f*flame,
-                    .34f*dome-.19f*r-.49f*q*fin,-1.21f*q),
-                AspectBranch.Daybreak=>new Vector3(.81f+.29f*lobe,
-                    .53f*r+.28f*q*lobe-.19f*Sin(PI*r),0),
-                _=>new Vector3(1+.61f*gust+.16f*flute,
-                    .23f*dome-.14f*q-.28f*q*gust,.12f*r)
-            };
-            return Vector3.Lerp(cap,lip,art.At(r));
-        }
-
-        void FungalBracket(SurfaceArt art,Vector3 socket,Skin skin,int side,int row,float u,
-            float h,float width,float step,float size,int gills,int rings)
-        {
-            float phase=u*5.4f+side*.59f;
-            float wave=Sin(2.39996f*row);
-            float k=art.Strength,p=art.Power;
-            float sway=size*.084f*k;
-            // Cant and stalk extension are linked to the weight and
-            // direction of the mature cap. Keep hanging gills clear.
-            var stalk=art.Family switch {
-                Aspect.Fire=>new Vector3(.24f,1+.11f*wave,.16f),
-                Aspect.Frost=>new Vector3(.54f,1.17f,-.14f),
-                Aspect.Bloom=>new Vector3(.36f,.91f,.17f),
-                Aspect.Storm=>new Vector3(.16f,1.04f,.42f),
-                Aspect.Moon=>new Vector3(.59f,1.47f,.07f),
-                _=>new Vector3(.49f,.81f,0)
-            };
-            var mature=art.Path switch {
-                AspectBranch.Phoenix=>new Vector3(.84f,.93f,.38f),
-                AspectBranch.Caldera=>new Vector3(.24f,.69f,0),
-                AspectBranch.Glacier=>new Vector3(.28f,1.31f,-.08f),
-                AspectBranch.Snowfall=>new Vector3(.51f,.81f,.19f),
-                AspectBranch.Orchard=>new Vector3(.64f,1.03f,0),
-                AspectBranch.Briar=>new Vector3(.31f,1.26f+.41f*wave,-.25f),
-                AspectBranch.Tempest=>new Vector3(.27f,.92f,.17f),
-                AspectBranch.Lightning=>new Vector3(.68f,1.46f,.11f),
-                AspectBranch.Aurora=>new Vector3(.49f,1.91f,.41f),
-                AspectBranch.Eclipse=>new Vector3(.79f,1.61f+.31f*wave,-.09f),
-                AspectBranch.Daybreak=>new Vector3(.49f,.74f,0),
-                AspectBranch.Starfall=>new Vector3(.52f,1.28f,.56f),
-                _=>stalk
-            };
-            stalk=Vector3.Lerp(new Vector3(.34f,1,0),Vector3.Lerp(stalk,mature,p),k);
-            var reach=new Vector3(side*width*stalk.x,h*stalk.y,stalk.z*step);
-            var top=socket+reach;
-            float bend=k*size*.067f;
-            Vector3 Stem(float t)=>socket+reach*t+new Vector3(-side*bend*Sin(PI*t),
-                -.094f*(1-t),wave*bend*Sin(PI*t));
-            Color cream=Mix(Colors.Belly,Hex(0xffcf87),.68f);
-            Color rust=Mix(Hex(0xa7223c),Colors.Ink,.196f);
+            float flower=art.Path==AspectBranch.Orchard?art.Power:0;
+            float thorn=art.Path==AspectBranch.Briar?art.Power:0;
+            float phase=5.4f*u+.59f*side;
+            float weight=Sin(2.39996f*row);
+            float reach=HasSlot(Slot.Sides)?.68f:1;
+            float spread=width*reach*(1.19f+.18f*age+.12f*weight);
+            float length=Min(width*1.21f,step*(.86f+.11f*age));
+            float lift=heightPlate*(.67f+.19f*weight+.22f*thorn+.11f*flower);
+            float lean=spread*(.77f-.18f*flower-.33f*thorn);
+            float sweep=(.073f+.142f*age)*(1-.34f*flower+.28f*thorn);
+            var hub=seat+new Vector3(side*lean,lift,sweep);
+            float size=Min(heightPlate,width*1.45f);
+            float neck=Min(.34f*width,.53f*step);
             int first=mesh.Count;
-            mesh.Tube(Stem,t=>new Vector2(1,.824f)*size*(.092f+.061f*Pow(2*t-1,2)),
-                t=>Mix(Mix(Colors.Base,cream,t),art.Paint(.19f+.29f*t),art.Grow(t)),
-                _=>skin,Finish.Petal,13,15);
-            BlendSocket(first,.109f);
-            DetailRange(first,Detail.Back,phase,sway,0,.41f);
-
-            int radial=4*gills;
-            Vector3 Scatter(float r,float a,float upper,out float v)
+            const int rings=36;
+            int gills=DetailSpan>6?12:18;
+            int sides=4*gills;
+            for(int i=0;i<=rings;i++)
             {
-                float flute=1+.052f*r*Sin(7*a+row)+.041f*r*Sin(5*a);
-                var form=Vector3.Lerp(new Vector3(flute,0,0),BracketFold(art,r,a,upper,phase),art.Grow(r));
-                v=1.18f*r+.16f*Cos(5*a+phase);
-                float y=r*((.036f-.017f*k)*Sin(4*a+row)+.088f*side*Cos(a));
-                float turn=a+form.z;
-                return top+new Vector3(width*r*form.x*Cos(turn),size*(form.y+y),step*.622f*r*form.x*Sin(turn));
-            }
-
-            first=mesh.Count;
-            for(int j=0;j<=rings;j++)
-            {
-                float t=j/(float)rings;
-                float r=Max(0,Sin(t*PI));
-                bool underside=t<.5f;
-                float upper=Ease(.22f,.79f,t);
-                float kEdge=art.Grow(r);
+                float t=i/(float)rings;
+                float bow=Sin(PI*t);
+                float roll=Pow(1-t*t,.684f);
+                var native=seat+new Vector3(side*.146f*age*t,heightPlate*t-.055f,(.073f+.142f*age)*t*t);
+                float stem=Min(1,3*t);
+                float open=Clamp01(3*t-1);
+                float top=Clamp01(3*t-2);
+                float r=Sin(PI*.5f*(open+top));
+                if(i==rings)r=0;
+                float edge=Ease(.86f,1,r);
+                float flow=art.Grow(t);
+                float unfold=Ease(.04f,.97f,flow);
+                float rise=heightPlate*(.018f+.042f*age);
+                var origin=Vector3.Lerp(seat-Vector3.up*.073f,hub,stem);
+                // The foot retains a plate's broad footprint. The narrow waist
+                // bends out of the spine, then fans into the underside of the cap.
+                origin.x-=side*.24f*width*Sin(PI*stem);
+                origin.z-=.26f*sweep*Sin(PI*stem);
+                float foot=Pow(1-stem,3);
+                float radius=neck*(1+1.37f*foot+.46f*Pow(stem,4))*(1-open);
+                float upper=Ease(.60f,.75f,t);
+                float blade=art.At(r);
                 int start=mesh.Count;
-                for(int i=0;i<radial;i++)
+                for(int j=0;j<sides;j++)
                 {
-                    float a=2*PI*i/radial;
-                    float gill=.5f+.5f*Cos(gills*a+.649f*r);
-                    var pos=Scatter(r,a,upper,out float v);
-                    float y=underside?-.094f*Cos(PI*t)-.036f*gill*r:
-                        .171f*Pow(Clamp01(-Cos(PI*t)),.818f);
-                    pos.y+=y*size;
-                    float band=.5f+.5f*Cos(23*r+.59f*Sin(5*a));
-                    float rim=Ease(.91f,.998f,r);
-                    Color n=underside?Mix(Hex(0xa05039),cream,.31f+.661f*gill):
-                        Mix(rust,Hex(0xff8440),.244f+.53f*band);
-                    float tone=underside?.19f+.44f*gill:
-                        .17f+.23f*band+.31f*Pow(Max(0,v),1.6f)+.11f*gill;
-                    if(art.Path==AspectBranch.Caldera)
-                    {
-                        // A bright lake is invisible below eye level. Let
-                        // fissures cross the rim and trickle down the gills.
-                        float seam=Cos(5*a+phase+.76f*Sin(5.4f*t)+.58f*Sin(3*a));
-                        float run=Ease(.61f,.99f,seam)*Ease(.16f,.53f,t);
-                        float melt=Max(Ease(.77f,.38f,r)*upper,run);
-                        tone=Lerp(tone,.14f+.16f*band+.72f*melt+.13f*rim,p);
-                    }
-                    Color c=art.Paint(tone+.23f*rim);
+                    float a=Tau*j/sides;
+                    float x=Cos(a),z=-Sin(a);
+                    var plate=native+roll*new Vector3(width*(1-.573f*age)*x,0,
+                        step*(.459f+.331f*age*bow)*z);
+                    float vein=.5f+.5f*Cos(gills*a+.52f*r);
+                    float ripple=Sin(5*a+phase+1.32f*r);
+                    float petal=.5f+.5f*Cos(6*a+phase);
+                    float spike=Pow(.5f+.5f*Cos(6*a+phase+1.31f*r),5);
+                    float flare=1+.083f*ripple+.054f*Sin(3*a+row);
+                    float curve=r*(.15f+.092f*ripple+.31f*side*x+.08f*z*weight);
+                    float turn=a+.12f*r;
                     if(art.Path==AspectBranch.Orchard)
-                        c=Mix(c,Hex(0x387140),p*(1-upper)*Ease(.87f,.52f,r));
-                    if(art.Path==AspectBranch.Snowfall)c=Shade(c,1-.16f*p*(1-upper));
-                    mesh.Point(pos,Mix(Mix(n,cream,rim),c,kEdge),skin,Finish.Petal,
-                        Cos(a)*r,Sin(a)*r,r);
+                    {
+                        // The gills become the ribs of six petals. Broad clefts
+                        // expose the gold throat between the upturned lobes.
+                        flare=Lerp(flare,.72f+.44f*petal,blade*r);
+                        curve=Lerp(curve,r*r*(.36f+.61f*petal)-.08f*r,blade);
+                        turn+=.28f*r*flower;
+                    }
+                    else if(art.Path==AspectBranch.Briar)
+                    {
+                        // Gather each group of gills into a horn that leans
+                        // back toward the stalk. Both faces meet at its edge.
+                        flare=Lerp(flare,.71f+.59f*spike,blade*r);
+                        curve=Lerp(curve,r*r*(-.14f+.87f*spike),blade);
+                        turn-=.37f*r*thorn;
+                    }
+                    float rim=(1-top)*open;
+                    float baseRise=rise*stem+size*(.29f*Sin(.5f*PI*top)-.12f*(1-open)*stem);
+                    float grooves=.075f*size*(1-upper)*rim*(1-vein);
+                    float ridge=.5f+.5f*Cos(7*a+phase+stem);
+                    float stalkWidth=radius*(.92f+.19f*ridge);
+                    var cap=origin+new Vector3((stalkWidth+spread*r*flare)*Cos(turn),
+                        baseRise+size*curve-grooves,-((.89f-.31f*foot)*stalkWidth+length*r*flare)*Sin(turn));
+                    float band=.5f+.5f*Cos(22*r+.9f*ripple+phase);
+                    Color gill=Mix(Hex(0x71441e),Hex(0xffdf95),.19f+.76f*vein);
+                    Color stalk=Mix(art.Ink,art.Body,.13f+.37f*stem+.42f*ridge);
+                    Color under=Mix(stalk,gill,open*(1-.52f*thorn));
+                    Color mantle=art.Paint(.23f+.18f*band+.28f*r+.11f*vein+.23f*spike*thorn);
+                    mantle=Mix(mantle,Hex(0xffcc58),flower*Ease(.39f,.14f,r));
+                    Color rimTint=Mix(Hex(0xffedaa),art.Light,.56f*flower+.56f*thorn);
+                    Color pigment=Mix(Mix(under,mantle,upper),rimTint,edge*(.87f-.55f*thorn));
+                    Color natural=Mix(Mix(Colors.Ink,Colors.Accent,t),Gold,.771f*Ease(.856f,.964f,t));
+                    mesh.Point(Vector3.Lerp(plate,cap,unfold),Mix(natural,pigment,flow),skin,
+                        Finish.Petal,x,z,t);
                 }
-                if(j>0)mesh.Band(start-radial,radial,true);
+                if(i>0)mesh.Band(start-sides,sides);
             }
-            DetailRange(first,Detail.Back,phase,sway,.41f,1);
-
-            // On drooping forms some gills grow beyond the rolled lip.
-            // Their starts are inside the double surface, in the same
-            // phase as the underside so that the junction stays closed.
-            if(art.Path is not (AspectBranch.Starfall or AspectBranch.Aurora or AspectBranch.Eclipse))return;
-            int count=art.Path==AspectBranch.Aurora?14:8;
-            for(int i=0;i<count;i++)
-            {
-                float part=Ease(.13f+.23f*(i%3),.63f+.172f*(i%3),p);
-                if(part==0)continue;
-                float a=2*PI*i/count+phase;
-                var lip=Scatter(.96f,a,.45f,out _);
-                var outwards=Vector3.ProjectOnPlane(lip-top,Vector3.up).normalized;
-                float scale=part*size*(.83f+.22f*Sin(5*a+row));
-                bool dusk=art.Path==AspectBranch.Eclipse;
-                bool silk=art.Path==AspectBranch.Aurora;
-                Vector3 Fall(float t)=>lip+scale*(Vector3.down*(t*(silk?.46f:dusk?.39f:.31f))+
-                    outwards*(dusk?.13f*Sin(PI*1.32f*t):.13f*t)+
-                    Vector3.forward*(silk?.24f*t*t:dusk?.11f*t:.48f*t*t));
-                first=mesh.Count;
-                mesh.Tube(Fall,t=>new Vector2(silk?.11f:dusk?.063f:.021f,silk?.019f:.026f)*
-                    scale*Pow(1-t,.61f),t=>art.Paint(.43f+.56f*t),_=>skin,Finish.Satin,
-                    12,7,Vector3.Cross(outwards,Vector3.up));
-                DetailRange(first,silk?Detail.BackFilm:dusk?Detail.Back:Detail.BackEdge,
-                    phase,sway,.95f,1);
-            }
+            DetailRange(first,Detail.Back,phase,size*(.115f+.036f*flower-.055f*thorn));
         }
     }
 }

@@ -129,7 +129,7 @@ All snapshots are immutable. Keep the returned value. Replacing a part clears se
 
 ### Use the same controls as the designer
 
-Each of the 125 catalogue entries has two to four details. Base stage drives the silhouette. For instance, both manes develop longer, fuller, more mobile curls as they grow. Their details control coverage and silvering. `Modifiers.Active` lists all controls currently available across the catalogue. `Modifiers.Count` also includes reserved IDs for older saves. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part's controls. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
+Use `Catalogue.Groups` to enumerate the 119 active parts in 15 categories. The backing trait IDs include retired Affinities for loading older records. Each active part has two to four details. A skin offers three controls. All eight expose `Modifier.CoatHue` and `Modifier.Lightness`, with `Modifier.FurLength` on Fur and `Modifier.Saturation` on the other seven. Base stage drives the silhouette. For instance, both manes develop longer, fuller, more mobile curls as they grow. Their details control coverage and silvering. `Modifiers.Active` lists all controls currently available across the catalogue. `Modifiers.Count` also includes reserved IDs for older saves. Read [Modifiers.For(part)](../Assets/Wildform/Runtime/Modifiers.cs) for the ordered controls on a part. Each entry supplies a stable ID, inclusive integer limits, a unit, a label and optional context. Render only the current part’s controls. Use `Modifiers.ReplayFor(part)` when reading historical steps. It includes settings that a previous version of the editor offered, so an imported design keeps its proportions. Use `CanAdjust` to disable settings that need more anatomy, such as spacing with only one pair of legs.
 
 ```csharp
 foreach (var setting in Modifiers.For(Trait.Segmented))
@@ -148,17 +148,19 @@ Debug.Assert(original.Matches(design));
 - `Default(id)` follows the natural proportions or count of the fitted anatomy. `HasChanges(id)` distinguishes a custom value. Reaching the natural value returns that control to automatic tracking. `Reset(id)` restores one setting. `ResetShape(part)` restores all settings on that part and keeps its stage, style and Aspect.
 - A scale tick above zero adds a tenth. Below zero it divides by the corresponding positive multiplier. Thus +10 gives 2× and −10 gives 0.5×. `Scale(id)` returns the multiplier for a scale control. A count stores the actual number of items or pairs. An angle tick is five degrees. An offset is specific to its part. Swim stroke is 0 for lateral or 1 for vertical.
 - `BodyLength` on Segmented changes the length of each segment. Adding a segment preserves that length. Changing thickness leaves both settings alone. A crescent tail turns from an upright fin at 0 to horizontal flukes at 18. A streamlined body can override the swimming direction independently.
+- Use Length, Thickness and Curve on Sinuous body, or Length, Width and Spread on Long ears. Wedge head offers Length, Width and Height. Star eyes offer Size, Spacing and Height. For Veiled fins, offer Length and Width. For Forked tail, offer Length and Spread. When replaying earlier designs, `Modifiers.ReplayFor` also includes the earlier posture, ear tilt, resting turn and iris hue controls and the separate left and right adjustments for fin tilt and tail curl.
+- Each of [Vaulith’s nine parts](Examples/README.md#vaulith-the-thunder-harvester) offers at most three Details. Earlier saves can still replay Thickness on Streamlined, Arch on Flush neck, Iris hue on Many eyes, Position on Membrane wings and Curve on Spirit tails. Build new controls from `Modifiers.For(part)`.
 - `HeadTurn` turns the head in five-degree steps at rest. The sign of `LeadStep` chooses which forefoot to lift. Both settings fade out in motion.
 - Limits describe the design input. The runtime fits each step to the current anatomy. When a mantle fin reaches the throat, its outer lobes continue widening. On a short body, extra spacing between legs spreads the feet while keeping the hips attached. A lowered neck reaches forward as the chin approaches the floor.
 - The six existing `Proportion` values are aliases for the first six `Modifier` values. Older calls to `With(Proportion.NeckLength, 30)` still give a 4× neck. A fitted neck of any visual stage can use this control.
 
-Pigments have their own hue, saturation and lightness. For example, `design.With(Modifier.AmberHue, 26)` turns Amber pigment by 130° while preserving the other pigments. Affinities and the six traits with their own markings each have separate scale, position and hue controls.
+Pigments have their own hue, saturation and lightness. For example, `design.With(Modifier.AmberHue, 26)` turns Amber pigment by 130° while preserving the other pigments. The six traits with their own markings each have separate scale, position and hue controls.
 
 For ongoing edits, call `actor.TryUpdateSurface(next)` to reuse the current creature when only shader settings changed. If it returns false, create a replacement with `new Creature(transform, next, shader, actor, morphFromPrevious: false)` to keep the motion phase. Dispose the old actor after construction.
 
 ### Branch a local Aspect
 
-Use `Aspects.Supports(part)` to check whether the part can take an Aspect. Only parts in Ears, Mouth, Crown, Feet, Tails, Sides and Back qualify. At `AspectBranches.UnlockRank` (5), `AspectBranches.For(aspect)` gives two alternatives. Each has five stages. The part's own stage and style can change independently. To show the next stage in a menu, use `Aspects.Stage(aspect, rank)` or the branch's `Stage(rank)`.
+Use `Aspects.Supports(part)` to check whether the part can take an Aspect. The 65 supported parts belong to Ears, Mouth, Crown, Feet, Tails, Sides, Back and Skin. At `AspectBranches.UnlockRank` (5), `AspectBranches.For(aspect)` gives two alternatives. Each has five stages. The part's own stage and style can change independently. To show the next stage in a menu, use `Aspects.Stage(aspect, rank)` or the branch's `Stage(rank)`.
 
 ```csharp
 var moon = new Genome().With(Trait.Mane, 5)
@@ -175,6 +177,28 @@ Debug.Assert(unbranched.Matches(moon));
 ```
 
 Choosing the other branch replaces the active one on that part. Reducing it to zero leaves its parent at five. Lowering, changing or removing the parent removes the branch. A request for an unavailable branch leaves the genome untouched. The same Aspect on another part can follow its own path.
+
+### Apply an Aspect to skin
+
+Use the same part and Aspect commands as for a mane or a tail. Choose a skin first. The skin's stage, style, Aspect and path are independent of the parts covering it. On a tail, the living shaft shares the skin’s pigment, relief and markings. The tail’s Aspect controls the shape and the surfaces of its own blades, locks, buds and other growths. Both remain independently editable through the existing part commands.
+
+For a custom renderer, keep the physical station in UV1.w for the swim wave. The standard shader uses vertex alpha on opaque coat vertices to blend between the curved shaft’s distance in UV1.z and the physical station in UV1.w. This keeps scales and stripes evenly spaced as the tail curls. Use the anatomical ranges for a whole-tail thumbnail. Filtering only by the tail’s Aspect in UV4 would exclude the skin-covered shaft.
+
+The following example applies one step of Bloom to Thick hide, then grows the rest and opens the first Orchard buds.
+
+```csharp
+var hide = new Genome().With(Trait.Hide, 5);
+var sprout = new DesignStep(Trait.Hide, Aspect.Bloom, +1);
+var living = sprout.Apply(hide);
+Debug.Assert(living.SkinAspect == Aspect.Bloom);
+Debug.Assert(living.AspectRank(Trait.Hide) == 1);
+
+var woven = living.WithAspect(Trait.Hide, Aspect.Bloom, 5);
+var orchard = new DesignStep(Trait.Hide, AspectBranch.Orchard, +1).Apply(woven);
+Debug.Assert(orchard.AspectBranchRank(Trait.Hide) == 1);
+```
+
+Use `design.Equipped(Slot.Skin)` to find the fitted skin. `design.SkinAspect` returns `Aspect.None` when the design has no skin effect. Query the rank and branch using the fitted trait. On [Vespertine](Examples/README.md#vespertine), `Trait.Hide` owns the roots on the torso and legs. `Trait.Plates` and `Trait.Claws` own the flowering ridge and the feet, respectively. A host can remove either attachment without changing the root growth.
 
 ### Record one incremental upgrade
 
@@ -225,7 +249,7 @@ Use `design.Swims` and `design.MotionName(speed)` to derive motion labels from a
 
 ### Use the example library
 
-`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies eight additional recipes. The designer groups both sources into Realistic and Mythical using `Form.IsMythical`. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
+`Form.All` keeps its 25 original entries and indices. [Variations.All](../Assets/Wildform/Runtime/Variations.cs) supplies twelve additional recipes. The designer groups both sources into Realistic and Mythical using `Form.IsMythical`. For the full list, iterate from zero to `Form.RecipeCount - 1` with `Form.RecipeAt(i)`. Use `Form.RecipeIndexOf(design)` to look up an exact match. Store the genome itself for persistence.
 
 ```csharp
 var example = System.Array.Find(Variations.All, item => item.Name == "Aurelith");
@@ -235,7 +259,7 @@ foreach (var step in start.StepsTo(example.Genome))
 Debug.Assert(start.Matches(example.Genome));
 ```
 
-Each of the eight examples has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
+Each of the twelve examples has a [complete code and a list of edits](Examples/README.md) that can be read in a runtime-only game. Each step list starts from the indicated basis in this version. Save the starting genome alongside a recording if the game will change its catalogue later.
 
 Aurelith uses the Lion as its basis and keeps the default idle stance. `BeamReach` extends the base of the antlers. On palmate antlers it also opens the cups. At zero reach the same Aspect and path still shape the rim, shaft and tines. The antlers use their own surface shader and grow forks within the two skull attachments. `HairSilver` works on both mane types. The light trail comes from Moon's `Aurora` branch and the hanging gold from Sun's `Starfall`. The tufted tail has independent `BrushLength` and `TipCurl` settings. `EyeOpening` adjusts the lids on keen and slit eyes. `MarkBorder` supports in-place surface updates.
 
@@ -277,13 +301,22 @@ The runtime includes [CreatureCode](../Assets/Wildform/Runtime/CreatureCode.cs),
 
 The genome payload uses `traits~paths~aspects` at standard size. The original 125 trait slots and the first 89 path slots keep their positions. A design with Barbels, Veiled fins, Forked tail or more than one attachment on a shared page uses 128 trait slots. Equipping Tall stance, Octopus mantle, Webbed arms, Ape muzzle or Knuckle walk extends the path field to 94 slots. Whale body (`Branch.Rorqual`), Baleen head (`Branch.BaleenHead`) and Whale flukes (`Branch.FlukeTail`) use indices 94, 95 and 96. They require 97 slots. Hatchet crest (`Branch.HatchetCrest`) and Twin crest (`Branch.TwinCrest`) use journal indices 97 and 98 and require 99 slots. The encoder uses the shortest of these formats that holds all equipped paths.
 
-A 125-slot design without Aspect branches keeps the original Aspect field. With a branch or 128 trait slots, the field starts with `~V`, followed by two base-31 digits per fitted part with an Aspect position (including legacy positions), in increasing `Trait` ID order. A branch encodes its parent at five. Body (`Slot.Build`), Head, Neck, Eyes and Legs retain their positions with zero values. When loading an older design, Wildform validates the stored data before clearing Aspects and their branches on those parts. The parts, their styles and shape settings, and effects on other parts stay in place.
+The Aspect field is empty when no effects are fitted. Without a skin effect, a 125-slot design with only base Aspects keeps the original positional field. With any branch or 128 trait slots, it uses `~V`. A design with an active skin effect always uses `~W`, even at rank one. Both packed layouts store two base-31 digits per fitted part that has an Aspect position, in increasing `Trait` ID order. `W` includes the fitted skin at its own ID. `V` skips the skin. The decoder rejects `W` if the skin or its effect is missing, or if an old Affinity is also present. A branch encodes its parent at five. Body (`Slot.Build`), Head, Neck, Eyes and Legs retain their positions with zero values. When loading an older design, Wildform validates the stored data before clearing Aspects and their branches on those parts. The parts, their styles and shape settings, and effects on other parts stay in place.
 
 When legacy dimensions are the only edits and their original parents are at stage five, the encoder retains the six two-digit decimal step counts. For example, Sauropod still ends in `~140717102000`.
 
 Independent styles below stage five and new shape controls use a fourth field beginning with `~M`. It holds an unpadded URL-safe Base64 payload with a length byte and signed settings in stable [modifier order](../Assets/Wildform/Runtime/Modifiers.cs). Only controls with a fitted owner in the original format contribute a position. This includes retired controls, so later settings keep their positions. Shared settings occupy one position. A stored zero follows the fitted form. Counts, palm width, tail angle and stroke use the value plus one when overridden. Trailing zeros are omitted. A style without any custom settings can use `~MAA`. Use the public encoder and decoder to preserve the exact canonical representation.
 
-Older designs are checked against the original format before migration. Style IDs 67 (journal slot 67, Blade crest) and 73 (journal slot 75, Veined wings) are retired. Imported parts keep their stage, shape settings and local Aspect, with the retired style cleared. Use `Branches.For(part)` to list choices and `Branches.Get(id)` to look up an ID. Retired IDs return `null`. Retired details follow the current base stage on import. An old light trail becomes Aurora when the mane has no Aspect or an unbranched Moon. Other Aspects keep their original choice. A migrated code can therefore change on export. Update both ends before exchanging new designs or replaying edits. The validation suite exercises a dense Twin crest design in 507 characters including the prefix. The decoder accepts up to 512 characters. Invalid values, missing anatomy, truncated payloads and noncanonical share codes are rejected.
+Older designs are checked against the original format before migration. [Skin migration](../Assets/Wildform/Runtime/SkinMigration.cs) moves a saved Fire, Frost, Bloom, Storm, Moon or Sun Affinity onto the fitted skin at its saved rank. If that creature had no skin, the decoder equips Sleek skin at stage 3. The six Affinity trait IDs and style IDs 42–45 remain reserved. A legacy style retains its own stage and sets the new parent Aspect to five.
+
+| Retired Affinity style | Skin Aspect and path |
+| --- | --- |
+| Magma veins | Fire → Caldera |
+| Ember flecks | Fire → Phoenix |
+| Aurora under Frost | Moon → Aurora |
+| Rime | Frost → Glacier |
+
+Use `Catalogue.Groups` and `Branches.For(part)` to populate new selection menus. Style IDs 67 (journal slot 67, Blade crest) and 73 (journal slot 75, Veined wings) are retired. Imported parts keep their stage, shape settings and local Aspect, with the retired style cleared. `Branches.Get(id)` returns `null` for a retired ID. Retired details follow the current base stage on import. An old light trail becomes Aurora when the mane has no Aspect or an unbranched Moon. Other Aspects keep their original choice. A migrated code can therefore change on export. Update both ends before exchanging new designs or replaying edits. The decoder accepts up to 512 characters including the prefix. Invalid values, missing anatomy, truncated payloads and noncanonical share codes are rejected.
 
 Call `WildformGame.ImportGenome(code)` on a running designer to apply a design in one undoable step. Importing never writes a journal slot or invokes the host callback. The host still receives the current design when the player returns.
 

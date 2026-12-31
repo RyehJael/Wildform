@@ -8,6 +8,7 @@ namespace Wildform
     {
         int maneFirst, maneLast;
         int[] maneJoints;
+        float? mantleParting;
 
         // Trace the back edge of the actual pinnae, horn ridges and cheek
         // ornaments. The brush will part behind an attachment, even as it grows.
@@ -55,7 +56,23 @@ namespace Wildform
             float ringlet=genes[Modifier.HairCurl]/16f;
             float blown=Ease(.68f,1,rank);
             loft*=Sqrt(volume);
+            var style=new ManeStyle(genes,Trait.Mane);
+            bool fan=style.Family==Aspect.Bloom && style.Path==AspectBranch.None;
+            // As the broad blades develop, the old strands draw together
+            // into a short, protective layer underneath the new leaf bases.
+            float leafSpan=loft;
+            if(fan)loft*=1-.68f*Ease(.18f,.96f,style.Power);
             var edge=ManeClearance(loft);
+            // The octopus has raised, rigid eye hoods. Trace the rear of
+            // one mirrored lobe in the same space as the parting, including
+            // the lid folds that sit inside the usual facial clearance ring.
+            if(mantleRank>0 && Has(Trait.SlitEyes) && !HasMouthpiece)
+            {
+                var eye=buds.Find(b=>b.part==Trait.SlitEyes);
+                float hood=-nose;
+                for(int i=eye.first;i<eye.last;i++)hood=Max(hood,mesh.Position(i).z);
+                mantleParting=hood+.164f+.07f*full;
+            }
             float arc=PI*Clamp(.067f+1.17f*rank+.54f*coverage,.14f,1);
             bool neck=HasSlot(Slot.Neck);
             bool shoulders=HasSlot(Slot.Sides) && !neck;
@@ -84,6 +101,7 @@ namespace Wildform
             // clear and keep the hair on a tall neck close to the poll.
             float nape=.679f+Min(.66f,reach*.853f);
             if(HasSlot(Slot.Sides))nape=Min(nape,.025f+.34f*reach);
+            if(fan)nape=Lerp(nape,Min(nape,.28f),Ease(.2f,1,style.Power));
             float bib=HasLegs?.181f:-.114f;
 
             // Radius and depth are shared by every layer. Start at the top
@@ -127,6 +145,15 @@ namespace Wildform
                 }
                 back+=coverage*.47f*(1-.58f*throat);
                 front-=.093f*coverage;
+                if(mantleParting is float seam)
+                {
+                    // Preserve this parting even when the ruff fills out.
+                    // Sweep the fringe behind the lids and under the chin,
+                    // leaving room for the forward swing of a loose strand.
+                    float cheek=Ease(.42f,1.08f,u);
+                    front=Lerp(front,Max(front,seam),cheek);
+                    back=Max(back,front+.14f);
+                }
                 float seat=Lerp(-.32f,legs?-.738f*nose:-.604f*nose,throat);
                 var p=Surface(seat,PI*.5f-angle);
                 // A rounded crest flows down into the nape. Weight draws
@@ -185,7 +212,6 @@ namespace Wildform
 
             // A continuous folded undercoat closes the collar even when the
             // neck narrows sharply. The front row of roots sits in its fold.
-            var style=new ManeStyle(genes,Trait.Mane);
             frostHem=minY;
             if(style.Path==AspectBranch.Glacier)
             {
@@ -223,7 +249,8 @@ namespace Wildform
 
             // The nape, full cheek locks, short facing and lighter guard
             // hairs share a fixed topology through all five growth ranks.
-            for(int layer=0;layer<5;layer++)
+            int layers=fan?Clamp(6-style.Stage,2,5):5;
+            for(int layer=0;layer<layers;layer++)
             {
                 bool guard=layer>=3, fringe=layer==4;
                 int count=layer switch {0=>25,1=>31,2=>39,3=>57,_=>93};
@@ -303,7 +330,7 @@ namespace Wildform
                     }
                     if(style.Stage>0)
                     {
-                        if(layer==1 || layer==2)
+                        if(!fan && (layer==1 || layer==2))
                             Comb(style,first,rings,facets,facets/4,i+layer,
                                 new Vector3(Sin(angle),Cos(angle),-.36f),.23f*loft,seed,.049f);
                         else DetailRange(first,Detail.Mane,seed,guard?.067f:.032f);
@@ -312,7 +339,9 @@ namespace Wildform
             }
             // Sweep the long outer locks around each cheek into the bib.
             // Use the ruff's own angular clearance, moving joints and hem.
-            if(blown>0 && full>0)
+            if(fan)
+                LeafCollar(style,Point,arc,leafSpan,coverage,minY);
+            if(blown>0 && full>0 && (!fan || style.Stage<3))
             {
                 for(int side=-1;side<=1;side+=2)
                 for(int i=0;i<36;i++)

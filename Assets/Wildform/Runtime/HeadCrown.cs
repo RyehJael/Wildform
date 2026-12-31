@@ -47,6 +47,11 @@ namespace Wildform
                 root+new Vector3(s*span*.42f,h*(.312f+.34f*age),.18f-.243f*age),
                 root+new Vector3(s*span*(.563f+1.363f*age),h*.483f,bend*h*(.556f+.254f*age)),
                 root+new Vector3(s*span*(1-.246f*age),h*.933f,bend*h*(1+.18f*age)),t);
+            if(genes.AspectBranchOf(Trait.SweptHorns)==AspectBranch.Lightning)
+            {
+                ConductorHorn(s,socket,Tip,thickness,h,age);
+                return;
+            }
             Color baseTint=Mix(Colors.Ink,Mouth,.463f);
             Color ridges=Mix(Bone,Gold,.245f);
             bool carved=genes.AspectRank(Trait.SweptHorns)>0;

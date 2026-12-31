@@ -71,9 +71,10 @@ float3 MarkFinish(float3 before,float3 paint)
     return paint;
 }
 
-float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, inout float3 normalWS, float3 world, out float glow)
+float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, inout float3 normalWS, float3 world, float skinCoverage, float relief, out float glow)
 {
     glow = 0;
+    float3 tissue=color;
     float3 p = float3(abs(pos.x),pos.y-_Form.z,pos.z);
     float3 q = p / float3(_Form.x,_Form.y,_Magic.w);
     p.z=pos.w;
@@ -152,8 +153,8 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     if(kind==5) covering *= 1-.92*smoothstep(.317,.814,uv.w);
     if(kind==11) covering = 1-.91*smoothstep(.67,.83,uv.y)*smoothstep(.09,.26,uv.w)*(1-smoothstep(.61,.89,uv.w));
     float allowed = lerp(1,upper*.75+.25,kind == 1 ? 1 : (kind==12 ? 1-smoothstep(.36,.96,uv.w) : 0))*(1-.88*face);
-    float affinity = _Magic.x, intensity = _Magic.y;
-    // Affinity and its styles share one coordinate field. Restore the
+    float affinity = _Magic.x, intensity = _Magic.y*skinCoverage;
+    // The fitted skin and its path share one coordinate field. Restore the
     // original coordinates before applying skin, markings and adaptations.
     float3 unscaledP=p, unscaledField=field;
     float startAlong=along;
@@ -176,7 +177,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         color = lerp(color,tint,fill*allowed*(.62+.25*intensity));
         color = lerp(color,_Glow.rgb,bright*allowed*.648);
         glow += bright*allowed*.22;
-        // Affinity lives under the local Aspect layers. The second edge
+        // Elemental pigment lives under the sculpted folds. The second edge
         // becomes a distinctive motif, then an animated highlight and an
         // inner border. Keep its coordinates stable on a moving animal.
         if(intensity>.29)
@@ -209,7 +210,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
 
     // Derived markings use the fitted bind-space field, including across
     // attachments. Motion affects the glow but never drags the pattern.
-    if(_Evolution.z>0)
+    if(_Evolution.z>0 && skinCoverage>0)
     {
         float heat=_Evolution.z;
         float gap=abs(Grain(field*3.9+noise*.37)-.5);
@@ -219,21 +220,21 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         color=lerp(color,rock,allowed*(.5+.5*heat));
         glow+=lava*allowed*(.13+.46*heat);
     }
-    if(_Evolution.w>0)
+    if(_Evolution.w>0 && skinCoverage>0)
     {
         float spark=Cells(field*(4+2*_Evolution.w));
         float light=(1-smoothstep(.044,.105+.078*_Evolution.w,spark))*allowed;
         color=lerp(color,float3(1,.941,.42),light);
         glow+=light*(.4+.6*_Evolution.w)*(.8+.2*sin(4*_Time.y+along*8));
     }
-    if(_Climates.x>0)
+    if(_Climates.x>0 && skinCoverage>0)
     {
         float aurora=field.y*10+along*4+2.1*sin(4*along+field.x*3);
         float3 curtain=lerp(float3(.636,.256,.925),float3(.121,1,.727),.5+.5*sin(aurora));
         color=lerp(color,curtain,allowed*(.38+.56*_Climates.x));
         glow+=allowed*.19*smoothstep(.35,1,cos(aurora*1.85)) * _Climates.x;
     }
-    if(_Climates.y>0)
+    if(_Climates.y>0 && skinCoverage>0)
     {
         float crystal=HexEdge(float2(p.z*4.4,p.y*4.9+p.x*3)+noise*.32);
         float lace=smoothstep(.38-.126*_Climates.y,.455,crystal);
@@ -243,7 +244,11 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
     }
 
     p=unscaledP; field=unscaledField; along=startAlong;
-    color=TintLayer(original,color,_AffinityEdit.z);
+    // Preserve the fitted pigment field before applying the player's
+    // hues and markings. Use the older undercoat at the advancing edge.
+    color=lerp(color,tissue,.954*relief);
+    glow*=1-.91*relief;
+    color=TintLayer(original,color,_AffinityEdit.z*skinCoverage);
     float cells = Cells(field*1.8+float3(.45,.1,.15));
 
     if(kind==0 || kind==1 || kind==5 || kind==10 || kind==11 || kind==12 || kind==13)
@@ -473,6 +478,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         if(kind==10)fringe=.749+.48*noise;
         color=lerp(color,pale,_Trim.z*.82*fringe);
     }
+    float3 markedTissue=color;
     float3 coatCoord=p*_SurfaceEdit.x;
     if(kind==1 || kind==12 || kind==0 || kind==10)
     {
@@ -676,7 +682,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         color *= 1+.04*rib-.134*smoothstep(.65,1,abs(uv.x));
         color = lerp(color,_Belly.rgb,shaft*.216);
         normalWS=Relief(normalWS,world,.00046*rib+.0012*shaft);
-        if(_Magic.x==1)
+        if(_Magic.x==1 && skinCoverage>0)
         {
             float hot=smoothstep(.721,.987,uv.w)*_Magic.y;
             color=lerp(color,_Glow.rgb,.519*hot);
@@ -784,6 +790,7 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         freckles = min(freckles,length(delta-float2(.083,.012)));
         color = lerp(color,float3(1,.963,.796),1-smoothstep(.018,.027,freckles));
     }
+    color=lerp(color,markedTissue,.79*relief);
     beforeMark=color;
     p=p*_PatternEdit.x+shift;
     field=field*_PatternEdit.x+shift;
@@ -842,8 +849,8 @@ float3 Pattern(float3 color, float4 pos, float3 fitted, float4 uv, int kind, ino
         float inclusion=1-smoothstep(.011,.046,abs(abs(f.x+f.y-1)-.217));
         gem=lerp(gem,_Glow.rgb,inclusion*smoothstep(.43,.94,k)*.474);
         float sparkle=pow(1-abs(dot(normalWS,GetWorldSpaceNormalizeViewDir(world))),2);
-        color=lerp(color,gem+sparkle*.22+rim*_Glow.rgb*.48,k*(.96-.41*face));
-        glow+=k*rim*(.29+.21*cos(_Time.y*2+id*16));
+        color=lerp(color,gem+sparkle*.22+rim*_Glow.rgb*.48,k*(.96-.41*face)*(1-.89*relief));
+        glow+=k*rim*(.29+.21*cos(_Time.y*2+id*16))*(1-.87*relief);
         normalWS=Relief(normalWS,world,.009*k*saturate(seam*6));
     }
     if(_Coat.z>0 && (kind==1 || kind==12 || kind==0))

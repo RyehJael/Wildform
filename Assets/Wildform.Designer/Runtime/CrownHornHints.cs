@@ -44,7 +44,7 @@ namespace Wildform
                 "Fire plays along the swept ridges","Flame crests stream back in surges","Wide basalt horns dip under load",
                 "Two icy ridges rise above the ears","Steep blue blades hold their angle","Full snow banks lean back slowly",
                 "Leaves spread over low curved horns","Rose petals gather on each arch","Thorns bristle along turning hooks",
-                "Gusts bank two long bowed horns","Twin spirals roll back and out","Jagged horns kick apart in a flash",
+                "Gusts bank two long bowed horns","Twin spirals roll back and out","A gold arc joins two copper hooks",
                 "Two silver hooks curl inward","Trailing light undulates in waves","Swept claws reach forward and down",
                 "Gold rays flare from two high arcs","Broad fans open over the ears","High points stream long gold trails"
             }

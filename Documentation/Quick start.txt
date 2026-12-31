@@ -13,7 +13,7 @@ on the right. The creature changes immediately. Open another category
 to add a head, legs, a tail, wings or markings. A check marks a fitted
 part. Click it again at any time to edit it.
 
-Press F for Forms. Switch between 23 Realistic and 10 Mythical forms
+Press F for Forms. Switch between 23 Realistic and 14 Mythical forms
 with F or controller Y. Open Mythical to find Aurelith.
 Press 1 to idle, 2 to walk or 3 to run.
 Open Mane → Aspects → Moon. Lower Aurora to shorten its light trail.
@@ -26,8 +26,35 @@ shell or sail. Crown fits Tusks and Feelers alongside a crest or horns.
 Mouth fits Barbels alongside another mouth part. Look for “Replaces”
 to see which part will change. Each fitted part has separate Aspects.
 
+To give a Tufted tail a flame or ice brush, select the tail and open
+Aspects. Choose Fire or Frost. Try lowering Fire on the Phoenix's
+Train of plumes to see the tail change while its feathers stay fiery.
+
+Fit Pointed ears or Ridge plates and leave Styles clear. In Aspects,
+choose Bloom to grow leaves or gilled shelves. At Bloom 5, try Orchard
+for petals or Briar for thorns. See Examples/Bloom.jpg for all six.
+
 Open Mythical → Thaloryn. Try Swim and Burst to watch the Veiled
 fins and Forked tail follow the stroke.
+
+Open Mythical → Vespertine. In Back, select Ridge plates and lower
+Orchard to close the flowers. The leaf collar belongs to Mane.
+Remove Ridge plates and Raking claws. The woven roots on the torso
+and legs stay in place. Lower Bloom on Thick hide to draw them back.
+
+Open Mythical → Velisca. Turn the camera to the front and press 2
+for Crawl. Lower Orchard on Gill frills to uncurl the blades. In
+Mouth, change Pairs on Barbels to grow more golden stamens.
+
+Open Mythical → Nereth. Press 2 for Swim or 3 for Burst. Follow the
+wave from the broad amber fins to the curled tips of the Forked tail.
+In Skin, remove Bloom from Scales. The teal braid and turquoise dots
+disappear along the whole body and tail. Undo, then remove Bloom from
+the Forked tail. The scales stay and the amber fronds disappear.
+
+Open Mythical → Vaulith. Press 3 to fly and turn the camera to see
+the veins on both faces of the wings. In Crown, lower Lightning on
+Swept horns by one stage to break the arc between the tips.
 
 SHAPE IT
 
@@ -58,7 +85,7 @@ TRY A DIFFERENT PALETTE
 
 Choose Butterfly and open Traits. Set Amber pigment → Hue to 130°
 for green wing panels. Select Melanism to adjust the dark veins.
-In Affinity or Traits, change pattern size, position and hue. Reset
+Traits with markings have pattern size, position and hue. Reset
 look returns the current part to its original colors. See Colors.jpg
 in the Examples folder for six combinations to try.
 
@@ -71,8 +98,8 @@ Lower a style to zero to return to the base. Switching styles keeps
 your settings and local Aspect. Replacing the part clears its own
 settings. Shared trunk dimensions follow compatible body plans.
 
-Press V on a fitted part from Ears, Mouth, Crown, Feet, Tails, Sides
-or Back. Choose Fire, Frost, Bloom, Storm, Moon or Sun. Each element
+Press V on a fitted part from Ears, Mouth, Crown, Feet, Tails, Sides,
+Back or Skin. Choose Fire, Frost, Bloom, Storm, Moon or Sun. Each element
 has five visual stages.
 Press V or controller Y again to choose another part. Try Bloom on
 Fan ears, Frost on Thick tail or Storm on Flowing mane.
@@ -83,6 +110,11 @@ on a path to begin. Each one develops over five stages.
 Fire      Phoenix or Caldera      Storm    Tempest or Lightning
 Frost     Glacier or Snowfall     Moon     Aurora or Eclipse
 Bloom     Orchard or Briar        Sun      Daybreak or Starfall
+
+Use Skin for the elemental coat. It replaces the Affinity page.
+Fit Scales and press V to add Frost. At Frost 5 choose Glacier.
+Now try Frost on Fur. You can change the skin without changing the
+Aspects on the rest of the creature.
 
 Compare all twelve on the same horn in Examples/Aspects.jpg.
 See Examples/Mane.jpg for the Lion and Examples/Flowing-mane.jpg for
@@ -119,7 +151,7 @@ Use C to stop rotation and restore the suggested view.
 - On Shark, set Crescent tail → Fin angle to 90°. Try Swim stroke
   under Streamlined. Compare the result with Blue Whale.
 - On Lion, raise Mane from stage 4 to 5. Watch the longer locks
-  fall across the shoulders. Try Brush length under Tufted tail.
+  fall across the shoulders. Try Tip curl under Tufted tail.
 - On Unicorn, compare Flowing mane at stages 3 and 5. Press 3.
 - On Water Dragon, adjust Length in the body panel. Remove Blade fins
   and Amphibious to slither. Add legs to try walking.

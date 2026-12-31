@@ -24,6 +24,8 @@ namespace Wildform
         // attachment and its border use the same ring and the same skin.
         void WalkingAspect(Limb limb,Trait part,int first,int sides,int rings)
         {
+            if(genes.Equipped(Slot.Skin) is Trait coat && genes.AspectRank(coat)>0)
+                LimbCoat(limb,coat,first,sides,rings);
             var a=genes.AspectOf(part);
             if(a==Aspect.None)return;
             int rank=genes.AspectRank(part);

@@ -263,7 +263,6 @@ namespace Wildform
                 for(int side=-1;side<=1;side+=2)
                     mesh.Oval(At(new Vector3(side*w*.367f,.614f,rearEdge*.808f)),
                         r*new Vector3(.427f,.289f,.33f)*mature,horn,joint,Finish.Foot,orientation,16,12,wall);
-                if(Has(Branch.VoltHooves))ChargedHoof(origin,orientation,r,joint,rim);
                 if(Has(Branch.Fetlocks))
                     FootFringe(origin,orientation,r,joint,rim,L(Branch.Fetlocks),false);
                 return;
@@ -543,15 +542,6 @@ namespace Wildform
                 }
                 var baseColor=talon?Hex(0x39231e):Mix(Bone,Colors.Ink,.634f);
                 var point=talon?Hex(0x160d0e):Bone;
-                float fire=talon?L(Branch.SolarTalons):0;
-                if(fire>0)
-                {
-                    high.y+=r*.446f*fire;
-                    hook.y+=r*.259f*fire;
-                    tip+=orientation*axis*r*.412f*fire;
-                    baseColor=Hex(0xe23911);
-                    point=Hex(0xffed71);
-                }
                 if(infused)
                 {
                     // Curve the entire sheath over the last joint. The nail
@@ -563,7 +553,7 @@ namespace Wildform
                 }
                 mesh.Tube(t=>Curve(root,high,hook,tip,t),
                     t=>new Vector2(.77f,1)*(r*width*.738f*Pow(1-t,.91f)),
-                    t=>Mix(baseColor,point,Ease(.14f,.81f,t)),_=>joint,fire>0?Finish.Flame:Finish.Enamel,13,12,across);
+                    t=>Mix(baseColor,point,Ease(.14f,.81f,t)),_=>joint,Finish.Enamel,13,12,across);
             }
         }
     }

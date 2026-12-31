@@ -30,7 +30,7 @@ namespace Wildform
             Direction=Math.Sign(direction);
         }
 
-        public DesignStep(Branch style,int direction):this(Branches.Get(style)?.Parent??default,direction)
+        public DesignStep(Branch style,int direction):this(Branches.Get(style)?.Parent??Genome.LegacyParent(style)??default,direction)
         {Kind=EditKind.Style; Style=style;}
         public DesignStep(Trait part,Aspect aspect,int direction):this(part,direction)
         {Kind=EditKind.Aspect; Aspect=aspect;}
@@ -41,10 +41,10 @@ namespace Wildform
 
         public bool IsValid => Direction!=0 && (uint)Part<Catalogue.Items.Length && Kind switch {
             EditKind.Part=>true,
-            EditKind.Style=>Branches.Get(Style)?.Parent==Part,
+            EditKind.Style=>(Branches.Get(Style)?.Parent??Genome.LegacyParent(Style))==Part,
             EditKind.Aspect=>Aspect!=Aspect.None && (uint)Aspect<=Aspects.All.Length && Aspects.Supports(Part),
             EditKind.AspectBranch=>AspectBranches.Get(Path)!=null && Aspects.Supports(Part),
-            EditKind.Shape=>(uint)Modifier<Modifiers.Count && Modifiers.Supports(Part,Modifier),
+            EditKind.Shape=>(uint)Modifier<Modifiers.Count && Modifiers.ReplaySupports(Part,Modifier),
             _=>false
         };
 
@@ -83,6 +83,11 @@ namespace Wildform
             if(owner<0)return false;
             if(token[1]=='S' && at==token.Length)
             {
+                if(owner is >=42 and <=45)
+                {
+                    step=new DesignStep((Branch)owner,direction);
+                    return true;
+                }
                 foreach(var entry in Branches.All)
                     if(Genome.SaveIndex(entry.Id)==owner)
                     {
@@ -118,6 +123,9 @@ namespace Wildform
         }
 
         int Stage(Genome current) => Kind switch {
+            EditKind.Part when Catalogue.Get(Part).Slot==Slot.Affinity=>current.LegacyRank(Part),
+            EditKind.Style when Catalogue.Get(Part).Slot==Slot.Affinity=>current.Equipped(Slot.Skin) is Trait skin &&
+                current.AspectBranchOf(skin)==Genome.LegacyPath(Style)?current.AspectBranchRank(skin):0,
             EditKind.Part=>current[Part],
             EditKind.Style=>current[Style],
             EditKind.Aspect=>current.AspectOf(Part)==Aspect?current.AspectRank(Part):0,
@@ -129,7 +137,8 @@ namespace Wildform
         /// The host can then decide which changes to offer or allow.</summary>
         public bool CanApply(Genome current)
         {
-            if(current==null || !IsValid || Kind!=EditKind.Part && !current.Has(Part))return false;
+            if(current==null || !IsValid || Kind!=EditKind.Part && !current.Has(Part) &&
+                (Catalogue.Get(Part).Slot!=Slot.Affinity || current.LegacyRank(Part)==0))return false;
             int stage=Stage(current);
             if(Kind==EditKind.AspectBranch)
                 return current.AspectOf(Part)==Aspect && current.AspectRank(Part)==AspectBranches.UnlockRank &&
@@ -196,7 +205,7 @@ namespace Wildform
                 var id=OrderedDial((Modifier)i);
                 if(shape[(int)id]==target.shape[(int)id])continue;
                 var owner=Owner(id);
-                if(!owner.HasValue || focus.HasValue && owner!=focus && !(Has(focus.Value) && Modifiers.Supports(focus.Value,id)))continue;
+                if(!owner.HasValue || focus.HasValue && owner!=focus && !(Has(focus.Value) && Modifiers.ReplaySupports(focus.Value,id)))continue;
                 if(this[id]!=target[id])return new DesignStep(focus??owner.Value,id,target[id]-this[id]);
             }
             return null;

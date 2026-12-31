@@ -322,6 +322,7 @@ namespace Wildform
         };
 
         public static string Stage(Genome g,Trait part,Aspect aspect,int rank)=>
+            SkinHints.Stage(part,aspect,AspectBranch.None,rank)??
             BarbelHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             (Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet && carved.TryGetValue(aspect,out var cut)?cut[Mathf.Clamp(rank,0,5)]:null)??
             EarHints.Stage(g,part,aspect,AspectBranch.None,rank)??
@@ -332,6 +333,13 @@ namespace Wildform
             PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
 
         public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
+            part==Trait.BatWings && g[Branch.SailWings]==0 && path.Id==AspectBranch.Lightning ?
+            rank switch {
+                1=>"The ribs join",2=>"The leading edge bows",3=>"Copper veins branch",
+                4=>"The narrow tips hook up",5=>"Gold forks light the whole wing",
+                _=>"Join the web into a charged crescent."
+            } :
+            SkinHints.Stage(part,path.Parent,path.Id,rank)??
             BarbelHints.Stage(g,part,path.Parent,path.Id,rank)??
             (Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet && carvedPaths.TryGetValue(path.Id,out var cut)?cut[Mathf.Clamp(rank,0,5)]:null)??
             EarHints.Stage(g,part,path.Parent,path.Id,rank)??

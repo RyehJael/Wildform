@@ -28,7 +28,7 @@ namespace Wildform
             float reach=covert?.674f:1;
             Vector3 arc=brush?SpiritArc(art,t,side,lane):
                 display?EyeFanArc(art,t,side,lane,covert):
-                Has(Branch.FlameTrain)?FlameTrainArc(art,t,side,lane):PlumeArc(art,t,side,lane);
+                PlumeArc(art,t,side,lane);
             if(display)
             {
                 float gap=HasSlot(Slot.Sides)?1.046f:0;
@@ -120,9 +120,12 @@ namespace Wildform
                 AspectBranch.Tempest=>new Vector3(1.12f*s*t-.42f*s*hook-.71f*t+.83f*curl,
                     t*(.84f+.62f*s+.24f*a)+.24f*curl+.29f*t*wave,
                     1.23f*t-.39f*t*s+.16f*t*Cos(7*t+s*3)),
-                AspectBranch.Lightning=>new Vector3(1.37f*x*t*shard+t*.29f*elbow,
-                    (.24f+1.13f*a)*t+.31f*pair*t+.18f*t*elbow,
-                    t*(1.08f+.62f*pair)+.14f*t*elbow),
+                // Draw the fan out into trailing conductors. Stagger the
+                // lengths and crests so the sparks separate in profile too.
+                AspectBranch.Lightning=>new Vector3(
+                    t*(.51f*s+.068f*Sin(7*t+1.31f*s))+.085f*x*curl,
+                    t*(.18f+.13f*s+.075f*pair)+.081f*curl*Sin(9*t+1.18f*s)+.042f*t*drift,
+                    t*(1.33f+.28f*pair-.09f*s)),
                 AspectBranch.Aurora=>new Vector3(1.41f*s*t+.33f*t*wave,
                     t*(.91f+.47f*Sin(4*s+1.1f))+.29f*t*wave+.13f*curl,
                     t*(1.34f+.19f*halo+.14f*Cos(9*t+s*3))),
@@ -257,6 +260,11 @@ namespace Wildform
                 AspectBranch.Orchard=>new Vector2(cloud*(.83f+.97f*Max(0,heart)),.62f),
                 AspectBranch.Briar=>new Vector2(.64f*leaf,.82f),
                 AspectBranch.Tempest=>new Vector2(.91f*leaf*(1+.18f*split),.63f),
+                // The charge swells the last two rings into a seed of
+                // light. The tip is continuous with its own moving strand.
+                AspectBranch.Lightning when brush=>new Vector2(
+                    (.039f+.097f*point*point+.17f*Pow(point,9)+.098f*Ease(.925f,.977f,t))
+                    *Ease(1,.978f,t),.91f),
                 AspectBranch.Lightning=>new Vector2(.77f*needle,.74f),
                 AspectBranch.Aurora=>new Vector2(leaf*(1+.28f*hook+.21f*split),.54f),
                 AspectBranch.Eclipse=>new Vector2(leaf*(.82f-.5f*t),.76f),
@@ -265,11 +273,7 @@ namespace Wildform
             };
             var section=Vector2.Lerp(envelope,target,art.At(t));
             float span=section.x*width;
-            if(display || !brush && Has(Branch.FlameTrain))
-            {
-                span*=TrainBarbs(art,display,t,side,phase);
-                if(display)span=Max(span,natural.x*.65f);
-            }
+            if(display)span=Max(span*EyeFanBarbs(art,t,side,phase),natural.x*.65f);
             float depth=span*section.y*(brush?1:.247f);
             return Vector2.Lerp(natural,new Vector2(span,depth),TrainGrowth(art,t));
         }
@@ -283,7 +287,6 @@ namespace Wildform
             float k=tailArt.Strength;
             float change=tailArt.At(u);
             var response=Has(Branch.EyeFan)?EyeFanMotion(tailArt,time,u,offset):
-                Has(Branch.FlameTrain)?FlameTrainMotion(tailArt,time,u,offset):
                 TrainMotion(brush,time,offset,u,change);
             // A stiff formation banks from the hip. Avoid transmitting
             // the normal animal wag all the way down every prismatic spike.

@@ -352,35 +352,5 @@ namespace Wildform
                 }
             }
         }
-
-        // Longer vanes split into independent flame-shaped tongues. Their
-        // roots travel with the central rib, leaving the free tips to flutter.
-        void FlameBarbs(Func<float,Vector3> path,Func<float,Skin> skin,Vector3 across,
-            float spread,float width,float rank)
-        {
-            int count=1+genes[Branch.FlameTrain]/2;
-            float side=Sign(spread);
-            for(int i=0;i<count;i++)
-            {
-                float s=(i%2==0?1:-1)*side;
-                float from=.517f+.107f*i+.029f*Sin(spread*9);
-                float reach=(.182f+.126f*rank)*(1-.134f*i);
-                float U(float t)=>from+reach*t;
-                Vector3 Tongue(float t)
-                {
-                    float u=U(t);
-                    var axis=(path(u+.003f)-path(u-.003f)).normalized;
-                    var n=Vector3.ProjectOnPlane(across,axis).normalized;
-                    float curl=t+.346f*Sin(t*PI*1.47f);
-                    float flutter=Sin(5*t+spread)*t;
-                    return path(u)+s*n*width*(.49f+1.039f*curl)+
-                        Vector3.up*(.137f*flutter+.256f*t*t)*rank;
-                }
-                var fire=Mix(Colors.Accent,Hex(0xfe3911),.864f);
-                mesh.Tube(Tongue,t=>new Vector2(.403f*width,.024f)*Pow(Clamp01(Sin(PI*t)),.751f),
-                    t=>Mix(Mix(fire,Gold,Ease(.083f,.68f,t)),Colors.Glow,Ease(.59f,1,t)),
-                    t=>skin(U(t)),Finish.Feather,22,10,across);
-            }
-        }
     }
 }

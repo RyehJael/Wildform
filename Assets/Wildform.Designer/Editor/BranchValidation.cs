@@ -18,7 +18,8 @@ namespace Wildform.EditorTools
             var icons=Resources.Load<Texture2D>("Wildform/Paths");
             Check(icons && icons.width*Branches.Rows==icons.height*Branches.Columns,
                 "Expected a 2D specialization sheet with square tiles. Render the catalogue portraits.");
-            Check(Branches.All.Length==95 && Branches.All.Length==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            Check(Branches.All.Length==83 && Branches.All.Length+4==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            CheckElementalStyles();
             CheckVeinedWings();
             CheckBladeCrests();
             var oldSave=new Genome().With(Trait.Tail,5).With(Branch.SpikedTail,4);
@@ -30,8 +31,8 @@ namespace Wildform.EditorTools
                 && baseSave[Trait.Tail]==5,"Legacy base save");
             // The previous last path must survive both pre-aspect journals
             // and journals containing a local effect.
-            var hooves=new Genome().With(Trait.Hooves,5).With(Branch.VoltHooves,3);
-            var enchanted=hooves.WithAspect(Trait.Hooves,Aspect.Storm,2);
+            var hooves=new Genome().With(Trait.Hooves,5).WithAspect(Trait.Hooves,Aspect.Storm,3);
+            var enchanted=hooves.WithAspect(Trait.Hooves,Aspect.Sun,2);
             var fields=enchanted.Encode().Split('~');
             string prior=fields[0].Substring(0,119)+"~"+new string('0',77)+"3";
             Check(Genome.TryDecode(prior,out var plain) && plain.Matches(hooves),"Legacy 78-path save");
@@ -182,13 +183,65 @@ namespace Wildform.EditorTools
             }
         }
 
-        static string RetiredStyle(Genome design,int index)
+        static string RetiredStyle(Genome design,int index,int rank=4)
         {
             var fields=design.Encode().Split('~');
             var paths=fields[1].ToCharArray();
-            paths[index]='4';
+            paths[index]=(char)('0'+rank);
             fields[1]=new string(paths);
             return string.Join("~",fields);
+        }
+
+        static void CheckElementalStyles()
+        {
+            Check(Branches.For(Trait.TuftTail).Length==0,"Tufted tail styles");
+            Check(Branches.For(Trait.Ears).Select(x=>x.Id).SequenceEqual(new[]{Branch.SplitEars}) &&
+                Branches.For(Trait.Plates).Select(x=>x.Id).SequenceEqual(new[]{Branch.KitePlates,Branch.RidgeArmor}),
+                "Ear and plate style menus");
+            foreach(var (slot,part,element) in new[]{
+                (19,Trait.PlumeTail,Aspect.Fire),(28,Trait.Ears,Aspect.Bloom),
+                (31,Trait.Wings,Aspect.Sun),(70,Trait.Plates,Aspect.Bloom),
+                (71,Trait.TuftTail,Aspect.Fire),(72,Trait.TuftTail,Aspect.Frost),
+                (76,Trait.Talons,Aspect.Fire),(77,Trait.Hooves,Aspect.Storm)})
+            {
+                var id=(Branch)(slot<68?slot:slot-2);
+                Check(Branches.Get(id)==null && !new DesignStep(id,1).IsValid &&
+                    !DesignStep.TryDecode("+S"+slot,out _) && !DesignStep.TryDecode("-S"+slot,out _),
+                    "Retired style offered "+slot);
+                var mature=new Genome().With(part,5);
+                var young=mature.With(part,2);
+                var explicitPath=young.WithAspect(part,Aspect.Bloom,5).WithAspectBranch(part,AspectBranch.Orchard,3);
+                var unrelated=young.WithAspect(part,Aspect.Moon,5).WithAspectBranch(part,AspectBranch.Aurora,2);
+                for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                foreach(var original in new[]{mature,young,explicitPath,unrelated})
+                {
+                    string record=RetiredStyle(original,slot,rank)+(original==mature?"":"~MAA");
+                    var target=original.AspectRank(part)>0?original:original.WithAspect(part,element,rank);
+                    Check(Genome.TryDecode(record,out var saved) && saved.Matches(target) &&
+                        CreatureCode.TryDecode("WF1:"+record,out var shared) && shared.Encode()==target.Encode() &&
+                        shared.WithAspect(part,Aspect.None,0).Matches(new Genome().With(part,original[part])),
+                        "Retired style import "+slot);
+                }
+                Check(!Genome.TryDecode(RetiredStyle(new Genome(),slot),out _),"Orphaned style "+slot);
+                foreach(var style in Branches.For(part))
+                    Check(!Genome.TryDecode(RetiredStyle(mature.With(style.Id,1),slot),out _),"Duplicate style "+slot);
+            }
+            // A former Phoenix may also have a styled wing and feet.
+            var bird=Form.All.Single(f=>f.Name=="Phoenix").Genome.WithAspect(Trait.PlumeTail,Aspect.None,0);
+            var mixed=bird.With(Trait.Talons,5).With(Modifier.TailLength,3);
+            var old=mixed.Encode().ToCharArray();
+            int start=Array.IndexOf(old,'~')+1;
+            old[start+19]='5';
+            old[start+31]='2';
+            old[start+76]='3';
+            Check(CreatureCode.TryDecode("WF1:"+new string(old),out var result) &&
+                result.Matches(mixed.WithAspect(Trait.PlumeTail,Aspect.Fire,5)
+                    .WithAspect(Trait.Wings,Aspect.Sun,2).WithAspect(Trait.Talons,Aspect.Fire,3)),
+                "Combined elemental styles with a skin Aspect and tail edits");
+            string tuft=RetiredStyle(new Genome().With(Trait.TuftTail,5),71);
+            var both=tuft.ToCharArray();
+            both[tuft.IndexOf('~')+1+72]='3';
+            Check(!Genome.TryDecode(new string(both),out _),"Conflicting tuft styles");
         }
 
         static void CheckVeinedWings()
@@ -198,14 +251,14 @@ namespace Wildform.EditorTools
                 Branch.EyedWings,Branch.RibbonWings,Branch.MosaicWings}),"Veined wing styles");
             Check(!DesignStep.TryDecode("+S75",out _) && !DesignStep.TryDecode("-S75",out _) &&
                 !new DesignStep((Branch)73,1).IsValid,"Retired wing edits");
-            Check(Genome.SaveIndex(Branch.SailWings)==74 && Genome.SaveIndex(Branch.SolarTalons)==76,
+            Check(Genome.SaveIndex(Branch.SailWings)==74 && Genome.SaveIndex(Branch.FelineMuzzle)==78,
                 "Style indices around retired wing slot");
 
             // A style on an immature wing used the shape marker even with no adjustments.
             var mature=new Genome().With(wings,5);
             var young=mature.With(wings,2);
             var tuned=young.With(Modifier.WingTaper,7).WithAspect(wings,Aspect.Frost,5)
-                .WithAspectBranch(wings,AspectBranch.Glacier,3).With(Trait.Talons,5).With(Branch.SolarTalons,2);
+                .WithAspectBranch(wings,AspectBranch.Glacier,3).With(Trait.Talons,5).With(Branch.PerchingFeet,2);
             foreach(var design in new[]{mature,young,tuned})
             {
                 string record=RetiredStyle(design,75)+(design==young?"~MAA":"");

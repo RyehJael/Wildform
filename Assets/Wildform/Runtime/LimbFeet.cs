@@ -680,10 +680,11 @@ namespace Wildform
                 else mesh.Pole(from,sides,Vector3.up);
             }
             BlendLimb(first,first+27*sides,muscle*.832f);
-            if(Nap>0)LegFur(l,first,sides,rings);
             var part=column?Trait.Pillars:spring?Trait.Haunches:Trait.Striders;
-            DistalLeg(l,part,first,sides,rings);
             WalkingAspect(l,part,first,sides,rings);
+            // Sample the raised surface when seating the calf hair and trim.
+            if(Nap>0)LegFur(l,first,sides,rings);
+            if(!RootedHide)DistalLeg(l,part,first,sides,rings);
         }
 
         // Keep skin details on the loft and above the sole so that they

@@ -45,6 +45,35 @@ Shader "Wildform/Porcelain"
         // Blade plates move on the crest joints. Their fourth channel
         // carries the growth of the enamel inlay, never wind amplitude.
         if(detail.x==63 && detail.z>=10 && detail.z<=14)return;
+        if(detail.x==79)
+        {
+            // Roots stay fixed as the free edge moves. Phase is constant
+            // along each fold, so a surface bends coherently with its rig.
+            float t=detail.y;
+            float phase=detail.z+1.6*p.z;
+            float beat=_AspectCue.z;
+            float wave=sin(phase-2.4*beat+3*t);
+            float3 bend=float3(wave,.35*cos(phase-beat),.14*wave);
+            if(element==1)bend=float3(.41*sin(phase-4*beat),.84+.46*sin(phase-6*beat+5*t),wave);
+            if(element==2)bend*=.19;
+            if(element==3)bend=float3(.22*cos(phase-.8*beat),.24*wave,.46*sin(phase-1.15*beat));
+            if(element==4)bend=float3(wave,cos(phase-3*beat),.67+.46*wave);
+            if(element==5)bend=float3(sin(phase-.91*beat),.68*cos(phase-.88*beat),.45*wave);
+            if(element==6)bend*=.27;
+            if(path==1)bend+=float3(0,wave,1.15);
+            if(path==2 || path==3)bend*=.09;
+            if(path==4)bend.y-=.38+.22*wave;
+            if(path==5)bend.y+=.26*sin(phase+2*beat);
+            if(path==6)bend*=.27;
+            if(path==7)bend.xz+=float2(sin(phase-3*beat),cos(phase-3*beat));
+            if(path==8)bend*=pow(saturate(sin(phase+11*beat)),12);
+            if(path==9)bend.yz+=float2(sin(phase-1.6*beat+4*t),1);
+            if(path==10)bend.y-=.8+.46*sin(4*t+phase-beat);
+            if(path==11)bend.y+=.23*sin(phase-.9*beat);
+            if(path==12)bend.z+=.36+.23*wave;
+            p+=detail.w*t*t*bend;
+            return;
+        }
         if(detail.x>=78)
         {
             // Tail film uses its joint chain alone (zero sway). The paired
@@ -401,6 +430,9 @@ Shader "Wildform/Porcelain"
                 o.patternPos=v.patternPos;
                 o.param = v.param;
                 o.bind = v.bind;
+                // Evaluate the coat along a bent tail after the wave
+                // has consumed the physical bind station.
+                if(v.param.z==1)o.bind.w=lerp(v.bind.z,v.bind.w,v.color.a);
                 o.color = v.color;
                 return o;
             }
@@ -424,7 +456,6 @@ Shader "Wildform/Porcelain"
                     float tint=saturate(abs(_TintEdit.y)*.87);
                     iris=lerp(iris,float3(.083,.062,.116),(.72+.23*rank)*(1-.68*tint));
                 }
-                if(_Vision.x==6) iris=lerp(iris,float3(1,.336,.194),.65);
                 if(_TintEdit.y!=0)iris=RotatePigment(iris,_TintEdit.y);
                 float3 c = lerp(float3(.037,.047,.076),iris,.91*smoothstep(.67,.807,pupil)*(1-smoothstep(.769,.97,d)));
                 if (_Vision.x==1 && _Reef.w>0)
@@ -445,6 +476,15 @@ Shader "Wildform/Porcelain"
                 }
                 c *= .26+.77*saturate(.26-uv.y);
                 c += float3(.109,.137,.19)*smoothstep(.07,.78,uv.y);
+                if(_Vision.x==6)
+                {
+                    // Small satellite lenses need a wider visible iris.
+                    // The entire row inherits the same fitted eye pigment.
+                    float slit=length(uv*float2(3.8,1.1));
+                    float ring=smoothstep(.47,.66,slit)*(1-smoothstep(.73,.96,d));
+                    float fibres=.95+.11*sin(32*atan2(uv.y,uv.x)+4*d);
+                    c=lerp(c*.56,iris*fibres,ring);
+                }
                 if (_Vision.x==4)
                 {
                     float facet=HexEdge(uv*(3+rank*4));
@@ -512,6 +552,52 @@ Shader "Wildform/Porcelain"
                     return half4(SRGBToLinear(saturate(horn)),1);
                 }
                 int mode=(int)round(i.detail.x);
+                [branch] if(mode>=79)
+                {
+                    // Preserve the authored grain, vein and edge colors.
+                    // Surface relief catches light independently of markings.
+                    float t=i.detail.y,seed=i.detail.z+3*i.bind.z;
+                    float beat=_AspectCue.z;
+                    float edge=pow(1-saturate(abs(dot(n,v))),2);
+                    float heat=saturate(1.84*(c.r-.56*c.b)-.42);
+                    float shine=.08*edge;
+                    float front=pow(saturate(.48+.52*cos(seed+6*t-1.77*beat)),5);
+                    float3 lit=c*(.67+.38*saturate(dot(n,normalize(float3(-.4,.9,-.35)))+.19));
+                    if(mode==80)
+                    {
+                        if(kind==17)lit+=c*(.42+.31*sin(beat*1.45+seed));
+                        else lit+=.046*edge;
+                        return half4(SRGBToLinear(saturate(lit)),1);
+                    }
+                    float family=i.element.x,path=round(i.path.x);
+                    if(family==1)shine+=heat*(.13+.27*front);
+                    if(family==2)shine+=.19*edge+.24*front;
+                    if(family==3)shine+=.055*front;
+                    if(family==4)shine+=pow(saturate(c.b),4)*front*.39;
+                    if(family==5)shine+=.16*edge+.12*front;
+                    if(family==6)shine+=.19*heat+.22*front;
+                    if(path==2)shine+=heat*.51*front;
+                    if(path==8)shine+=.82*pow(saturate(sin(beat*6.3+floor(seed))),18)*t;
+                    if(path==9)lit=lerp(lit,lerp(float3(.49,.79,.86),float3(.57,.96,.79),front),.34*t*i.path.y);
+                    if(path==10)lit+=float3(.48,.13,.88)*edge*t*i.path.y;
+                    if(path==12)shine+=.43*pow(front,4);
+                    lit+=shine*(.24+.76*c);
+                    return half4(SRGBToLinear(saturate(lit)),1);
+                }
+                // Fluted Lightning horns and gill plates carry the hot seam
+                // in their vertex pigment. Keep the dark enamel between seams.
+                if((mode==63 && i.detail.z>14.5) || (mode==72 && _FinStyle.x==7 && round(i.path.x)==8))
+                {
+                    float heat=smoothstep(.47,.94,c.r);
+                    float edge=1-saturate(abs(dot(n,v)));
+                    float3 key=normalize(float3(-.35,.84,-.44));
+                    float gleam=pow(saturate(dot(n,normalize(key+v))),32);
+                    float3 lit=c*(.69+.45*saturate(dot(n,key))+.33*heat);
+                    lit+=float3(1,.62,.32)*(.34*gleam+.18*edge*edge);
+                    if(mode==63 && i.detail.z>15.5)
+                        lit=c*(1.14+.16*sin(_AspectCue.z*11+i.detail.y*7));
+                    return half4(SRGBToLinear(saturate(lit)),1);
+                }
                 [branch] if(mode>=64)
                 {
                     // These surfaces have one owner per triangle. Recover both
@@ -519,7 +605,7 @@ Shader "Wildform/Porcelain"
                     // Shared skin below still needs its coverage-weighted IDs.
                     i.element.x=round(i.element.x);
                     i.path.x=round(i.path.x);
-                    [branch] if(mode==78)return TideSurface(c,n,v,i.detail,i.element.xy,i.path);
+                    [branch] if(mode==78)return TideSurface(c,n,v,i.param,i.detail,i.element.xy,i.path);
                     [branch] if(mode<69)return ShellSurface(c,n,v,i.bind.xyz,i.param,i.detail,i.element.xy,i.path);
                     if(mode>=75)EarLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
                     else if(mode>=72)FinLight(c,n,v,i.param.xy,i.detail,i.element.xy,i.path);
@@ -577,12 +663,17 @@ Shader "Wildform/Porcelain"
                     return half4(color,additive?0:surface.a);
                 }
                 float3 natural=c;
+                // Channel zero leaves the topology and the lighting model
+                // of a natural coat intact, including a tail's stock.
+                float skinField=mode==0 && i.element.w>.001 &&
+                    abs(i.element.z-_AffinityEdit.w*i.element.w)<.01 ? saturate(i.detail.w) : 0;
                 if ((!tail || (mode==53 && i.detail.y<.27)) && !wing && (!mane || i.detail.x<40.5) && ((kind!=7 && kind<16) || kind==19 || kind==21))
                 {
                     float4 parameters=i.param;
                     if(kind==21)parameters.w=0;
                     int region=kind==21?1:kind==19?13:kind==15?5:kind;
-                    c=Pattern(c,i.bind,i.patternPos,parameters,region,n,i.world,glow);
+                    float coverage=abs(i.element.z-_AffinityEdit.w*i.element.w)<.01?i.element.w:0;
+                    c=Pattern(c,i.bind,i.patternPos,parameters,region,n,i.world,coverage,skinField,glow);
                     if(tail)c=lerp(c,natural,smoothstep(.035,.27,i.detail.y));
                 }
                 if(!tail && kind==1 && _WhalePanels.w>0 && i.element.w>.001)
@@ -653,7 +744,55 @@ Shader "Wildform/Porcelain"
                     }
                     c=hair.rgb;
                 }
-                else if(i.path.x>0 && i.element.w>.001)
+                else if(skinField>0)
+                {
+                    // The moving light and the sculpted crest share a single
+                    // coordinate, including on the inside of a bending knee.
+                    float t=_AspectCue.z, crest=i.detail.y, phase=i.detail.z;
+                    float family=round(i.element.x), path=round(i.path.x);
+                    float branch=i.path.y;
+                    float rim=pow(1-saturate(abs(dot(n,v))),2.1);
+                    float wave=.5+.5*cos(phase-1.86*t);
+                    float warm=.18+.24*wave;
+                    if(family==1)warm=.33+.43*pow(.5+.5*cos(phase*1.71-4.1*t+wave),2);
+                    if(family==2)warm=.08+.28*rim+.38*pow(wave,8);
+                    if(family==3)warm=.09+.081*cos(phase*.61-t*.93);
+                    if(family==4)warm=.14+.62*pow(wave,4);
+                    if(family==5)warm=.09+.21*rim+.14*wave;
+                    if(family==6)warm=.29+.31*wave;
+                    float3 tone=c;
+                    if(path==1)warm+=.45*pow(saturate(.55+.45*sin(phase-4*t)),3);
+                    if(path==2)warm+=.42*pow(.5+.5*sin(phase*.7-t),3);
+                    if(path==3)tone+=rim*float3(.07,.14,.2);
+                    if(path==4)warm+=.35*pow(.5+.5*cos(phase*3+t*2),6);
+                    if(path==5)
+                    {
+                        tone+=float3(.18,.066,.03)*wave;
+                        if(_Hide.y>0 && kind==1)
+                        {
+                            float pulse=10*phase;
+                            float pores=pow(.5+.5*cos(pulse),5);
+                            float lane=smoothstep(.29,.79,crest);
+                            float aa=1-smoothstep(1.8,4.9,fwidth(pulse));
+                            float glowLine=lane*lerp(.16,pores,aa)*branch*skinField;
+                            c=lerp(c,float3(.31,1,.97),saturate(1.35*glowLine));
+                            tone=lerp(tone,float3(.48,1,.98),saturate(1.5*glowLine));
+                            glow+=glowLine*(.47+.23*wave);
+                        }
+                    }
+                    if(path==6)tone*=.84+.16*wave;
+                    if(path==7)tone+=float3(.09,.16,.19)*pow(.5+.5*cos(phase+2.1*t),2);
+                    if(path==8)warm+=1.34*pow(saturate(sin(phase-7.4*t)),14);
+                    if(path==9)tone=lerp(tone,lerp(float3(.94,.61,.97),float3(.38,1,.92),wave),.46+.22*rim);
+                    if(path==10)tone+=float3(.45,.08,.78)*(.24*wave+.39*rim);
+                    if(path==11)tone+=float3(.17,.078,.022)*wave;
+                    if(path==12)warm+=1.31*pow(.5+.5*cos(phase-4.1*t),10);
+                    c=lerp(c,tone,skinField*branch*saturate(.27+.78*crest));
+                    glow+=warm*skinField*crest;
+                }
+                else if(i.path.x>0 && i.element.w>.001 &&
+                    abs(i.element.z-_AffinityEdit.w*i.element.w)>=.01 &&
+                    (_Vision.z==0 || abs(i.element.z-_Vision.z*i.element.w)>=.01))
                 {
                     bool hair=kind==13 || kind==19;
                     if(hair)c=EnchantedHair(c,i.param,i.path,glow);

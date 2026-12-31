@@ -50,7 +50,7 @@ namespace Wildform
 
         Texture2D AnatomyIcon(Trait part)
         {
-            Branch? selected=AspectHints.Variant(game.Displayed,part);
+            Branch? selected=Catalogue.Get(part).Slot==Slot.Skin?null:AspectHints.Variant(game.Displayed,part);
             if(part==Trait.Antlers && game.Displayed[Modifier.Palmation]>0)selected=Branch.PalmateAntlers;
             if(selected is Branch variant)
             {
@@ -78,7 +78,7 @@ namespace Wildform
                 _ when Catalogue.Get(part).Slot==Slot.Ears=>EarIcon(part),
                 Trait.DorsalFin when game.Displayed[Branch.Rorqual]>0=>
                     whaleDorsalIcons??=Resources.Load<Texture2D>("Wildform/WhaleDorsalPaths"),
-                _ when Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet or Slot.Crown or Slot.Tail or Slot.Back=>AnatomyIcon(part),
+                _ when Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet or Slot.Crown or Slot.Tail or Slot.Back or Slot.Skin=>AnatomyIcon(part),
                 _=>AspectIcons
             };
             if(!sheet){AspectIcon(path.Parent,x,y,size);return;}
@@ -117,7 +117,7 @@ namespace Wildform
                 for(int i=0;i<Aspects.All.Length;i++)
                     AspectIcon(Aspects.All[i],cx+(i-2.5f)*58,391,49);
                 Centered(Center(cx,475,w-48,36),"Fit a part from Ears, Mouth, Crown,",18,Pale);
-                Centered(Center(cx,512,w-48,31),"Feet, Tails, Sides or Back.",18,Pale);
+                Centered(Center(cx,512,w-48,31),"Feet, Tails, Sides, Back or Skin.",18,Pale);
                 Button(Center(cx,620,241,54),Command.EditPart,(game.Pad?"A    ":"")+"Browse parts",18,true);
                 return;
             }
@@ -146,7 +146,8 @@ namespace Wildform
             Glyph(Mark.Down,selector.xMax-67,selector.center.y,16,pick?Gold:Mint);
 
             bool paths=game.PathsOpen;
-            bool showStage=part==Trait.Barbels || g.FittedFin(part)!=FinProfile.None || Catalogue.Get(part).Slot is Slot.Ears or Slot.Tail ||
+            bool skin=Catalogue.Get(part).Slot==Slot.Skin;
+            bool showStage=part==Trait.Barbels || g.FittedFin(part)!=FinProfile.None || Catalogue.Get(part).Slot is Slot.Ears or Slot.Tail or Slot.Skin ||
                 part is Trait.Shell or Trait.Mane or Trait.FlowMane or Trait.Wings or Trait.BatWings or Trait.MothWings;
             for(int i=0;i<Aspects.All.Length;i++)
             {
@@ -220,7 +221,8 @@ namespace Wildform
             if(applied)design="Next   ·   "+AspectHints.Stage(g,part,choice,g.AspectRank(part)+1);
             TextAt(Box(left,698,width,31),design,PanelWidth<=460?15:16,Pale,fit:true);
             string note=applied ? "Stage "+g.AspectRank(part)+" of 5    ·    Two paths at stage 5" :
-                swap ? "Replaces "+active+" on this part only." : "Applies to this part only.";
+                swap ? "Replaces "+active+" on this part only." :
+                skin ? "Covers the body, neck, head and legs." : "Applies to this part only.";
             if(game.RecipePart==part && game.Recipe.Genome.AspectRank(part)>0)
                 note=game.Recipe.Name+"   ·   "+(g.SameAspect(game.Recipe.Genome,part)?"Aspect matched":
                     "Target "+AspectLabel(game.Recipe.Genome,part));

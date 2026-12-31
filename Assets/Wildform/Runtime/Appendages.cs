@@ -173,11 +173,6 @@ namespace Wildform
 
         void RidgePlates()
         {
-            if(Has(Branch.FungalPlates))
-            {
-                Shelves();
-                return;
-            }
             if(Has(Branch.KitePlates) || Has(Branch.RidgeArmor))
             {
                 DorsalArmor();
@@ -197,7 +192,9 @@ namespace Wildform
                 int first=mesh.Count;
                 float w=(.147f+.253f*rank)*(.75f+.25f*Sin(PI*(i+.5f)/count));
                 float high=(.092f+.193f*rank)*(1+age*1.279f*Sin(PI*(i+.5f)/count));
-                if(art.Strength>0)
+                if(art.Family==Aspect.Bloom)
+                    FungalBracket(art,outer,Backbone(z),side,i,(i+.5f)/count,high,w,step,age);
+                else if(art.Strength>0)
                     DisplayPlate(art,outer,Backbone(z),side,i,(i+.5f)/count,high,w,step,age,false);
                 else mesh.Tube(t=>outer+new Vector3(side*age*.146f*t,high*t-.055f,(.073f+.142f*age)*t*t),
                     t=>new Vector2(w*(1-.573f*age),step*(.459f+age*.331f*Sin(PI*t)))*
@@ -295,6 +292,7 @@ namespace Wildform
                     t=>new Vector2(w,.259f*w)*Pow(Clamp01(Sin(PI*t)),feather?.648f:.77f)*(1.296f-.761f*t),
                     t=>Mix(hue,light,Ease(.283f,.936f,t)),t=>Backbone(z+offset*t),
                     feather?Finish.Feather:Finish.Hair,7,7,tangent);
+                DrapeLock(first,z,a,normal,tangent,feather?Trait.Feathers:Trait.Fur,true);
                 mesh.Soften(first,normal);
             }
         }
@@ -305,7 +303,7 @@ namespace Wildform
             if(Has(Trait.RaptorFeet) && z>.44f) return false;
             if(top<-.71f || (z<.06f && top>.38f && (HasSlot(Slot.Ears) || HasSlot(Slot.Crown)))) return false;
             if(Has(Trait.Mane) && z<.22f && top>-.59f)return false;
-            if(z>=-.044f && HasSlot(Slot.Back))
+            if(z>=-.044f && genes.AtSocket(Slot.Back).HasValue)
             {
                 if(Has(Trait.Shell) && top>.29f || top>.936f)return false;
             }
@@ -345,6 +343,7 @@ namespace Wildform
                             Mix(Mix(Colors.Base,Colors.Glow,.36f*Ease(.716f,.96f,t)),
                                 Colors.Ink,.356f*mantle*Rounded((t-.736f)/.086f)),_=>Backbone(z),
                     Finish.Feather,coverage>1.28f?5:9,coverage>1.28f?5:8,axis);
+                DrapeLock(first,z,a,n,axis,Trait.Feathers);
                 mesh.Soften(first,n);
             }
         }
@@ -374,6 +373,7 @@ namespace Wildform
                         t=>new Vector2(.146f,.031f)*Pow(Clamp01(Sin(t*PI)),.615f),
                         t=>Mix(Colors.Belly,tint,Ease(.425f,.94f,t)),_=>Backbone(z),
                         Finish.Feather,8,8,span);
+                    DrapeLock(first,z,a,normal,span,Trait.Feathers);
                     mesh.Soften(first,normal);
                 }
             }
@@ -416,10 +416,12 @@ namespace Wildform
                     float stage=L(Branch.QuillCoat);
                     float span=length*(1.36f+1.34f*stage);
                     var tip=surface+n*span+Vector3.forward*(span*.529f);
+                    int spine=mesh.Count;
                     mesh.Tube(t=>Vector3.Lerp(a,tip,t),
                         t=>Vector2.one*(.034f*(1-t*t)),
                         t=>Mix(Colors.Ink,Bone,Ease(.54f,.62f,t)),_=>Backbone(z),Finish.Enamel,
                         coverage>1.28f?5:8,coverage>1.28f?4:6);
+                    DrapeLock(spine,z,angle,n,new Vector3(-Sin(angle),Cos(angle),0),Trait.Fur);
                     continue;
                 }
                 if(shag>0)
@@ -431,6 +433,7 @@ namespace Wildform
                 int first=mesh.Count;
                 mesh.Tube(t=>Curve(a,b,c,t),t=>new Vector2(.05f*widthFactor,.027f)*(1+shag*.82f)*(1-t),_=>coat,_=>Backbone(z),
                     lengthen>0 || genes.HasChanges(Modifier.BrushLength)?Finish.GuardHair:Finish.Coat,coverage>1.28f?3:4,coverage>1.28f?4:6,new Vector3(-Sin(angle),Cos(angle),0));
+                DrapeLock(first,z,angle,n,new Vector3(-Sin(angle),Cos(angle),0),Trait.Fur);
                 mesh.Soften(first,n);
             }
         }

@@ -81,10 +81,16 @@ namespace Wildform
         {
             var art=new SurfaceArt(genes,part);
             bool button=part==Trait.ButtonSnout;
+            if(!button && OrchardSnout)
+            {
+                KelpBridge(art);
+                return;
+            }
             int hair=0;
             for(int i=first;i<end;i++)
             {
                 if(!button && aspectOwners[i]!=part)continue;
+                if(i>=sepalStart && i<sepalEnd)continue;
                 var p=mesh.Position(i);
                 // Sample a whisker at its follicle so even fine tips keep
                 // the original sweep through a ridged or scalloped cheek.
@@ -99,6 +105,9 @@ namespace Wildform
                 float y=Clamp(q.y,-1.14f,1.14f);
                 float t=button?Ease(1.92f,-.43f,q.z):Ease(.784f,1.037f,-sample.z/nose);
                 float k=art.Grow(t)*(button?Ease(2.04f,.87f,q.z):Ease(.784f,.902f,-sample.z/nose));
+                // The folded sepals replace the ordinary broad nose relief.
+                bool sepals=!button && felineRank>0 && art.Family==Aspect.Bloom;
+                if(sepals && mesh.FinishAt(i)==Finish.Coat)k*=1-.94f*felineRank;
                 float a=Atan2(y,Abs(x)+.04f);
                 var cut=MouthRelief(art,t,a);
                 float cheek=Ease(.03f,1.17f,Abs(x));
@@ -110,7 +119,14 @@ namespace Wildform
                 mesh.SetPosition(i,p);
                 bool crease=mesh.FinishAt(i)==Finish.Velvet || button && mesh.FinishAt(i)==Finish.Enamel;
                 float pigment=crease?.09f+.21f*cut.z:cut.z+.14f*y+.15f*t;
-                mesh.Tint(i,art.Paint(pigment),k*(mesh.FinishAt(i)==Finish.Velvet?.76f:1));
+                var dye=art.Paint(pigment);
+                if(sepals)
+                {
+                    // Leave the dark nose leather and pale pads separate.
+                    if(crease)k*=1-felineRank;
+                    dye=Mix(dye,Hex(0xffad47),felineRank);
+                }
+                mesh.Tint(i,dye,k*(mesh.FinishAt(i)==Finish.Velvet?.76f:1));
             }
             whiskerRanges=null;
         }

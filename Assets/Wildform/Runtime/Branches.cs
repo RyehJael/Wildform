@@ -26,7 +26,7 @@ namespace Wildform
         Stinger = 16,
         Rattle = 17,
         EyeFan = 18,
-        FlameTrain = 19,
+        // 19 retired. Genome reads this as a part Aspect.
         SnowPaws = 20,
         GrippingPaws = 21,
         SplitHooves = 22,
@@ -35,10 +35,10 @@ namespace Wildform
         BarbedArms = 25,
         ArmoredLegs = 26,
         BladeLegs = 27,
-        LeafEars = 28,
+        // 28 retired. Genome reads this as Bloom on its original part.
         SplitEars = 29,
         SoaringWings = 30,
-        SunWings = 31,
+        // 31 retired. Genome reads this as a part Aspect.
         EyedWings = 32,
         RibbonWings = 33,
         ThornShell = 34,
@@ -75,14 +75,14 @@ namespace Wildform
         ClubFeelers = 65,
         SpearBeak = 66,
         // 67 retired. Its journal slot is still read by Genome.
-        FungalPlates = 68,
-        FlameTail = 69,
-        FrostTail = 70,
+        // 68 retired. Genome reads this as Bloom on its original part.
+        // 69 retired. Genome reads this as a part Aspect.
+        // 70 retired. Genome reads this as a part Aspect.
         MosaicWings = 71,
         SailWings = 72,
         // 73 retired. Its journal slot is still read by Genome.
-        SolarTalons = 74,
-        VoltHooves = 75,
+        // 74 retired. Genome reads this as a part Aspect.
+        // 75 retired. Genome reads this as a part Aspect.
         FelineMuzzle = 76,
         CatStride = 77,
         RunnerFrame = 78,
@@ -145,7 +145,6 @@ namespace Wildform
             new(Branch.Stinger,Trait.TaperTail,"Stinger","Sting",ActionType.Lash,"Curl a sharp barb from the tapered tip."),
             new(Branch.Rattle,Trait.TaperTail,"Rattle","Warning shake",ActionType.Lash,"Stack hollow segments along the tip."),
             new(Branch.EyeFan,Trait.PlumeTail,"Eye fan","Dazzle",ActionType.Pulse,"Fan out feathers bearing bright eyespots."),
-            new(Branch.FlameTrain,Trait.PlumeTail,"Flame train","Sun flare",ActionType.Lash,"Trail long flame-shaped streamers."),
             new(Branch.SnowPaws,Trait.Paws,"Snow paws","Snowshoe",ActionType.Leap,"Widen the pads and insulate each toe."),
             new(Branch.GrippingPaws,Trait.Paws,"Gripping paws","Grapple",ActionType.Leap,"Grow opposing digits for a firm grip."),
             new(Branch.SplitHooves,Trait.Hooves,"Split hooves","Sure footing",ActionType.Charge,"Separate the hoof into two load points."),
@@ -154,10 +153,8 @@ namespace Wildform
             new(Branch.BarbedArms,Trait.Tentacles,"Barbed arms","Snag",ActionType.Lash,"Grow hooked barbs along each arm."),
             new(Branch.ArmoredLegs,Trait.Crawler,"Armored legs","Lock plates",ActionType.Guard,"Overlap armor across the leg joints."),
             new(Branch.BladeLegs,Trait.Crawler,"Blade legs","Slice",ActionType.Charge,"Grow scythes on the leading pair."),
-            new(Branch.LeafEars,Trait.Ears,"Leaf ears","Forest call",ActionType.Listen,"Unfurl veined leaves along the ear rim."),
             new(Branch.SplitEars,Trait.Ears,"Split ears","Twin echo",ActionType.Listen,"Open a second narrow ear on each side."),
             new(Branch.SoaringWings,Trait.Wings,"Soaring wings","Soar",ActionType.Glide,"Lengthen the outer flight feathers."),
-            new(Branch.SunWings,Trait.Wings,"Sunburst wings","Radiance",ActionType.Glide,"Spread a fan of gold-tipped rays."),
             new(Branch.EyedWings,Trait.MothWings,"Eyespot wings","Startle",ActionType.Glide,"Paint concentric eyes on every lobe."),
             new(Branch.RibbonWings,Trait.MothWings,"Ribbon wings","Drift",ActionType.Glide,"Draw out the lower wings into ribbons."),
             new(Branch.ThornShell,Trait.Shell,"Thorn shell","Thorn wall",ActionType.Guard,"Raise protective spikes on the dome."),
@@ -168,10 +165,6 @@ namespace Wildform
             new(Branch.QuillCoat,Trait.Fur,"Quill coat","Needle guard",ActionType.Guard,"Harden scattered hairs into quills."),
             new(Branch.MirrorScales,Trait.Scales,"Mirror scales","Shimmer",ActionType.Pulse,"Flash iridescent scales as you turn."),
             new(Branch.PlateScales,Trait.Scales,"Plate scales","Lamellar guard",ActionType.Guard,"Widen the scales into dark-edged plates."),
-            new(Branch.Magma,Trait.Fire,"Magma veins","Eruption",ActionType.Pulse,"Trace molten seams across dark skin."),
-            new(Branch.Embers,Trait.Fire,"Ember flecks","Spark shower",ActionType.Pulse,"Scatter glowing sparks across the coat."),
-            new(Branch.Aurora,Trait.Frost,"Aurora","Polar light",ActionType.Pulse,"Wave ribbons of green and violet light."),
-            new(Branch.Rime,Trait.Frost,"Rime","Ice shield",ActionType.Guard,"Edge the skin with crystalline frost."),
             new(Branch.WarningRings,Trait.Poison,"Warning rings","Toxic pulse",ActionType.Pulse,"Surround dark spots with vivid rings."),
             new(Branch.ToxicStripes,Trait.Poison,"Venom bands","Venom dash",ActionType.Charge,"Signal danger with black and gold bands."),
             new(Branch.StarField,Trait.Nocturnal,"Star field","Starlight",ActionType.Pulse,"Brighten a field of stars on dark skin."),
@@ -193,13 +186,8 @@ namespace Wildform
             new(Branch.Patchwork,Trait.Spots,"Reticulated coat","Dappled cover",ActionType.Guard,"Join dark patches with pale borders."),
             new(Branch.ClubFeelers,Trait.Feelers,"Clubbed feelers","Wind sense",ActionType.Listen,"Arch thin feelers with rounded tips."),
             new(Branch.SpearBeak,Trait.Beak,"Spear beak","Skewer",ActionType.Bite,"Lengthen the jaws to a fine point."),
-            new(Branch.FungalPlates,Trait.Plates,"Fungal plates","Spore veil",ActionType.Pulse,"Stack gilled fungi along the ridge."),
-            new(Branch.FlameTail,Trait.TuftTail,"Flaming tail","Fire whip",ActionType.Lash,"Ignite the brush with trailing flames."),
-            new(Branch.FrostTail,Trait.TuftTail,"Frost tail","Ice cleave",ActionType.Lash,"Gather a cluster of ice at the tip."),
             new(Branch.MosaicWings,Trait.MothWings,"Mosaic wings","Sun dance",ActionType.Glide,"Grow four lobes with branching veins."),
             new(Branch.SailWings,Trait.BatWings,"Sail wings","Thermal soar",ActionType.Glide,"Stretch long sails from clawed wrists."),
-            new(Branch.SolarTalons,Trait.Talons,"Sunfire talons","Flare kick",ActionType.Leap,"Forge sweeping claws of molten gold."),
-            new(Branch.VoltHooves,Trait.Hooves,"Thunder hooves","Storm stride",ActionType.Charge,"Wrap the ankles in forks of lightning."),
             new(Branch.FelineMuzzle,Trait.Snout,"Feline muzzle","Snarl",ActionType.Bite,"Broaden the nose and grow whisker pads."),
             new(Branch.CatStride,Trait.Haunches,"Big cat stride","Spring",ActionType.Leap,"Build powerful shoulders and springy hind legs."),
             new(Branch.RunnerFrame,Trait.Lithe,"Runner’s frame","Bound",ActionType.Leap,"Deepen the chest and tuck the long waist."),

@@ -131,6 +131,13 @@ namespace Wildform
                     return size*(sail?.791f:1)*new Vector2(bone+tissue+.079f*deltoid,.87f*(bone+tissue)+.054f*deltoid);
                 }
                 var art=new WingArt(genes,part);
+                if(web && !sail && art.Path==AspectBranch.Lightning)
+                {
+                    LightningWing(i,s,z,angle,seat,size,art);
+                    ExtendWing(i,first);
+                    Bud(part,first,seat);
+                    continue;
+                }
                 Color Arm(float t)
                 {
                     var hide=Mix(baseColor,web?Colors.Ink:Colors.Accent,.694f*t);
@@ -161,16 +168,16 @@ namespace Wildform
             var folded=new FoldedWing(this,s,seat,scale,first);
             var art=new WingArt(genes,Trait.Wings);
             bool enchanted=art.Family!=Aspect.None;
-            bool fire=Has(Trait.Fire);
+            bool fire=art.Family==Aspect.Fire;
             bool pale=Has(Trait.RaptorFeet);
             bool hover=Has(Branch.HoverWings);
             float display=wingDisplay;
-            float soar=L(Branch.SoaringWings), sun=L(Branch.SunWings);
+            float soar=L(Branch.SoaringWings);
             Color coverts=pale?Colors.Belly:Mix(Colors.Base,Colors.Accent,.387f);
             Color middle=fire?Hex(0xd52e16):Mix(Colors.Base,Colors.Ink,.392f);
             Color tips=fire?Hex(0xffc52e):Mix(Colors.Ink,Hex(0x2f211e),.524f);
             Color trim=hover?Mix(Colors.Glow,Hex(0x8fffe4),.53f):
-                (fire || sun>0)?Hex(0xffef9e):Mix(Colors.Belly,Gold,.38f);
+                fire?Hex(0xffef9e):Mix(Colors.Belly,Gold,.38f);
             Vector3 At(float x,float y,float z)=>seat+new Vector3(x*s,y,z)*scale;
             // From the innermost secondary out to the slotted primary tips.
             // Feather length and splay change at the wrist.
@@ -266,15 +273,10 @@ namespace Wildform
                     {
                         float crown=Sin(PI*hand);
                         float flute=j%2==0?1:-.38f;
-                        float rise=display*hand*(.41f*crown+.24f*flute*(1-sun));
+                        float rise=display*hand*(.41f*crown+.24f*flute);
                         end+=scale*new Vector3(s*.68f*rise,.59f*rise,.32f*display*crown);
                     }
                     if(soar>0)end+=scale*hand*(.21f+soar)*new Vector3(s*.87f,.682f,-.105f);
-                    if(sun>0 && row==0)
-                    {
-                        float ray=(.146f+.574f*sun)*Ease(.27f,.79f,u)*(j%2==0?1:.157f);
-                        end+=scale*ray*new Vector3(s*.672f,.622f,.241f);
-                    }
                     if(genes.HasChanges(Modifier.FeatherLength))
                     {
                         float primary=genes.Scale(Modifier.FeatherLength);
@@ -307,12 +309,6 @@ namespace Wildform
                             var sheen=Mix(Colors.Base,Colors.Ink,.33f+.38f*u);
                             return Mix(sheen,Mix(Colors.Ink,Hex(0x988d91),.29f),
                                 Ease(.13f,.81f,t)*(.48f+.52f*length));
-                        }
-                        if(sun>0)
-                        {
-                            var fireTint=Mix(Hex(0xc2492a),Hex(0xffbd38),Ease(.34f,.842f,t));
-                            fireTint=Mix(fireTint,Hex(0xfff1ac),Ease(.867f,1,t));
-                            return Mix(middle,fireTint,(.394f+.606f*sun)*Ease(.13f,.42f,t));
                         }
                         if(row==0)
                         {

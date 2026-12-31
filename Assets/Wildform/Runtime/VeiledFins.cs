@@ -48,9 +48,16 @@ namespace Wildform
                 float tilt=5*genes[side>0?Modifier.PortTilt:Modifier.StarboardTilt];
                 if(genes.CanFly)tilt=-9+tilt*(tilt<0?.58f:.34f);
                 else if(HasLegs)tilt=23+tilt*(tilt<0?.27f:.68f);
-                var cut=new VeilCut(art,seat,side,stage,length,span,tilt,HasLegs,genes.CanFly);
+                bool kelp=art.Path==AspectBranch.Orchard;
+                var cut=new VeilCut(kelp?new SurfaceArt(genes,part,true):art,seat,side,stage,length,span,tilt,HasLegs,genes.CanFly);
                 int first=mesh.Count;
                 int cuff=FinRoots[i]=Joint(FinBone+" root "+i,seat,parent,waveRoot:true);
+                if(kelp)
+                {
+                    KelpVeil(cut,art.Power,seat,i,cuff,stage,length,span,tilt);
+                    RecordBud(part,first,seat);
+                    continue;
+                }
                 int knuckle=veilKnuckles[i]=Joint("Veil knuckle "+i,cut.Point(.44f,.34f),cuff);
                 int tip=FinTips[i]=Joint(FinBone+" tip "+i,cut.Point(.5f,.66f),knuckle);
                 Skin Bind(float d)=>d<.48f ? new Skin(cuff,knuckle,Ease(.09f,.48f,d)):
@@ -162,6 +169,163 @@ namespace Wildform
             }
         }
 
+        // The leaf paddle narrows into a free, recurved stipe. Two lateral
+        // folds separate from the same cuff as the web ripens. Use the
+        // original fan's three joints, seated along the new midrib.
+        void KelpVeil(VeilCut fan,float power,Vector3 seat,int index,int cuff,int stage,float length,float span,float tilt)
+        {
+            int side=index*2-1;
+            float age=(stage-1)*.25f;
+            float curl=Ease(.36f,1,power)*(.37f+.63f*age);
+            float opening=Ease(.03f,.74f,power);
+            float width=Min(span*.48f,length*.49f)*(.63f+.24f*age);
+            float bank=tilt*Deg2Rad;
+            float sway=.081f*Min(3.8f,Sqrt(length*span))*(HasLegs?.48f:1);
+            var outward=new Vector3(side*Cos(bank),Sin(bank),0);
+            var up=new Vector3(-side*Sin(bank),Cos(bank),0);
+            Vector3 Place(Vector3 v)=>seat+span*(outward*v.x+up*v.y)+Vector3.forward*(length*v.z);
+            Vector3 root=new(-Min(.049f,.052f/span),0,0);
+            Vector3 Primary(float t)
+            {
+                // A cupped leading half turns into a thinner hooked end.
+                // The tip bends back over the crest as the folds deepen.
+                var elbow=new Vector3(.78f+.082f*age,-.061f-.119f*age,.24f+.065f*age);
+                var slope=new Vector3(.221f,.093f,.327f+.066f*age);
+                var tip=new Vector3(1.14f-.144f*curl,.116f-.29f*curl,.9f+.214f*age);
+                var point=t<.57f ?
+                    Curve(root,new Vector3(.31f,-.01f,-.125f*age),elbow-slope,elbow,t/.57f):
+                    Curve(elbow,elbow+.754f*slope,tip+new Vector3(-.065f+.138f*curl,
+                        .037f+.206f*curl,-.31f+.4f*curl),tip,(t-.57f)/.43f);
+                point.y+=.064f*curl*Sin(3*PI*t)*Sin(PI*t);
+                return Place(point);
+            }
+            // Map the developing web back to the round Bloom paddle.
+            // Narrow the final chord so both sides meet at the central ray.
+            Vector3 Paddle(float t,float x)
+            {
+                float u=.5f+.485f*x*(1-Ease(.52f,1,t));
+                return fan.Point(u,VeilCut.Reach(t,fan.Cleft(u)));
+            }
+            Vector3 JointAt(float t)=>Vector3.Lerp(Paddle(t,0),Primary(t),opening);
+            int knuckle=veilKnuckles[index]=Joint("Veil knuckle "+index,JointAt(.34f),cuff);
+            int tip=FinTips[index]=Joint(FinBone+" tip "+index,JointAt(.66f),knuckle);
+            Skin Bind(float t)=>t<.48f?new Skin(cuff,knuckle,Ease(.09f,.48f,t)):
+                new Skin(knuckle,tip,Ease(.48f,.87f,t));
+
+            void Blade(System.Func<float,Vector3> axis,Vector3 across,float radius,float seed,float green,
+                float reach,int rows,int sides,bool primary=false)
+            {
+                int first=KelpBlade(axis,t=>Bind(reach*t),across,radius,seed,power,green,rows,sides,ribs:false);
+                int veins=first+(rows+1)*sides;
+                var sap=Hex(0x54200c);
+                var copper=Hex(0xa34611);
+                for(int i=first;i<mesh.Count;i++)
+                {
+                    var uv=mesh.Parameters(i);
+                    float t=uv.w,x=uv.x,e=Abs(x);
+                    var v=mesh.Position(i);
+                    // The membrane splits between lateral veins. Stagger
+                    // the clefts on opposite margins, rolling the torn lip
+                    // away from the neighbouring lobe on the way back out.
+                    float station=t+(x<0?.067f:0)+.018f*Sin(seed+15*t);
+                    float Tear(float a,float gap)=>Pow(Clamp01(1-Abs(station-a)/gap),1.36f);
+                    float cut=.31f*Tear(.278f,.043f)+.47f*Tear(.433f,.053f)+
+                        .23f*Tear(.509f,.027f)+.49f*Tear(.631f,.042f)+
+                        .29f*Tear(.743f,.036f)+.4f*Tear(.794f,.028f);
+                    float fold=Sin(33*station+seed)+.36f*Sin(73*t+1.6f*seed);
+                    float roll=curl*Ease(.098f,.31f,t)*Ease(.958f,.77f,t);
+                    if(e>.01f && roll>0)
+                    {
+                        var center=axis(t);
+                        var normal=Vector3.Cross(axis(t+.002f)-axis(t-.002f),v-center).normalized*Sign(x);
+                        float inset=cut+(x<0?.09f:0)*Ease(.6f,.36f,t);
+                        v=Vector3.Lerp(v,center,roll*inset*Pow(e,1.24f));
+                        v+=normal*(radius*roll*e*e*(.106f*fold-.25f*cut));
+                    }
+                    float light=Ease(.11f,.38f,t)*Ease(.88f,.54f,t)*Ease(.92f,.32f,e);
+                    mesh.Tint(i,Hex(0xffbc14),.34f*light*power);
+                    mesh.Tint(i,Hex(0xffdf77),cut*Ease(.72f,1,e)*power);
+                    if(primary && opening<1)
+                    {
+                        v=Vector3.Lerp(Paddle(t,uv.x),v,opening);
+                        mesh.Tint(i,fan.Silk(Colors,.5f+.49f*uv.x,t),1-opening);
+                    }
+                    // Keep the rolled edges outside the flanks at steep
+                    // banks. Walking hosts lift their trailing margins.
+                    var d=v-seat;
+                    d.x=side*Max(side*d.x,span*(genes.CanFly?.52f:.27f)*t*reach-.059f*(1-t));
+                    if(genes.CanFly)d.y=Min(d.y,span*t*reach*(.38f*t-.11f));
+                    if(HasLegs)d.y=Max(d.y,(genes.CanFly?-.34f*Min(.82f,seat.y):.087f*span)*t*reach);
+                    mesh.SetPosition(i,seat+d);
+                }
+                // Sample both rolled faces to keep the finer forks in the
+                // membrane even where the trailing edge turns back on itself.
+                Vector3 Web(float t,float x,int face)
+                {
+                    float chord=Acos(x)*sides/(2*PI);
+                    if(face<0)chord=sides-chord;
+                    int j=(int)chord,k=first+(int)(t*rows)*sides+j;
+                    return Vector3.Lerp(Vector3.Lerp(mesh.Position(k),mesh.Position(k+1),chord-j),
+                        Vector3.Lerp(mesh.Position(k+sides),mesh.Position(k+sides+1),chord-j),Repeat(t*rows,1));
+                }
+                void Branch(int face,float t0,float t1,float x0,float x1,float gauge)
+                {
+                    const int steps=26;
+                    for(int k=0;k<=steps;k++)
+                    {
+                        float d=k/(float)steps,t=Lerp(t0,t1,d);
+                        float u=Lerp(x0,x1,d*(.52f+.48f*d));
+                        float r=gauge*(1-.95f*d);
+                        var n=(Web(t,u,face)-Web(t,u,-face)).normalized;
+                        int start=mesh.Count;
+                        for(int j=0;j<5;j++)
+                        {
+                            float a=j*2*PI/5,x=u+r*Cos(a);
+                            var point=Web(t,x,face)+n*(.63f*radius*r*(.59f+Sin(a)));
+                            mesh.Point(point,Mix(sap,copper,d),Bind(reach*t),Finish.Petal,x,face,t);
+                        }
+                        if(k>0)mesh.Band(start-5,5);
+                    }
+                }
+                if(primary && power>.4f)
+                    for(int face=-1;face<=1;face+=2)
+                    for(int j=0;j<stage+1;j++)
+                    {
+                        float from=.093f+.098f*j+.023f*Sin(2.74f*j);
+                        float end=from+.252f+.029f*Cos(j);
+                        float edge=j%2==0?-.93f:.93f;
+                        Branch(face,from,end,0,edge,.023f*power);
+                        Branch(face,Lerp(from,end,.61f),end+.044f,.496f*edge,.681f*edge,.013f*power);
+                    }
+                // The raised veins and translucent membrane must ripple at
+                // the same rate. Share both stroke weight and lateral phase.
+                Vector4 Flow(int v)
+                {
+                    var uv=mesh.Parameters(v);
+                    return new Vector4(0,uv.w*reach,seed+.72f*uv.x,sway);
+                }
+                SurfaceRange(first,Detail.TideFilm,Flow);
+                SurfaceRange(veins,Detail.Side,Flow);
+            }
+            Blade(Primary,Vector3.forward+up*.28f-outward*.28f,width,1.93f,0,1,108,48,true);
+            if(stage>=2 && power>.2f)
+            {
+                float open=Ease(.21f,.85f,power)*(.61f+.39f*age);
+                Vector3 Leading(float t)=>Place(Vector3.Lerp(root,
+                    Curve(root,new Vector3(.32f,-.036f,-.049f),new Vector3(.68f,.123f,-.42f),
+                        new Vector3(.99f,.109f-.26f*curl,-.17f+.19f*age),t),open));
+                Blade(Leading,Vector3.forward-up*.44f,width*.39f*open,4.31f,.12f,.85f*open,44,24);
+            }
+            if(stage>=3 && power>.4f)
+            {
+                float open=Ease(.41f,.96f,power)*(.59f+.41f*age);
+                Vector3 Trailing(float t)=>Place(Vector3.Lerp(root,
+                    Curve(root,new Vector3(.27f,.029f,.21f),new Vector3(.35f,-.24f,.69f),
+                        new Vector3(.68f,.029f+.18f*curl,.87f+.12f*age),t),open));
+                Blade(Trailing,outward+up*.56f,width*.45f*open,6.4f,.07f,.87f*open,48,28);
+            }
+        }
+
         void AnimateVeiledFins(float glide)
         {
             const Trait part=Trait.VeiledFins;
@@ -236,7 +400,7 @@ namespace Wildform
                     AspectBranch.Snowfall=>4,
                     AspectBranch.Daybreak or AspectBranch.Lightning=>3,
                     AspectBranch.Aurora or AspectBranch.Phoenix=>2,
-                    AspectBranch.Glacier or AspectBranch.Orchard=>-1,
+                    AspectBranch.Glacier=>-1,
                     _=>0
                 };
                 Bays=Max(2,stage+1+RoundToInt(extra*art.Power));
@@ -270,7 +434,6 @@ namespace Wildform
                     AspectBranch.Caldera=>.044f*tooth+.13f*Ease(.69f,.83f,tooth),
                     AspectBranch.Glacier=>.34f*Ease(.7f,.76f,tooth)+.076f*tooth,
                     AspectBranch.Snowfall=>.29f*rolled+.063f*notch,
-                    AspectBranch.Orchard=>.534f*rolled,
                     AspectBranch.Briar=>.46f*tip+.074f*notch,
                     AspectBranch.Tempest=>.083f*gap*gap,
                     AspectBranch.Lightning=>.541f*tooth,
@@ -360,8 +523,6 @@ namespace Wildform
                         Lerp(leading-.36f,.98f,u)),
                     AspectBranch.Snowfall=>new Vector3(.412f+.285f*arch+.08f*wave,-.526f-.315f*u,
                         Lerp(leading-.21f,1.45f,u)+.13f*ray),
-                    AspectBranch.Orchard=>new Vector3(.48f+.65f*arch,.47f*turn*turn+.126f*arch,
-                        Lerp(leading-.63f,1.24f,u)),
                     AspectBranch.Briar=>new Vector3(.67f+.197f*ray+.231f*wave,-.23f-.32f*turn,
                         Lerp(leading,1.81f,u)),
                     AspectBranch.Tempest=>new Vector3(.768f+.29f*Sin(2*a+.84f),.15f+.58f*Sin(2*a-.93f),
@@ -495,7 +656,6 @@ namespace Wildform
                 float mature=art.Path switch {
                     AspectBranch.Phoenix=>.56f*fire+.44f*grain+.11f*hem,
                     AspectBranch.Caldera=>.06f+.12f*grain+.63f*Ease(.48f,.1f,flute)+.21f*hem,
-                    AspectBranch.Orchard=>.29f+.48f*light+.13f*hem,
                     AspectBranch.Briar=>.08f+.24f*vein+.21f*hem,
                     AspectBranch.Tempest=>.33f+.46f*wave+.14f*flute,
                     AspectBranch.Lightning=>.23f*grain+.58f*Ease(.45f,.1f,flute),

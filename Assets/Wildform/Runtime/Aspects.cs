@@ -36,7 +36,7 @@ namespace Wildform
             Get(aspect).Description;
 
         public static bool Supports(Trait part) => Catalogue.Get(part).Slot is
-            Slot.Ears or Slot.Mouth or Slot.Crown or Slot.Feet or Slot.Tail or Slot.Sides or Slot.Back;
+            Slot.Ears or Slot.Mouth or Slot.Crown or Slot.Feet or Slot.Tail or Slot.Sides or Slot.Back or Slot.Skin;
 
         // WF1 reserves a pair for every fitted part in the original set, even
         // when its effect is zero. This layout must survive changes to Supports.

@@ -18,7 +18,16 @@ namespace Wildform
             float arch=Exp(-Pow((x-.459f)/.28f,2)-Pow((y-.38f)/.244f,2));
             float bridge=Exp(-Pow((x-.219f)/.107f,2)-Pow((y-.15f)/.409f,2));
             var coat=Mix(Colors.Base,Colors.Belly,.79f*chin+.428f*front*cheek);
-            return Mix(coat,Colors.Ink,front*(.55f*arch+.343f*bridge)*felineRank);
+            coat=Mix(coat,Colors.Ink,front*(.55f*arch+.343f*bridge)*felineRank);
+            if(genes.AspectOf(Trait.Snout)==Aspect.Bloom)
+            {
+                float k=Power(Trait.Snout)*felineRank*Ease(.19f,.53f,-z/nose);
+                float grain=.5f+.5f*Cos(29*x-18*y+4*Sin(3*y-5*x));
+                float blade=Pow(grain,3);
+                var ivory=Mix(Hex(0x406550),Hex(0xcee0b1),.23f+.77f*blade+.5f*bridge);
+                coat=Mix(coat,Mix(ivory,Hex(0x13352d),.76f*arch+.44f*cheek),k);
+            }
+            return coat;
         }
 
         void FelineOrbit(int side,float y,Vector2 size,int lens)
@@ -32,6 +41,13 @@ namespace Wildform
             var high=Mix(Mix(Colors.Base,Colors.Belly,.72f),Hex(0xb8b7bd),Nap);
             var brows=Mix(Colors.Accent,Colors.Ink,Nap);
             var browTint=Mix(Colors.Base,Colors.Ink,.42f*Nap);
+            if(genes.AspectOf(Trait.Snout)==Aspect.Bloom)
+            {
+                float leaf=Power(Trait.Snout)*k;
+                brows=Mix(brows,Hex(0x284634),leaf);
+                browTint=Mix(browTint,Hex(0x7c9858),leaf);
+                high=Mix(high,Hex(0xe6dda0),leaf);
+            }
             // Heavy supraorbital arch and pale crescent below the eye.
             mesh.Tube(t=>Curve(At(-1.06f,.31f,.17f),At(-.62f,1.51f,-.26f),
                 At(.69f,1.93f,-.18f),At(1.61f,.71f,.41f),t),
@@ -53,11 +69,56 @@ namespace Wildform
 
         // Shape all the soft tissues in the nose's tangent frame. In
         // particular, the two whisker pads stay round on a narrow skull.
+        int sepalStart,sepalEnd;
+        void SepalMask()
+        {
+            sepalStart=mesh.Count;
+            float k=Power(Trait.Snout)*felineRank;
+            int rank=genes.AspectRank(Trait.Snout);
+            // A central lance above the nose divides into a pair of
+            // folded blades framing the bridge. Keep the lids exposed.
+            for(int blade=0;blade<(rank<3?1:rank<5?3:5);blade++)
+            {
+                int sign=blade==0?0:blade%2==1?1:-1;
+                bool brow=blade>2;
+                float root=brow?.52f:.118f;
+                float length=brow?.16f:sign==0?.571f:.46f;
+                float span=(brow?.029f:sign==0?.068f:.041f)*k;
+                Vector3 Leaf(float t,float across)
+                {
+                    float roll=Pow(Clamp01(Sin(PI*t)),.68f);
+                    float x=sign*(brow?.057f+.048f*t*t:.024f+.053f*t*t);
+                    x+=across*span*roll;
+                    float y=root+t*length*(.41f+.59f*k);
+                    float height=k*(.011f+.043f*roll*(1-.61f*Abs(across)))+.022f*t*t;
+                    return Cheek(x,y,height);
+                }
+                const int steps=15, sides=10;
+                for(int j=0;j<=steps;j++)
+                {
+                    float u=j/(float)steps;
+                    int from=mesh.Count;
+                    for(int n=0;n<sides;n++)
+                    {
+                        float a=2*PI*n/sides;
+                        var p=Leaf(u,Cos(a))+Vector3.forward*(.013f*Sin(a)*k);
+                        var c=Mix(Hex(0x47765e),Hex(0xd4e3a9),.27f+.55f*Abs(Cos(a))+.22f*u);
+                        mesh.Point(p,c,head,Finish.Leaf);
+                    }
+                    if(j>0)mesh.Band(from-sides,sides);
+                }
+                mesh.Tube(t=>Leaf(t,0)-Vector3.forward*.012f,
+                    t=>Vector2.one*(.009f*k*Sin(t*PI)),_=>Hex(0xffde82),_=>head,Finish.Satin,15,5);
+            }
+            sepalEnd=mesh.Count;
+        }
+
         void FelineMuzzle()
         {
             float k=felineRank;
             int first=mesh.Count;
             var tip=Surface(-nose,0);
+            float bloom=genes.AspectOf(Trait.Snout)==Aspect.Bloom?Power(Trait.Snout)*k:0;
             var dark=Mix(Hex(0x180f13),Colors.Ink,.23f);
             var lip=Mix(dark,Hex(0x57342a),.41f);
             var ivory=Mix(Mix(Colors.Belly,Hex(0xffecd0),.47f),Hex(0xbdbdc4),Nap);
@@ -91,7 +152,7 @@ namespace Wildform
                 int side=s;
                 var cheek=tip+new Vector3(s*half,-.12f,.034f);
                 var pad=new Vector3(span,.218f,.236f);
-                var muzzle=Mix(Mix(Colors.Base,ivory,.57f),Hex(0x616470),Nap);
+                var muzzle=Mix(Mix(Mix(Colors.Base,ivory,.57f),Hex(0x616470),Nap),Hex(0x508366),bloom);
                 mesh.Oval(cheek,pad,muzzle,head,Finish.Velvet,
                     Quaternion.identity,40,24,ivory);
 
@@ -113,7 +174,7 @@ namespace Wildform
                     mesh.Oval(root,new Vector3(dot,dot*.84f,dot*.68f),lip,head,Finish.Velvet,
                         Quaternion.identity,8,5);
                     if((j+row)%2!=0)continue;
-                    float length=(.38f+.284f*k)*(.89f+.179f*Sin(2.41f*j+row))*(1+1.049f*Nap);
+                    float length=(.38f+.284f*k)*(.89f+.179f*Sin(2.41f*j+row))*(1+1.049f*Nap+.85f*bloom);
                     var end=root+new Vector3(s*length,-.089f-.102f*row+.157f*u+Nap*(-.087f-.081f*row),-.264f+.277f*u);
                     var bend=root+new Vector3(s*.33f*length,.056f-.069f*row+.242f*Nap,-.204f+.08f*u);
                     int strand=mesh.Count;
@@ -146,6 +207,7 @@ namespace Wildform
             }
             ShapeNose(rimStart,mesh.Count,basePoint);
             Mount(first,tip,Quaternion.identity,new Vector3(width*skullWidth,height*skullHeight,skullDepth));
+            if(genes.AspectOf(Trait.Snout)==Aspect.Bloom)SepalMask();
             Bud(Trait.Snout,first,tip);
         }
     }

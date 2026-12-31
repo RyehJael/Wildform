@@ -16,7 +16,7 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, BladeCrests, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths, PufferSpines }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, BladeCrests, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths, PufferSpines, SkinPaths }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
@@ -41,6 +41,9 @@ namespace Wildform.EditorTools
 
         [MenuItem("Wildform/Render ear portraits")]
         public static void RenderEarPaths()=>RenderCatalogue(Selection.EarPaths);
+
+        [MenuItem("Wildform/Render skin and form portraits")]
+        public static void RenderSkinPaths()=>RenderCatalogue(Selection.SkinPaths);
 
         [MenuItem("Wildform/Render mouth and foot portraits")]
         public static void RenderMouthAndFootPaths()=>RenderCatalogue(Selection.MouthAndFootPaths);
@@ -68,11 +71,14 @@ namespace Wildform.EditorTools
                 camera.orthographic=true;
                 var parent=new GameObject("Poses");
                 SceneManager.MoveGameObjectToScene(parent,scene);
-                if(selection is Selection.All or Selection.Forms)
+                if(selection is Selection.All or Selection.Forms or Selection.SkinPaths)
                 {
                     RenderSheet(camera,parent.transform,output,true);
                     RenderSheet(camera,parent.transform,output,true,variations:true);
                 }
+                if(selection is Selection.All or Selection.SkinPaths)
+                    foreach(var part in Catalogue.Groups[Catalogue.PageOf(Trait.Fur)])
+                        RenderSheet(camera,parent.transform,output,false,aspectPart:part);
                 if(selection==Selection.All)
                 {
                     RenderSheet(camera,parent.transform,output,false);
@@ -155,10 +161,16 @@ namespace Wildform.EditorTools
 
         // Keep both opaque and veil materials on the chosen part while
         // removing the head from this temporary preview mesh.
-        static (Vector3 center,float size) IsolateAspect(Mesh mesh,Quaternion rotation,bool fitCircle,Mesh posed,int start=0,int end=int.MaxValue)
+        static (Vector3 center,float size) IsolateAspect(Mesh mesh,Quaternion rotation,bool fitCircle,Mesh posed,int start=0,int end=int.MaxValue,Creature tail=null)
         {
             var coverage=new List<Vector4>();
             mesh.GetUVs(4,coverage);
+            // The skin owns the shaft, but the preview needs the complete
+            // silhouette, including the roots of independently moving brushes.
+            if(tail!=null)
+                foreach(var range in tail.AttachmentRanges())
+                    if(Catalogue.Get(range.part).Slot==Slot.Tail)
+                        for(int i=range.first;i<range.end;i++)coverage[i]=Vector4.one;
             var visible=new List<int>();
             for(int layer=0;layer<mesh.subMeshCount;layer++)
             {
@@ -246,6 +258,7 @@ namespace Wildform.EditorTools
             bool crown=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Crown;
             bool mouth=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Mouth;
             bool foot=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Feet;
+            bool skin=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Skin;
             bool tail=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Tail;
             bool mane=aspectPart is Trait.Mane or Trait.FlowMane;
             bool back=aspects && Catalogue.Get(aspectPart.Value).Slot==Slot.Back && !mane && !shell;
@@ -396,7 +409,14 @@ namespace Wildform.EditorTools
                         rot=Quaternion.Euler(CrownAspectValidation.View(part,g.Path(part)?.Id));
                         size=0;
                     }
-                    if(aspects)
+                    if(skin)
+                    {
+                        // Keep the whole underlying coat behind the relief.
+                        // Cropping to local attachments would leave holes
+                        // between the overlapping vanes, folds or scales.
+                        rot=Quaternion.Euler(24,-54,0);
+                    }
+                    else if(aspects)
                     {
                         // A three-quarter view keeps the ruff open. Turn further
                         // for the curtains of the flowing mane, foreshortening
@@ -436,7 +456,7 @@ namespace Wildform.EditorTools
                             var span=System.Linq.Enumerable.First(c.AttachmentRanges(),b=>b.part==attachment);
                             (center,size)=IsolateAspect(c.Model,rot,true,posed,span.first,span.end);
                         }
-                        else (center,size)=IsolateAspect(c.Model,rot,fitted,fitted?posed:null);
+                        else (center,size)=IsolateAspect(c.Model,rot,fitted,fitted?posed:null,tail:tail?c:null);
                     }
                     if(size==0)
                     {
@@ -445,7 +465,7 @@ namespace Wildform.EditorTools
                         // Wing joints may already be folded into their carried
                         // pose. Measure the rendered silhouette of that pose.
                         var surface=c.Model;
-                        if(variations || g.CanFly)
+                        if(variations || g.CanFly || skin)
                         {
                             c.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
                             surface=posed;
@@ -470,7 +490,7 @@ namespace Wildform.EditorTools
                         center=rot*((low+high)*.5f);
                         size=Max((high.x-low.x)/camera.aspect,high.y-low.y)*(forms?.524f:.549f);
                         if(blade)center-=rot*Vector3.up*(.16f*size);
-                        if(!forms && (blade || part==Trait.Antlers || g.CanFly))
+                        if(!forms && (blade || part==Trait.Antlers || g.CanFly || skin))
                         {
                             // Keep the outlying points inside the round tile's feathered edge.
                             foreach(var point in vertices)
@@ -510,7 +530,7 @@ namespace Wildform.EditorTools
                     _ when ear=>(EarProfile)profile+"EarPaths",
                     _ when back && variant==Branch.Rorqual=>"WhaleDorsalPaths",
                     _ when variant.HasValue=>variant.Value+"Paths",
-                    _ when tail || back || mouth || foot=>aspectPart.Value+"Paths",
+                    _ when tail || back || mouth || foot || skin=>aspectPart.Value+"Paths",
                     Trait.Antlers=>"AntlerPaths",
                     _ when crown && aspectPart!=Trait.Horn=>aspectPart.Value+"Paths",
                     Trait.Mane=>"ManePaths",

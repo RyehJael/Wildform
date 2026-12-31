@@ -29,9 +29,13 @@ namespace Wildform
             var coxa=Vector3.Lerp(start,l.knee,.24f);
             mesh.Oval(coxa,new Vector3(1.16f,1.16f,1.44f)*r,Colors.Base,l.upper,Finish.Leg,
                 Quaternion.LookRotation(l.knee-start,Vector3.up));
+            // Tube adds independent end caps after the loft. Anchor the
+            // skin to its first ring so every vein lands on the right link.
+            int first=mesh.Count;
             mesh.Tube(t=>Curve(start,coxa+Vector3.up*((.053f-.041f*tuck)*scale),l.knee,t),
                 t=>Vector2.one*(r*(1+.32f*Sin(t*PI)-.34f*Ease(.6f,.94f,t))),
                 t=>Mix(Colors.Base,enamel,Ease(.21f,.86f,t)),t=>LinkSkin(l,t*.333f),Finish.Leg,16,14,across);
+            LinkCoat(first,17,14);
             if(stage>0)AspectLinks(l,Trait.Crawler);
             else
             {
@@ -40,12 +44,18 @@ namespace Wildform
                 mesh.Oval(l.hock,Vector3.one*r*.715f,Colors.Ink,l.heel,Finish.Enamel);
             }
             if(stage<2 || Has(Branch.ArmoredLegs))
+            {
+                first=mesh.Count;
                 mesh.Tube(t=>Curve(l.knee,Vector3.Lerp(l.knee,l.hock,.4f)+outside*(.038f*scale),l.hock,t),
                     t=>Vector2.one*r*(.85f-.22f*t+.38f*Sin(t*PI)),
                     t=>Mix(enamel,Colors.Glow,.52f*Ease(.63f,.68f,t)*(1-Ease(.76f,.81f,t))),
                     t=>LinkSkin(l,(1+t)/3),Finish.Enamel,18,14,across);
+                LinkCoat(first,19,14);
+            }
+            first=mesh.Count;
             mesh.Tube(t=>Vector3.Lerp(l.hock,end,t),t=>Vector2.one*r*(.54f+.108f*Sin(t*PI)),
                 t=>Mix(enamel,Colors.Base,Ease(.51f,1,t)),t=>LinkSkin(l,(2+t)/3),Finish.Enamel,10,12);
+            if(genes.AspectBranchOf(Trait.Sleek)==AspectBranch.Orchard)LinkCoat(first,11,12);
             if(Has(Branch.ArmoredLegs))LegPlates(l,outside,L(Branch.ArmoredLegs));
             else if(stage==0)TibialSpurs(l,outside,Trait.Crawler);
             if(index<2 && Has(Branch.BladeLegs))ForelegScythe(l,outside,L(Branch.BladeLegs));
@@ -193,6 +203,9 @@ namespace Wildform
                 }
                 else mesh.Oval(end,Vector3.one*l.ankle.y,Colors.Accent,l.sole,Finish.Satin,default,16,10);
             }
+            // The curl is part of the same loft until an actual shoe
+            // takes over. Stop before the separate suction cups.
+            LinkCoat(first,rings+1+(!shod && element==Aspect.None?tipRings:0),sides);
             if(element!=Aspect.None)AspectTentacle(l,Path,Radius,Flex,across,shod);
 
             void Cups(System.Func<float,Vector3> path,System.Func<float,float> girth,

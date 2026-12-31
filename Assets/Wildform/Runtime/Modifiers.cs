@@ -149,7 +149,9 @@ namespace Wildform
         // Position in an old shape record depends on every option the part
         // used to have. Keep that layout separate from the live catalogue.
         static readonly IReadOnlyList<ModifierInfo>[] wire=WireProfiles();
-        static readonly IReadOnlyList<ModifierInfo>[] profiles=Profiles();
+        static readonly IReadOnlyList<ModifierInfo>[] replay=Profiles();
+        static readonly IReadOnlyList<ModifierInfo>[] skinReplay=SkinReplay();
+        static readonly IReadOnlyList<ModifierInfo>[] profiles=DetailProfiles();
         static readonly Slot[] owners=new Slot[definitions.Length];
         static readonly Trait?[] independent=new Trait?[definitions.Length];
 
@@ -198,6 +200,23 @@ namespace Wildform
         public static ModifierInfo Get(Modifier id) => definitions[(int)id];
         public static IReadOnlyList<ModifierInfo> For(Trait part) => profiles[(int)part];
 
+        // A saved edit can still address a dial retired from Details. Keep
+        // it in the step stream, comparisons and reset for older designs.
+        public static IReadOnlyList<ModifierInfo> ReplayFor(Trait part) => skinReplay[(int)part]??replay[(int)part];
+
+        static IReadOnlyList<ModifierInfo>[] SkinReplay()
+        {
+            var result=new IReadOnlyList<ModifierInfo>[wire.Length];
+            for(int i=0;i<result.Length;i++)
+                if(Catalogue.Get((Trait)i).Slot==Slot.Skin)
+                {
+                    var options=new List<ModifierInfo>(replay[i]);
+                    options.AddRange(wire[(int)Trait.Fire]);
+                    result[i]=options.AsReadOnly();
+                }
+            return result;
+        }
+        internal static bool ReplaySupports(Trait part,Modifier id)=>Contains(ReplayFor(part),id);
         public static bool Supports(Trait part,Modifier id)=>Contains(For(part),id);
         internal static bool WireSupports(Trait part,Modifier id)=>Contains(wire[(int)part],id);
 
@@ -368,6 +387,49 @@ namespace Wildform
             return result;
         }
 
+        static IReadOnlyList<ModifierInfo>[] DetailProfiles()
+        {
+            var result=(IReadOnlyList<ModifierInfo>[])replay.Clone();
+            void Fit(Trait part,Modifier a,Modifier b,Modifier c)
+                =>result[(int)part]=Array.AsReadOnly(new[]{Get(a),Get(b),Get(c)});
+            for(int i=0;i<result.Length;i++)
+            {
+                var part=(Trait)i;
+                if(Catalogue.Get(part).Slot==Slot.Affinity)result[i]=Array.Empty<ModifierInfo>();
+                if(Catalogue.Get(part).Slot==Slot.Skin)Fit(part,CoatHue,Lightness,part==Trait.Fur?FurLength:Saturation);
+            }
+            Fit(Trait.Length,BodyLength,BodyThickness,Taper);
+            Fit(Trait.Lithe,BodyLength,BodyThickness,Posture);
+            Fit(Trait.ArchNeck,NeckLength,NeckWidth,NeckRise);
+            Fit(Trait.KeenEyes,EyeSize,EyeTilt,EyeOpening);
+            Fit(Trait.Snout,MuzzleLength,MuzzleWidth,MuzzleDepth);
+            Fit(Trait.Haunches,LegHeight,LegThickness,LegPairs);
+            Fit(Trait.TuftTail,TailLength,TailThickness,TipCurl);
+            Fit(Trait.Segmented,BodyLength,Segments,BodyThickness);
+            Fit(Trait.SlitEyes,EyeSize,EyeSpacing,EyeTilt);
+            Fit(Trait.Crawler,LegHeight,LegThickness,LegPairs);
+            Fit(Trait.FrilledEars,EarLength,EarWidth,EarSpread);
+            Fit(Trait.Barbels,BarbelLength,BarbelSpread,BarbelPairs);
+            Fit(Trait.Sinuous,BodyLength,BodyThickness,Curvature);
+            Fit(Trait.WedgeHead,HeadLength,HeadWidth,HeadHeight);
+            Fit(Trait.MysticEyes,EyeSize,EyeSpacing,EyeHeight);
+            Fit(Trait.LongEars,EarLength,EarWidth,EarSpread);
+            Fit(Trait.Streamlined,BodyLength,Flattening,SwimStroke);
+            Fit(Trait.FlushNeck,NeckLength,NeckWidth,NeckRise);
+            Fit(Trait.ManyEyes,EyeSize,EyePairs,EyeSpacing);
+            Fit(Trait.BatWings,Wingspan,WingWidth,WingSweep);
+            Fit(Trait.SpiritTails,TailLength,TailPairs,TailSpread);
+            // The paired edges follow their stage. Keep independent left
+            // and right adjustments on the wire for older designs.
+            result[(int)Trait.VeiledFins]=Array.AsReadOnly(new[]{Get(FinLength),Get(FinWidth)});
+            result[(int)Trait.ForkedTail]=Array.AsReadOnly(new[]{Get(TailLength),Get(TailSpread)});
+            // Enforce the UI limit on visible controls. Older recordings can
+            // still contain settings now superseded by a different detail.
+            for(int i=0;i<result.Length;i++)
+                if(result[i].Count>MaxDetails)throw new InvalidOperationException((Trait)i+" has too many detail controls.");
+            return result;
+        }
+
         static IReadOnlyList<ModifierInfo>[] Profiles()
         {
             var result=new IReadOnlyList<ModifierInfo>[wire.Length];
@@ -384,10 +446,12 @@ namespace Wildform
                         Trait.DiscBody or Trait.Mantled or Trait.PuffBody=>Offer(BodyLength,BodyThickness,Flattening,Posture),
                         _=>Offer(BodyLength,BodyThickness,Taper,Posture)
                     },
-                    Slot.Head=>Offer(HeadLength,HeadWidth,HeadTurn),
+                    Slot.Head=>part==Trait.WedgeHead?Offer(HeadLength,HeadWidth,HeadHeight,HeadTurn):
+                        Offer(HeadLength,HeadWidth,HeadTurn),
                     Slot.Eyes=>part switch {
                         Trait.ManyEyes=>Offer(EyeSize,EyePairs,EyeSpacing,IrisHue),
-                        Trait.KeenEyes or Trait.SlitEyes=>Offer(EyeSize,EyeTilt,EyeOpening,IrisHue),
+                        Trait.KeenEyes=>Offer(EyeSize,EyeTilt,EyeOpening,IrisHue),
+                        Trait.SlitEyes=>Offer(EyeSize,EyeTilt,EyeOpening,IrisHue,EyeSpacing),
                         _=>Offer(EyeSize,EyeSpacing,EyeHeight,IrisHue)
                     },
                     Slot.Mouth=>part switch {
@@ -434,7 +498,6 @@ namespace Wildform
                     Slot.Skin=>Offer(CoatHue,Saturation,Lightness,part==Trait.Fur?FurLength:CoatGloss),
                     _=>wire[i]
                 };
-                if(result[i].Count>MaxDetails)throw new InvalidOperationException(part+" has too many detail controls.");
             }
             return result;
 

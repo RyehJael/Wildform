@@ -137,8 +137,18 @@ float3 TailSurface(float3 paint,float3 n,float3 v,float4 data,float4 uv,float4 d
             float charge=pow(saturate(.5+.5*cos(4.6*age-5*u+lane*2)),6);
             float bolt=.29*(4*abs(frac(4.1*u+.32*lane)-.5)-1)+.1*sin(u*47+lane);
             float arc=TailThread(across-bolt,.035)+.23*glint+.46*vein;
-            c=lerp(c,paint+float3(.44,.59,1.21)*(edge*.58+arc*(.47+.82*charge)),mixPath);
-            light+=mixPath*.6*arc*(.5+charge);
+            // Spirit tails conduct a narrow warm current to the tip.
+            if(abs(data.z-64*data.w)<.01 && data.w>.01)
+            {
+                float spark=smoothstep(.68,.97,paint.r);
+                c=lerp(c,paint+float3(1,.47,.09)*(.09*edge+.26*arc*charge),mixPath);
+                light+=mixPath*(.24*arc+spark*(.87+.6*charge));
+            }
+            else
+            {
+                c=lerp(c,paint+float3(.44,.59,1.21)*(edge*.58+arc*(.47+.82*charge)),mixPath);
+                light+=mixPath*.6*arc*(.5+charge);
+            }
         }
     }
     else if(family==5)

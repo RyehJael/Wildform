@@ -8,19 +8,34 @@ namespace Wildform.EditorTools
     // Normalize translation and uniform scale, keeping the aspect ratio.
     static class TailOutline
     {
+        // Material ownership includes trails and film. Anatomical ranges
+        // also include the skin-covered shaft and the roots of split brushes.
+        internal static bool[] Selection(List<Vector4> owners,Trait part,Creature fitted=null)
+        {
+            var visible=new bool[owners.Count];
+            for(int i=0;i<owners.Count;i++)
+            {
+                var o=owners[i];
+                visible[i]=o.w>=.03f && RoundToInt(o.z/o.w)==(int)part+1;
+            }
+            if(fitted!=null)
+                foreach(var (owner,first,end) in fitted.AttachmentRanges())
+                    if(owner==part)
+                        for(int i=first;i<end;i++)visible[i]=true;
+            return visible;
+        }
+
         internal static bool[] Project(List<Vector3> points,List<Vector4> owners,int[] triangles,
-            Trait part,Quaternion view,int w=164,int h=112)
+            Trait part,Quaternion view,int w=164,int h=112,Creature fitted=null)
         {
             var lo=Vector2.positiveInfinity;
             var hi=Vector2.negativeInfinity;
             var uv=new Vector2[points.Count];
-            var visible=new bool[points.Count];
+            var visible=Selection(owners,part,fitted);
             var inv=Quaternion.Inverse(view);
             for(int i=0;i<points.Count;i++)
             {
-                var o=owners[i];
-                if(o.w<.03f || RoundToInt(o.z/o.w)!=(int)part+1)continue;
-                visible[i]=true;
+                if(!visible[i])continue;
                 Vector2 p=inv*points[i];
                 lo=Vector2.Min(lo,p);
                 hi=Vector2.Max(hi,p);

@@ -20,9 +20,7 @@ namespace Wildform
 
             bool brush=kind==Trait.SpiritTails;
             float fan=L(Branch.EyeFan);
-            float flame=L(Branch.FlameTrain);
-            int pairs=brush?genes[Modifier.TailPairs]:fan>0?3+genes[Branch.EyeFan]:
-                flame>0?3+genes[Branch.FlameTrain]/2:1+genes[kind]/2;
+            int pairs=brush?genes[Modifier.TailPairs]:fan>0?3+genes[Branch.EyeFan]:1+genes[kind]/2;
             float arc=.758f+.654f*fan;
             float fullness=Sqrt(genes.Scale(Modifier.TailThickness));
             for(int j=-pairs;j<=pairs;j++)
@@ -33,7 +31,7 @@ namespace Wildform
                 {
                     if(j==0)return shaft(t);
                     var p=brush?BrushCurve(seat,length,a,t):fan>0?DisplayCurve(seat,length,a,t,false):
-                        StreamerCurve(seat,length,spread,t,flame);
+                        StreamerCurve(seat,length,spread,t);
                     var natural=p+Vector3.forward*(tailExtension*t);
                     return TrainLane(art,brush,seat,length,t,natural,spread,j,false);
                 }
@@ -84,11 +82,11 @@ namespace Wildform
                 }
                 else
                 {
-                    float width=(.109f+.113f*rank+.055f*flame)*(1-.17f*Abs(spread))*fullness;
+                    float width=(.109f+.113f*rank)*(1-.17f*Abs(spread))*fullness;
                     var across=new Vector3(1,spread*1.03f,spread*.25f);
                     Vector2 Profile(float t)=>new Vector2(width,.045f*fullness)*
                         (PlumeWidth(t)*(.24f+.76f*Ease(.06f,.22f,t)));
-                    Color Pigment(float t,float x)=>StreamerColor(t,x,flame);
+                    Color Pigment(float t,float x)=>StreamerColor(t,x);
                     TailRibbon(art,Detail.TailPlume,Path,Profile,Bind,Pigment,across,
                         width,spread,1.78f*j,56,24,0);
                 }
@@ -102,10 +100,7 @@ namespace Wildform
         void TailTresses(Trait part,TailArt art,Func<float,Vector3> shaft,Func<float,Vector2> size,float rank)
         {
             bool tuft=part==Trait.TuftTail;
-            float flame=tuft?L(Branch.FlameTail):0;
-            float rime=tuft?L(Branch.FrostTail):0;
-            float magic=Max(flame,rime);
-            bool low=tuft && magic==0 && Has(Branch.LongStride);
+            bool low=tuft && Has(Branch.LongStride);
             float brush=tuft?BrushCoverage:0;
             float volume=tuft?(10+genes[Modifier.TuftSize])*.1f:1;
             if(volume<=0)return;
@@ -120,15 +115,10 @@ namespace Wildform
             float strength=art.Strength;
             float lengthScale=tuft?(.53f+.65f*rank)*Sqrt(volume):.61f+.92f*rank;
             float mass=Clamp(Pow(full,.57f),.47f,1.76f);
-            // Keep a branch's tall frost or flame tuft on its own flexible
-            // socket. Hair on a longer brush still reaches down the switch.
-            lengthScale*=1+.26f*magic;
             int rings=tuft?32:46;
             var strokes=new Vector4[rings+1];
             float curl=genes[Modifier.TipCurl]*.112f;
-            if(magic>0)flameJoints=new int[count];
             var leaving=(shaft(1)-shaft(.972f)).normalized;
-            var root=shaft(.965f);
             for(int j=0;j<count;j++)
             {
                 float angle=j*2.39996f;
@@ -138,27 +128,17 @@ namespace Wildform
                 float flow=.5f+.5f*Sin(j*1.577f);
                 float to=tuft?1:1-.129f*flow*(1-gather);
                 float width=full*scale*(.89f+.16f*phase+.29f*gather);
-                float height=.461f+.813f*magic;
                 for(int i=0;i<=rings;i++)
                 {
                     float v=i/(float)rings;
-                    strokes[i]=flame>0?FlameLock(art,v,j,angle,phase,layer):
-                        rime>0?RimeShard(art,v,j,angle,phase,layer):
-                        tuft?TuftStroke(art,v,j,angle,phase):SilkStroke(art,v,j,angle,phase);
+                    strokes[i]=tuft?TuftStroke(art,v,j,angle,phase):SilkStroke(art,v,j,angle,phase);
                 }
                 float Influence(float t)=>strength*(.22f+.78f*Ease(.73f-.71f*strength,1.14f-.78f*strength,t));
-                if(magic>0)
-                {
-                    width=Lerp(width,.185f*height*full,magic)*(1.21f-.57f*layer);
-                    from=Lerp(from,.914f,magic*(1-brush));
-                }
-                int bone=magic>0?flameJoints[j]=Joint((rime>0?"Rime ":"Flame ")+j,root,tail[^1]):tail[^1];
                 float U(float t)=>Lerp(from,to,t);
                 Skin Binding(float t)
                 {
                     float u=U(t);
-                    return magic>0 && u>=.948f?new Skin(tail[^1],bone,Ease(.948f,1,u)):
-                        Chain(tail,Ease(0,.29f,u)*u);
+                    return Chain(tail,Ease(0,.29f,u)*u);
                 }
                 Vector3 Path(float t)
                 {
@@ -186,14 +166,6 @@ namespace Wildform
                     if(low)curve=new Vector3(.046f*Sin(angle),-.75f,.245f);
                     var natural=outward*sweep+wind*t*(tuft?.21f:1.37f)*(1-gather)
                         +curve*(reach*(.697f+.303f*phase*(1-gather))*t*t);
-                    if(magic>0)
-                    {
-                        var ray=RadialBlade(angle);
-                        var prism=Vector3.up*(height*(1.15f-.63f*layer+.087f*phase)*t)
-                            +height*(Vector3.forward*(.26f*t)+ray*(layer*t*(rime>0?.61f:.359f)));
-                        if(flame>0)prism+=.147f*height*t*wind*5;
-                        natural=Vector3.Lerp(natural,prism,magic*Ease(0,.33f,t));
-                    }
                     var stroke=strokes[RoundToInt(t*rings)];
                     var shape=new Vector3(stroke.x*mass,stroke.y,stroke.z)*lengthScale;
                     // Even the widest lock emerges underneath the original
@@ -216,7 +188,6 @@ namespace Wildform
                 {
                     float taper=Pow(1-t,tuft?.546f:.42f);
                     float swell=(.59f+.78f*Sin(PI*t))*Ease(0,.14f,t);
-                    if(rime>0)taper=Lerp(taper,Min(1,(1-t)/.295f),rime);
                     float end=art.Family switch {
                         Aspect.Frost=>Min(1,(1-t)*2.94f),
                         Aspect.Bloom=>Pow(1-t,.37f),
@@ -233,21 +204,12 @@ namespace Wildform
                     };
                     float amount=Influence(t);
                     taper=Lerp(taper,Lerp(end,close,art.At(t)),amount);
-                    if(rime>0)
-                    {
-                        // A prism keeps its breadth up to the bevel. Its
-                        // shoulder and the point must still share one seam.
-                        float bevel=Lerp(.21f,.42f,.5f+.5f*phase);
-                        taper=Lerp(taper,Clamp01((1-t)/bevel),.84f*amount);
-                        swell=Lerp(swell,Min(1,6*t)*(.89f+.27f*t),amount);
-                    }
                     float form=strokes[RoundToInt(t*rings)].w;
                     float breadth=Lerp(1,form*(tuft?1.33f:1.14f),amount);
-                    return new Vector2(1,.555f+.221f*magic+.116f*amount)*(width*taper*swell*breadth);
+                    return new Vector2(1,.555f+.116f*amount)*(width*taper*swell*breadth);
                 }
                 Color Pigment(float t,float x)
                 {
-                    if(magic>0)return Mix(Colors.Accent,flame>0?Gold:Hex(0x96edff),Ease(.136f,.811f,t));
                     return tuft?Mix(Colors.Ink,Colors.Base,.22f+.19f*phase):HairTone(t,.5f+.5f*phase);
                 }
                 if(j%4==0)PolarLine(mesh.Count,rings,10,angle,tuft?.069f:.091f);
@@ -320,8 +282,8 @@ namespace Wildform
         {
             bool plume=detail==Detail.TailPlume;
             bool brush=detail==Detail.TailLock;
-            bool prism=detail==Detail.TailFiber && Has(Branch.FrostTail);
-            var finish=plume?Finish.Feather:brush?Finish.Satin:Finish.Hair;
+            bool conductor=brush && art.Path==AspectBranch.Lightning;
+            var finish=plume?Finish.Feather:brush?Finish.Coat:Finish.Hair;
             int first=mesh.Count;
             float polish=art.At(.78f);
             float progress=art.Strength;
@@ -336,6 +298,9 @@ namespace Wildform
                 Aspect.Storm=>.041f,Aspect.Moon=>.032f,_=>.015f
             };
             float branchSway=art.Path switch {
+                // The thread is finer than the brush's shader flutter.
+                // Its skin stock and spark share one articulated chain.
+                AspectBranch.Lightning when brush=>0,
                 AspectBranch.Phoenix or AspectBranch.Tempest=>.048f,
                 AspectBranch.Aurora or AspectBranch.Eclipse=>.044f,
                 AspectBranch.Caldera or AspectBranch.Glacier or AspectBranch.Briar=>.002f,
@@ -354,6 +319,7 @@ namespace Wildform
                 // In a train the joints already follow the sculpted curve.
                 // Only a little flutter remains between the quill and spine.
                 if(brush || plume)displacement*=.13f;
+                if(conductor)displacement*=1-fold.Path;
                 // The locks already follow the tail's tangent. Keep late
                 // strokes on hanging tails from forcing the brush underfoot.
                 float available=Max(0,p.y-.091f);
@@ -494,6 +460,12 @@ namespace Wildform
                                 lip=.81f*wash;
                                 pigmentStop=.191f+.35f*t+.209f*curl+.26f*Sin(9*t+phase+3*x)+.132f*rim;
                                 break;
+                            case AspectBranch.Lightning when brush:
+                                // A narrow copper seam in the dark sheath
+                                // turns white-hot as it reaches the tip.
+                                float seam=Pow(Max(0,Cos(2*a-3*t+.35f*zig)),9);
+                                pigmentStop=.12f+.21f*t+.34f*seam+.68f*Ease(.83f,.974f,t);
+                                break;
                             case AspectBranch.Lightning:
                                 contour=1-.26f*x*zig;
                                 section=.38f*y+.91f*ridge;
@@ -528,12 +500,6 @@ namespace Wildform
                         flare=Lerp(flare,contour,change);
                     }
                     float stretch=Lerp(1,flare,fan);
-                    if(prism)
-                    {
-                        shape=Lerp(shape,1.16f*ridge,.71f*fan);
-                        value+=.14f*fan*(Sign(x)*Sign(y)+keel);
-                        cup*=.38f;
-                    }
                     if(plume)
                     {
                         float comb=Pow(.5f+.5f*Cos(t*69+phase+Sign(x)),5);
@@ -568,6 +534,7 @@ namespace Wildform
                 PolarLine(first,rings,sides,phase,brush?.154f:.098f);
                 if(display==0)PolarLine(first+sides/2,rings,sides,phase+2.1f,brush?.093f:.078f);
             }
+            if(brush)BrushStock(first,rings,sides);
             if(brush)BrushGuards(art,first,rings,sides,centers,frames,binding,width,grain,sway);
         }
 
@@ -628,6 +595,8 @@ namespace Wildform
                         float stop=.26f+.47f*t+.17f*f+.1f*varied-.17f*y;
                         if(art.Path is AspectBranch.Eclipse or AspectBranch.Caldera)
                             stop=Lerp(stop,.12f+.59f*Pow(f,4)+.21f*x*x,change);
+                        if(art.Path==AspectBranch.Lightning)
+                            stop=Lerp(stop,.12f+.29f*t+.18f*f,change);
                         var tint=Mix(BrushColor(t,sector*PI*2/sides),art.Paint(Clamp01(stop)),dye);
                         int id=mesh.Point(point,tint,skin,Finish.Hair,x,y,f);
                         mesh.BlendNormal(id,radial,.31f);

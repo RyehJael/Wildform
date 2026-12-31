@@ -155,7 +155,14 @@ namespace Wildform
                 var finish=mesh.FinishAt(i);
                 float gleam=finish==Finish.Enamel || finish==Finish.Luminous?.17f:finish==Finish.Velvet?-.11f:0;
                 float light=Lerp(.26f,cut.Light,edge)+gleam;
-                mesh.Tint(i,art.Paint(light),Sqrt(art.Strength));
+                var dye=art.Paint(light);
+                if(part==Trait.Claws && art.Family==Aspect.Bloom)
+                {
+                    var bark=finish==Finish.Enamel?Mix(Hex(0xad6e32),Hex(0xffdda0),toe):
+                        Mix(Hex(0x4b251d),Hex(0x996044),light+.156f*Sin(9*a+3*h));
+                    dye=Mix(bark,dye,.48f*art.Power);
+                }
+                mesh.Tint(i,dye,Sqrt(art.Strength));
             }
             DetailRange(limb.soleFirst,Detail.Blossom);
         }

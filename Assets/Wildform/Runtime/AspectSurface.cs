@@ -19,6 +19,7 @@ namespace Wildform
         {
             aspectOwners=new Trait?[mesh.Count];
             aspectCoverage=new float[mesh.Count];
+            Trait? coat=genes.Equipped(Slot.Skin);
             Trait? trunk=genes.Equipped(Slot.Build);
             Trait? skull=genes.Equipped(Slot.Head);
             Trait? throat=genes.Equipped(Slot.Neck);
@@ -43,6 +44,8 @@ namespace Wildform
             {
                 if(snout && z<=-.784f*nose)
                     Paint(i,Trait.Snout,Ease(.784f,.864f,-z/nose));
+                else if(coat.HasValue && genes.AspectRank(coat.Value)>0)
+                    Paint(i,coat,snout?Ease(.765f,.713f,-z/nose):1);
                 else if(skull.HasValue && z<=Occiput)
                     Paint(i,skull,Ease(0,.085f,Occiput-z)*
                         (snout?Ease(.765f,.713f,-z/nose):1));
@@ -58,25 +61,30 @@ namespace Wildform
             for(int i=browRing;i<(tailStart==0?faceFirst:tailStart);i++)
                 CrossSectionOwner(i,mesh.Position(i).z);
             if(tailStart!=0)
-                for(int i=tailStart;i<faceFirst;i++)
-                    Paint(i,rearPart,Ease(0,6,1+(i-tailStart)/BodySides));
+                for(int i=stock.End;i<faceFirst;i++)Paint(i,rearPart);
             // Coat tufts and the separately fitted neck ruff should share
             // the pigment of the underlying surface. Later ranges win.
             for(int i=faceEnd;i<fittedCount;i++)
                 CrossSectionOwner(i,mesh.Position(i).z);
-            for(int i=coatStart;i<coatEnd;i++)Paint(i,throat??skull??trunk);
+            for(int i=coatStart;i<coatEnd;i++)Paint(i,coat??throat??skull??trunk);
             foreach(var b in buds)
                 for(int i=b.first;i<b.last;i++)Paint(i,b.part);
             if(snout)SculptNoseRange(Trait.Snout,Surface(-nose,0),.255f,browRing,faceEnd);
 
             // On fitted legs, the foot's effect starts at the sole boundary.
-            var leg=genes.Equipped(Slot.Legs);
+            var leg=coat??genes.Equipped(Slot.Legs);
             var foot=genes.Equipped(Slot.Feet);
             for(int j=0;j<2*pairCount;j++)
             {
                 var limb=limbs[j];
                 for(int i=limb.first;i<limb.last;i++)
                     Paint(i,i<limb.soleFirst?leg:foot);
+            }
+            for(int i=skinFirst;i<skinEnd;i++)Paint(i,coat);
+            if(tailStart>0)
+            {
+                MapStock(stock,coat);
+                if(brushes!=null)foreach(var brush in brushes)MapStock(brush,coat);
             }
         }
 
@@ -98,8 +106,19 @@ namespace Wildform
                 channel[i]=new Vector4((int)genes.AspectOf(part),rank/(float)Catalogue.MaxRank,
                     1+(int)part,1)*aspectCoverage[i];
             }
+            // Aurora can be anchored to a skin-covered ring. Copy the
+            // motion from the source, but the light belongs to the tail.
             foreach(var mount in effectRanges)
-                for(int i=mount.first;i<mount.end;i++)channel[i]=channel[mount.source];
+            {
+                var effect=new Vector4((int)tailArt.Family,tailArt.Strength,1+(int)mount.part,1);
+                var path=new Vector2((int)tailArt.Path,tailArt.Power);
+                paths??=new Vector2[mesh.Count];
+                for(int i=mount.first;i<mount.end;i++)
+                {
+                    channel[i]=effect;
+                    paths[i]=path;
+                }
+            }
             model.SetUVs(4,channel);
             // The new structures keep their authored materials. Only the
             // underlying tissue receives the branch's growing inlay.

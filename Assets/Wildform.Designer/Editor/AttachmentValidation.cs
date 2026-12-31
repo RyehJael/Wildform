@@ -181,6 +181,11 @@ namespace Wildform.EditorTools
                         for(int rank=1;rank<=Catalogue.MaxRank;rank++)
                             if(rank!=recipe.Genome[Trait.Quills])
                                 Check(recipe.Genome.With(Trait.Quills,rank),recipe.Name+" spines "+rank);
+                    // The cheek fringe and the final layer of trailing locks
+                    // use different roots. Both must clear the raised lids.
+                    if(recipe.Genome[Branch.OctopusMantle]>0)
+                        for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+                            Check(recipe.Genome.With(Trait.Mane,rank),recipe.Name+" mane "+rank);
                     // The emerging bridges can sweep past a different part of
                     // the shoulder than the completed belly shield.
                     if(recipe.Genome.Has(Trait.Shell))
@@ -229,7 +234,8 @@ namespace Wildform.EditorTools
                     var g=form.Genome;
                     if(g[Branch.WebbedArms]==0 && g[Branch.KnuckleWalk]==0)continue;
                     Check(g.With(Trait.Wings,5).With(Trait.Horn,4),form.Name+" feather wings");
-                    Check(g.With(Trait.Fins,4).With(Trait.TuftTail,4).With(Trait.Frost,5),form.Name+" fins");
+                    var coat=g.Equipped(Slot.Skin)??Trait.Sleek;
+                    Check(g.Equip(coat).With(Trait.Fins,4).With(Trait.TuftTail,4).WithAspect(coat,Aspect.Frost,5),form.Name+" fins");
                     Check(g.With(Trait.Antlers,4).With(Trait.Spines,4).With(Trait.Verdant,4),form.Name+" antlers");
                     Check(g.With(Trait.BatWings,5).With(Trait.SweptHorns,4),form.Name+" bat wings");
                     Check(g.With(Trait.MothWings,5).With(Trait.Feelers,4),form.Name+" moth wings");

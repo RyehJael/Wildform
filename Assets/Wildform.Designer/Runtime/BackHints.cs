@@ -9,7 +9,7 @@ namespace Wildform
             return part switch {
                 Trait.Spines=>Spines(row,rank,g[Branch.CrystalSpines]>0?1:g[Branch.QuillRows]>0?2:0),
                 Trait.Quills=>Spines(row,rank,3),
-                Trait.Plates=>Plates(row,rank,g[Branch.KitePlates]>0?1:g[Branch.RidgeArmor]>0?2:g[Branch.FungalPlates]>0?3:0),
+                Trait.Plates=>Plates(row,rank,g[Branch.KitePlates]>0?1:g[Branch.RidgeArmor]>0?2:0),
                 Trait.DorsalFin=>Fins(row,rank,g[Branch.Rorqual]>0?1:0),
                 Trait.Sail=>Fins(row,rank,2),
                 Trait.VeilFins=>Fins(row,rank,3),

@@ -93,7 +93,75 @@ namespace Wildform
                 .WithAspect(VeiledFins,Aspect.Sun,5).WithAspectBranch(VeiledFins,AspectBranch.Starfall,5)
                 .WithAspect(ForkedTail,Aspect.Sun,5).WithAspectBranch(ForkedTail,AspectBranch.Starfall,5)
                 .With(Scales,4).With(Countershade,3).With(Melanism,1).With(Heatproof,2).With(SeamHue,32).With(SeamScale,12)
-                .With(Amphibious,3).With(RippleScale,18).With(CoatHue,4).With(Lightness,-16).With(Saturation,15)).Mythical()
+                .With(Amphibious,3).With(RippleScale,18).With(CoatHue,4).With(Lightness,-16).With(Saturation,15)).Mythical(),
+
+            Make("Vespertine",null,57,8,g=>g
+                .With(Length,5).With(Lithe,3).With(BroadHead,3).With(ArchNeck,4)
+                .With(KeenEyes,4).With(Snout,5).With(Branch.FelineMuzzle,5)
+                .With(Haunches,5).With(Branch.CatStride,5).With(Claws,5).With(TuftTail,5)
+                .With(Mane,5).With(Plates,5).With(Branch.RidgeArmor,5)
+                .With(BodyLength,5).With(BodyThickness,1).With(NeckLength,-2).With(NeckRise,2)
+                .With(HeadLength,-2).With(HeadWidth,1).With(EyeOpening,6)
+                .With(MuzzleLength,-6).With(MuzzleWidth,-3).With(BackHeight,2).With(BackWidth,3)
+                .With(LegHeight,7).With(LegThickness,1).With(FootWidth,6).With(FootLength,3)
+                .With(TailLength,18).With(TailThickness,3).With(TipCurl,30)
+                .With(Hide,5).WithAspect(Hide,Aspect.Bloom,5)
+                .WithAspect(Snout,Aspect.Bloom,5).WithAspect(Claws,Aspect.Bloom,5)
+                .WithAspect(Mane,Aspect.Bloom,5)
+                .WithAspect(Plates,Aspect.Bloom,5).WithAspectBranch(Plates,AspectBranch.Orchard,5)
+                .WithAspect(TuftTail,Aspect.Bloom,5).WithAspectBranch(TuftTail,AspectBranch.Orchard,5)).Mythical(),
+
+            Make("Velisca",null,18,14,g=>g
+                .With(Segmented,4).With(FineHead,3).With(ArchNeck,4).With(SlitEyes,3)
+                .With(FrilledEars,5).With(Beak,5).With(Barbels,5).With(GillFrills,5)
+                .With(Crawler,5).With(Sleek,4)
+                .With(Claws,4).With(FootLength,3).With(FootWidth,-2).With(FootHeight,-3)
+                .WithAspect(Claws,Aspect.Bloom,5).WithAspectBranch(Claws,AspectBranch.Orchard,5)
+                .With(Segments,5).With(BodyLength,-6).With(BodyThickness,-8)
+                .With(HeadLength,-4).With(HeadWidth,-2).With(NeckLength,-2)
+                .With(NeckWidth,-10).With(NeckRise,5)
+                .With(EyeSize,1).With(EyeTilt,7).With(EyeSpacing,-5)
+                .With(EarLength,4).With(EarWidth,2)
+                .With(BarbelPairs,2).With(BarbelLength,-2).With(BarbelSpread,-5)
+                .With(FinPosition,-16).With(FinWidth,-2)
+                .With(LegPairs,2).With(LegHeight,12).With(LegThickness,-3)
+                .WithAspect(Sleek,Aspect.Bloom,5).WithAspectBranch(Sleek,AspectBranch.Orchard,5)
+                .WithAspect(Beak,Aspect.Bloom,5).WithAspectBranch(Beak,AspectBranch.Orchard,5)
+                .WithAspect(FrilledEars,Aspect.Bloom,5).WithAspectBranch(FrilledEars,AspectBranch.Orchard,5)
+                .WithAspect(GillFrills,Aspect.Bloom,5).WithAspectBranch(GillFrills,AspectBranch.Orchard,5)
+                .WithAspect(Barbels,Aspect.Bloom,5).WithAspectBranch(Barbels,AspectBranch.Orchard,5)).Mythical(),
+
+            Make("Nereth",null,68,17,g=>g
+                .With(Sinuous,5).With(WedgeHead,2).With(ArchNeck,5).With(MysticEyes,3)
+                .With(Snout,5).With(LongEars,5).With(Barbels,5)
+                .With(VeiledFins,5).With(ForkedTail,5).With(Scales,5)
+                .With(BodyLength,1)
+                .With(HeadLength,3).With(HeadWidth,2).With(HeadHeight,8).With(NeckLength,8).With(NeckWidth,-10).With(NeckRise,3)
+                .With(EyeSize,2).With(EyeSpacing,7).With(EyeHeight,2)
+                .With(MuzzleLength,15).With(MuzzleWidth,-3).With(MuzzleDepth,-3)
+                .With(EarLength,4).With(EarWidth,1).With(BarbelPairs,1).With(BarbelLength,3)
+                .With(FinLength,6).With(FinWidth,8).With(TailLength,9)
+                .WithAspect(Barbels,Aspect.Bloom,5)
+                .WithAspect(Scales,Aspect.Bloom,5).WithAspectBranch(Scales,AspectBranch.Orchard,5)
+                .WithAspect(Snout,Aspect.Bloom,5).WithAspectBranch(Snout,AspectBranch.Orchard,5)
+                .WithAspect(LongEars,Aspect.Bloom,5).WithAspectBranch(LongEars,AspectBranch.Orchard,5)
+                .WithAspect(VeiledFins,Aspect.Bloom,5).WithAspectBranch(VeiledFins,AspectBranch.Orchard,5)
+                .WithAspect(ForkedTail,Aspect.Bloom,5).WithAspectBranch(ForkedTail,AspectBranch.Orchard,5)).Mythical(),
+
+            Make("Vaulith",null,21,32,g=>g
+                .With(Streamlined,2).With(Branch.RayBody,3).With(WedgeHead,5).With(FlushNeck,5)
+                .With(Branch.JackalHead,5)
+                .With(ManyEyes,2).With(SweptHorns,5).With(BatWings,5).With(GillFrills,5)
+                .With(SpiritTails,5).With(Sleek,5)
+                .With(BodyLength,-4).With(HeadWidth,16).With(HeadHeight,9).With(HeadLength,6)
+                .With(NeckLength,-7).With(NeckWidth,3).With(EyeSpacing,5).With(EyeSize,1)
+                .With(CrownLength,4).With(CrownSpread,3).With(CrownCurve,-4).With(Wingspan,-2)
+                .With(TailPairs,1).With(TailLength,2)
+                .WithAspect(Sleek,Aspect.Storm,5).WithAspectBranch(Sleek,AspectBranch.Lightning,5)
+                .WithAspect(SweptHorns,Aspect.Storm,5).WithAspectBranch(SweptHorns,AspectBranch.Lightning,5)
+                .WithAspect(BatWings,Aspect.Storm,5).WithAspectBranch(BatWings,AspectBranch.Lightning,5)
+                .WithAspect(GillFrills,Aspect.Storm,5).WithAspectBranch(GillFrills,AspectBranch.Lightning,5)
+                .WithAspect(SpiritTails,Aspect.Storm,5).WithAspectBranch(SpiritTails,AspectBranch.Lightning,5)).Mythical()
         };
     }
 }

@@ -73,7 +73,7 @@ namespace Wildform
             for(int i=0;i<count;i++)
             {
                 int source=tailStart+(int)((faceFirst-tailStart)*Repeat((i+1)*.618034f,1));
-                if(aspectOwners[source]!=part || aspectCoverage[source]<.99f)continue;
+                if(source>=stock.End && (aspectOwners[source]!=part || aspectCoverage[source]<.99f))continue;
                 float t=Clamp01(Abs(mesh.Parameters(source).w));
                 if(t<.22f || t<.48f && i%3!=1)continue;
                 float seed=i*2.39996f;
@@ -122,6 +122,7 @@ namespace Wildform
                     AspectBranch.Orchard=>(0x552241,0xbf4265,0xff9e94,0xffedbd),
                     AspectBranch.Briar=>(0x271a23,0x673030,0xbd7235,0xf0be73),
                     AspectBranch.Tempest=>(0x132346,0x22607c,0x47c8c5,0xc5ffff),
+                    AspectBranch.Lightning when kind==Trait.SpiritTails=>(0x160e23,0x502842,0xff942c,0xffedac),
                     AspectBranch.Lightning=>(0x140f3f,0x502bab,0x8677ff,0xc2faff),
                     AspectBranch.Aurora=>(0x514783,0x9993ce,0x86d6d0,0xe8dafa),
                     AspectBranch.Eclipse=>(0x070414,0x200f32,0x641daa,0xd37bff),

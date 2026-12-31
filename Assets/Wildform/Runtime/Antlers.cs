@@ -146,9 +146,7 @@ namespace Wildform
                     mesh.Tube(path,Section,t=>Horn(Lerp(from,1,t)),_=>head,Finish.Enamel,
                         22,14,Vector3.right,.024f);
                     if(power>0)DetailRange(firstRing,Detail.Antler,3);
-                    else if(Has(Trait.Bloom))
-                        mesh.Oval(path(1),new Vector3(.052f,.112f,.035f),Colors.Glow,head,Finish.Leaf,
-                            Quaternion.FromToRotation(Vector3.up,path(1)-path(.9f)),14,10,Colors.Accent);
+
                 }
                 Point(Path,r,at);
                 if(art.Level>=2)AntlerForks(art,Path,index,r*.81f);
@@ -479,9 +477,7 @@ namespace Wildform
                         }
                         AntlerForks(art,Rib,k,.052f*span*thicknessScale,true);
                     }
-                    if(power==0 && Has(Trait.Bloom))
-                        mesh.Oval(tip,new Vector3(.04f,.09f,.031f),Colors.Glow,head,Finish.Leaf,
-                            Quaternion.FromToRotation(Vector3.up,tip-mesh.Position(edge-sides+column)),13,9,Colors.Accent);
+
                 }
             }
         }

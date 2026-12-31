@@ -58,6 +58,8 @@ namespace Wildform
             tips.Clear();
             locks.Clear();
             joins.Clear();
+            if(rakeEnd>0)Array.Clear(rake,0,rakeEnd);
+            rakeEnd=0;
             lock(available)
                 if(available.Count<3)available.Push(this);
         }
@@ -76,13 +78,39 @@ namespace Wildform
         public void BlendNormal(int vertex,Vector3 n,float weight) => joins.Add((vertex,n,weight));
         public void Soften(int first, Vector3 outward) => locks.Add((first,Count,outward));
 
+        // Rake the outline after fitting. Moving a neck station early would
+        // resample its pigment and skull warp. Keep the scratch space pooled
+        // with the other construction buffers for successive upgrades.
+        float[] rake;
+        int rakeEnd;
+        internal void Rake(int i,float distance)
+        {
+            if(distance==0)return;
+            if(rake==null || rake.Length<=i)Array.Resize(ref rake,positions.Capacity);
+            rake[i]=distance;
+            rakeEnd=Max(rakeEnd,i+1);
+        }
+
         public int Count => positions.Count;
         public IReadOnlyList<int> Triangles => triangles;
         public Finish FinishAt(int vertex) => (Finish)(int)parameters[vertex].z;
         public Vector4 Parameters(int vertex) => parameters[vertex];
         public Vector3 Position(int vertex) => positions[vertex];
         public void SetPosition(int vertex,Vector3 p) => positions[vertex]=p;
+        internal Color Pigment(int vertex) => colors[vertex];
         public void Tint(int vertex,Color hue,float amount) => colors[vertex]=Color.Lerp(colors[vertex],hue,amount);
+        internal float Station(int i)=>coordinates[i].w;
+        // UV1.w is the swim wave's physical station. Keep it intact. On
+        // opaque Coat vertices the spare vertex alpha blends the pigment
+        // station from UV1.w to the unrolled distance in UV1.z.
+        internal void CoatCoordinates(int i,Vector3 point,float amount)
+        {
+            var uv=coordinates[i];
+            coordinates[i]=new Vector4(Lerp(uv.x,point.x,amount),Lerp(uv.y,point.y,amount),point.z,uv.w);
+            var color=colors[i];
+            color.a=(byte)RoundToInt(255*(1-amount));
+            colors[i]=color;
+        }
         public BoneWeight WeightAt(int vertex) => weights[vertex];
         public void Rebind(int vertex,Skin skin) => weights[vertex]=skin.Weight;
         public int Point(Vector3 p, Color color, Skin skin, Finish finish, float u = 0, float v = 0, float detail = 0)
@@ -256,6 +284,7 @@ namespace Wildform
                     p=Vector3.Lerp(p,positions[i],local*Tints.Ease(0,.45f,furLength));
                 }
                 coordinates.Add(new Vector4(p.x,p.y,p.z,fitPigment?positions[i].z:p.z));
+                if(i<rakeEnd)positions[i]+=Vector3.forward*rake[i];
                 lo=Vector3.Min(lo,positions[i]);
                 hi=Vector3.Max(hi,positions[i]);
             }

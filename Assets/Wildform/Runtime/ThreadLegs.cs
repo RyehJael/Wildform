@@ -28,6 +28,7 @@ namespace Wildform
                 mesh.Tube(t=>Curve(a,arc,b,t),t=>Vector2.one*r*width*(1+.27f*Sin(t*PI)-.25f*t),
                     t=>Mix(dark,warm,.81f*Ease(.68f,.77f,t)*(1-Ease(.8f,.89f,t))),
                     t=>LinkSkin(l,(link+t)/3),Finish.Leg,16,12);
+                if(link<2)LinkCoat(mesh.Count-17*12,16,12);
             }
             if(stage<4) Span(start,l.knee,0,1.13f);
             if(stage<2) Span(l.knee,l.hock,1,.86f);
@@ -69,24 +70,6 @@ namespace Wildform
             mesh.Stem(p,p-Vector3.up*.53f*r,toe,r*.48f,r*.27f,dark,Colors.Ink,l.sole,Finish.Foot);
             mesh.Oval(toe,new Vector3(.371f,.34f,.681f)*r,dark,l.sole,Finish.Foot,
                 Quaternion.LookRotation(l.outward,Vector3.up),12,10);
-        }
-
-        void ChargedHoof(Vector3 anchor,Quaternion turn,float r,int joint,float rim)
-        {
-            float k=L(Branch.VoltHooves);
-            float radius=r*(.976f+rim*.17f);
-            var blue=Mix(Colors.Ink,Hex(0x4286ff),.74f);
-            for(int row=0;row<=genes[Branch.VoltHooves]/2;row++)
-            {
-                float at=.235f+.213f*row;
-                Vector3 Bolt(float f)
-                {
-                    float a=f*Tau;
-                    float y=at+.068f*Sin(7*a)+.034f*Sin(15*a);
-                    return anchor+turn*new Vector3(Cos(a)*radius*(.942f-at*.261f),y*r,(Sin(a)*1.09f-.147f)*radius*(1-at*.286f));
-                }
-                mesh.Tube(Bolt,t=>Vector2.one*(.036f+.023f*k)*r,t=>Mix(blue,Hex(0xbcffff),.5f+.5f*Sin(Tau*t*5)),_=>joint,Finish.Luminous,72,6);
-            }
         }
     }
 }

@@ -292,25 +292,6 @@ namespace Wildform
                         Vector3.right,w*.119f*Nap,.966f*Nap,joint,j*2.41f);
                 }
             }
-            if(style==Trait.Ears && Has(Branch.LeafEars))
-            {
-                float growth=L(Branch.LeafEars);
-                int pairs=2+genes[Branch.LeafEars];
-                for(int j=0;j<pairs;j++)
-                {
-                    float u=j/(float)(pairs-1);
-                    var root=Spine(.23f+.585f*u);
-                    float length=h*(.22f+.411f*growth)*(.84f+.16f*Sin(PI*u));
-                    var end=root+length*new Vector3(s*(1-.439f*u),.161f+.738f*u,.077f);
-                    var mid=Vector3.Lerp(root,end,.54f)+new Vector3(s*.082f,-.081f,.068f);
-                    var leaf=Mix(Hex(0x2a906f),Colors.Accent,.365f);
-                    mesh.Tube(t=>Curve(root,mid,end,t),
-                        t=>new Vector2(.129f,.042f)*h*Pow(Clamp01(Sin(t*PI)),.656f),
-                        t=>Mix(leaf,Colors.Glow,.783f*t*t),_=>joint,Finish.Feather,20,12,Vector3.up);
-                    mesh.Tube(t=>Curve(root,mid,end,t)+Vector3.back*.043f*h*Sin(PI*t),
-                        t=>Vector2.one*.012f*(1-t*t),_=>Colors.Glow,_=>joint,Finish.Enamel,16,6);
-                }
-            }
             if(style==Trait.Ears && Has(Branch.SplitEars))
             {
                 float growth=L(Branch.SplitEars);

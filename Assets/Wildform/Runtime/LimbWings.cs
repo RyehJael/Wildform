@@ -109,7 +109,11 @@ namespace Wildform
                     case Trait.BladeFins: BladeFin(p,s,rank,joint,tip); break;
                     case Trait.GillFrills: Frills(p,s,rank,joint,tip,mount,fitted); break;
                 }
-                Bud(part.Value,first,p);
+                // Returned blades and overlapping plates fit along their
+                // individual arches, outside ShapeFin's single axis.
+                if(part==Trait.GillFrills && (OrchardFrills || genes.AspectBranchOf(part.Value)==AspectBranch.Lightning))
+                    RecordBud(part.Value,first,p);
+                else Bud(part.Value,first,p);
                 if(lower && part!=Trait.BladeFins)
                 {
                     // Route the upper rays outboard before they turn up.
@@ -367,10 +371,17 @@ namespace Wildform
             int rays=3+genes[Trait.GillFrills];
             float mature=Ease(.2f,1,rank);
             var art=new SurfaceArt(genes,Trait.GillFrills);
+            if(art.Path==AspectBranch.Lightning)
+            {
+                GillPlates(art,s,rank,joint,tip,mount,fitted);
+                return;
+            }
             for(int j=0;j<rays;j++)
             {
                 float f=j/(float)(rays-1);
                 float arc=Lerp(Has(Trait.Mane)||Has(Trait.Shell)?.583f:.729f,.114f,f);
+                if(art.Path==AspectBranch.Orchard && j==rays-1)
+                    arc=Lerp(arc,Has(Trait.Shell)?.29f:.53f,art.Power);
                 if(genes.CanFly)arc=Lerp(.103f,-.422f,f);
                 float z=genes.CanFly?mount:Slide(ShoulderZ,Modifier.FinPosition);
                 var start=Surface(z+j*.012f,s>0?arc:PI-arc);

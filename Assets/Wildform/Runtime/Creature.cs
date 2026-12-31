@@ -30,16 +30,17 @@ namespace Wildform
 
         public Palette(Genome g)
         {
-            var affinity = g.Equipped(Slot.Affinity);
-            Element = affinity.HasValue ? (int)affinity.Value - (int)Trait.Fire + 1 : 0;
-            Intensity = affinity.HasValue ? g.Level(affinity.Value) : 0;
-            (int body, int ink, int accent, int glow, int eyes) = affinity switch {
-                Trait.Fire  => (0xf76b49,0x8d2545,0xeb3037,0xffcd55,0xff933f),
-                Trait.Frost => (0x81d8f1,0x405dab,0x378dfa,0xa4ffff,0x5bc5ff),
-                Trait.Bloom => (0x8edfa0,0x146765,0x239768,0xe6ff72,0x32e8c5),
-                Trait.Storm => (0x8995ce,0x332e72,0x514ec3,0xffee54,0xffce41),
-                Trait.Moon  => (0xc09bef,0x592977,0x894ce0,0xffb1fe,0xec84ff),
-                Trait.Sun   => (0xffc24c,0xb94d35,0xf88c22,0xfff7a6,0x4ee8cb),
+            var element=g.SkinAspect;
+            Element=(int)element;
+            Intensity=g.Equipped(Slot.Skin) is Trait skin?g.AspectRank(skin)/(float)Catalogue.MaxRank:0;
+            (int body, int ink, int accent, int glow, int eyes) = element switch {
+                Aspect.Fire  => (0xf76b49,0x8d2545,0xeb3037,0xffcd55,0xff933f),
+                Aspect.Frost => (0x81d8f1,0x405dab,0x378dfa,0xa4ffff,0x5bc5ff),
+                Aspect.Bloom when g.Has(Trait.Hide)=>(0x793e24,0x351b20,0xaa5a2a,0xfbb343,0xffbf42),
+                Aspect.Bloom => (0x8edfa0,0x146765,0x239768,0xe6ff72,0x32e8c5),
+                Aspect.Storm => (0x8995ce,0x332e72,0x514ec3,0xffee54,0xffce41),
+                Aspect.Moon  => (0xc09bef,0x592977,0x894ce0,0xffb1fe,0xec84ff),
+                Aspect.Sun   => (0xffc24c,0xb94d35,0xf88c22,0xfff7a6,0x4ee8cb),
                 _ when g.Has(Trait.Scales) => (0x5fc2b7,0x1c5372,0x299586,0xffd475,0x55e3ce),
                 _ when g.Has(Trait.Fur) => (0xecaa73,0x953e33,0xd78546,0xffe5a4,0x35e4c4),
                 _ => (0xfffdf7,0x586486,0x53b8b1,0xffd77d,0x42e8d2)
@@ -99,7 +100,7 @@ namespace Wildform
                 coat=Mix(Hex(0xebc891),Hex(0xb3733c),g.Level(Trait.Feathers)*.78f);
                 outline=Hex(0x372122); pigment=Hex(0x78432c); light=Hex(0xe3ad54);
             }
-            if(g.Has(Trait.Scales) && g.Has(Trait.Fire))
+            if(g.Has(Trait.Scales) && element==Aspect.Fire)
             {
                 float warmth=g.Level(Trait.Scales)*(.49f+.51f*Intensity);
                 coat=Mix(coat,Hex(0xa4341c),warmth*.93f);
@@ -108,7 +109,7 @@ namespace Wildform
                 light=Mix(light,Hex(0xffbc4d),warmth);
                 eyes=0xffca36;
             }
-            if(g.Has(Trait.Hide))
+            if(g.Has(Trait.Hide)) // Natural folds remain visible under the elemental layer.
             {
                 coat=Mix(coat,Hex(0x988e83),g.Level(Trait.Hide)*.71f);
                 outline=Mix(outline,Hex(0x483d37),g.Level(Trait.Hide));
@@ -142,11 +143,12 @@ namespace Wildform
                 if(Element==0)eyes=0x309a96;
             }
             // Structural colors follow the equipped traits, even on a mixed body.
-            // Strong affinities still influence the plumage and hide.
+            // Skin pigments remain visible beneath style colors.
+            float energy=Intensity;
             void Tint(Branch part, int surface, int dark, int highlight, int shine, int iris)
             {
                 if(g[part]==0)return;
-                float w=(.46f+.54f*g[part]/Catalogue.MaxRank)*(1-.67f*g.Level(affinity??Trait.Fire));
+                float w=(.46f+.54f*g[part]/Catalogue.MaxRank)*(1-.67f*energy);
                 coat=Mix(coat,Hex(surface),w);
                 outline=Mix(outline,Hex(dark),w);
                 pigment=Mix(pigment,Hex(highlight),w);
@@ -185,11 +187,48 @@ namespace Wildform
             var iris=Mix(Hex(eyes),Green(Hex(0xd3af4c)),green*(1-.8f*Intensity));
             iris=Mix(iris,Amber(0xd67919),amber);
             iris=Mix(iris,Dark(0x644939),melanin);
+            if(element!=Aspect.None && g.Equipped(Slot.Skin) is Trait surface)
+            {
+                // Tint the ground between the new folds, including the face
+                // and ankle where rigid facets would obstruct a joint.
+                var art=new Creature.SurfaceArt(g,surface);
+                var ground=art.Paint(element==Aspect.Frost?.51f:.33f);
+                if(surface==Trait.Hide && element==Aspect.Bloom)ground=Hex(0x573222);
+                if(surface==Trait.Sleek && art.Path==AspectBranch.Lightning)
+                {
+                    coat=Mix(coat,art.Ink,art.Power);
+                    outline=Mix(outline,art.Ink,art.Power);
+                    pigment=Mix(pigment,art.Body,art.Power);
+                    light=Mix(light,art.Light,art.Power);
+                    iris=Mix(iris,Hex(0xff961c),art.Power);
+                }
+                if(surface==Trait.Scales && art.Path==AspectBranch.Orchard)
+                {
+                    ground=Mix(ground,Hex(0x194435),art.Power);
+                    coat=Mix(coat,Hex(0x25472d),art.Power);
+                    outline=Mix(outline,Hex(0x062939),art.Power);
+                    iris=Mix(iris,Hex(0x98dcff),art.Power);
+                    light=Mix(light,Hex(0x58e5ff),art.Power);
+                }
+                if(surface==Trait.Sleek && art.Path==AspectBranch.Orchard)
+                {
+                    // Pale waxy tegument between the petals, with contrasting
+                    // plum sockets and the bright pale green of the ovary.
+                    ground=Mix(ground,Hex(0xffdbd9),art.Power);
+                    outline=Mix(outline,Hex(0x590e30),art.Power);
+                    iris=Mix(iris,Hex(0xc2ffd9),art.Power);
+                }
+                coat=Mix(coat,ground,art.Strength*(.44f+.23f*art.Power));
+            }
             Base = coat;
             Belly = Mix(Hex(0xfff7ed), Base, .11f+.42f*g.Level(Trait.Nocturnal));
             if(g.Has(Trait.Sleek)) Belly=Mix(Belly,Hex(0xc6d4df),g.Level(Trait.Sleek));
+            if(g.AspectBranchOf(Trait.Sleek)==AspectBranch.Lightning)
+                Belly=Mix(Belly,outline,g.AspectBranchRank(Trait.Sleek)/(float)AspectBranches.MaxRank);
             if(g.Has(Trait.Hide)) Belly=Mix(Belly,coat,.86f*g.Level(Trait.Hide));
             if(g.Has(Trait.Scales)) Belly=Mix(Belly,Hex(Element==1?0xd79752:0xd5bd7c),.8f);
+            if(g.AspectBranchOf(Trait.Scales)==AspectBranch.Orchard)
+                Belly=Mix(Belly,Hex(0x475725),g.AspectBranchRank(Trait.Scales)/(float)AspectBranches.MaxRank);
             if(g.Has(Trait.Feathers) && Element==1) Belly=Hex(0xffbe46);
             if(g[Branch.BluntMuzzle]>0)Belly=Mix(Belly,Hex(0x806149),.88f);
             if(g[Branch.FelineMuzzle]>0)Belly=Mix(Belly,Hex(0xe9c492),.143f*g[Branch.FelineMuzzle]);
@@ -350,8 +389,12 @@ namespace Wildform
             jaw=Joint("Jaw",hinge,head);
             PlanBodyAspect();
             Torso();
+            if(genes.AtSocket(Slot.Skin) is Trait skin && genes.AspectRank(skin)>0)
+                coatGrowth=new CoatGrowth(this,skin);
             faceFirst=mesh.Count;
             Face();
+            // Cheek pigment follows the loft in its original coordinates.
+            var orbital=OrchidLip?pivots[eyes[1]]:Vector3.zero;
             Crown();
             Muzzle();
             SkullDetails();
@@ -375,6 +418,7 @@ namespace Wildform
             fitLobes |= Has(Trait.DiscBody) && Power(Trait.Fins)>0;
             fitLobes |= Has(Trait.VeiledFins);
             fitLobes |= rorqual>0 && Has(Trait.BladeFins);
+            fitLobes |= OrchardFrills;
             fitLobes |= FittedFins && (Has(Trait.BladeFins) || Has(Trait.Fins) || Has(Trait.GillFrills));
             if(Has(Trait.MothWings) && !fitMoth) Flanks(false,true);
             if(!fitLobes) Flanks();
@@ -397,6 +441,12 @@ namespace Wildform
             else MeasureBelly();
             // Fit the last rows around the actual limb and fin sockets.
             if(Has(Trait.Quills)) PufferQuills();
+            if(Has(Trait.Plates) && FloweringRidge)
+            {
+                OrchardRidge(new SurfaceArt(genes,Trait.Plates),L(Branch.RidgeArmor));
+            }
+            GrowSkin();
+            if(OrchidLip)OrchidCheeks(orbital);
             if(Has(Trait.FlowMane)) FlowingMane();
             if(Has(Trait.Mane) || Has(Trait.FlowMane))ManeTrail();
             if(genes.AspectCount>0 || details.Count>0)
@@ -405,6 +455,11 @@ namespace Wildform
             }
             Bounds=mesh.Fit(reshape ? WarpSkin : null,
                 fittedCount,reshape && mesh.Count>fittedCount ? LimbPigment : null,hasProfile,Nap);
+            if(tailStart>0)
+            {
+                ProjectStock(stock);
+                if(brushes!=null)foreach(var brush in brushes)ProjectStock(brush);
+            }
             if(genes.AspectCount>0)
             {
                 // Each part builds its own Aspect in its anatomical frame.
@@ -479,20 +534,26 @@ namespace Wildform
             material.SetVector("_Structure",new Vector4(L(Trait.Chromatophores),L(Trait.RaptorFeet),headRank,L(Trait.EquineHead)));
             SetSurface(material);
             material.SetVector("_Hide",new Vector4(L(Trait.Fur),L(Trait.Scales),L(Trait.Stripes),L(Trait.Spots)));
-            material.SetVector("_Magic",new Vector4(Colors.Element,Colors.Intensity,rear,nose));
+            material.SetVector("_Magic",new Vector4(Colors.Element,Colors.Intensity*(RootedHide?.32f:1),rear,nose));
             material.SetVector("_Traits",new Vector4(L(Trait.Insulation),L(Trait.Poison),L(Trait.Nocturnal),L(Trait.Heatproof)));
             material.SetVector("_Ecology",new Vector4(L(Trait.Regrowth),L(Trait.Amphibious),L(Trait.Paws),L(Trait.Bulk)));
             material.SetVector("_Accent",Colors.Accent);
             material.SetVector("_Ink",Colors.Ink);
             material.SetVector("_Glow",Colors.Glow);
-            material.SetVector("_Belly",Colors.Belly);
+            material.SetVector("_Belly",RootedHide?
+                Mix(Colors.Belly,Hex(0x663821),Power(Trait.Hide)*L(Trait.Hide)):Colors.Belly);
             material.SetVector("_BasePigment",Colors.Base);
             var vision=genes.Equipped(Slot.Eyes);
-            material.SetVector("_Vision",new Vector4(vision.HasValue?Catalogue.RowOf(vision.Value)+1:0,SlotRank(Slot.Eyes),0,L(Trait.Streamlined)));
+            // The continuous bridge can carry its own grain. Send its owner
+            // separately so no material IDs interpolate across the cheek.
+            material.SetVector("_Vision",new Vector4(vision.HasValue?Catalogue.RowOf(vision.Value)+1:0,
+                SlotRank(Slot.Eyes),OrchardSnout?1+(int)Trait.Snout:0,L(Trait.Streamlined)));
             material.SetFloat("_Feline",felineRank);
             material.SetVector("_Coat",new Vector4(L(Trait.Feathers),L(Trait.Pebbled),L(Trait.Sleek),L(Trait.Hide)));
-            material.SetVector("_Evolution",new Vector4(L(Branch.PlateScales),L(Branch.MirrorScales),L(Branch.Magma),L(Branch.Embers)));
-            material.SetVector("_Climates",new Vector4(L(Branch.Aurora),L(Branch.Rime),L(Branch.WarningRings),L(Branch.ToxicStripes)));
+            float SkinPower(AspectBranch path)=>genes.Equipped(Slot.Skin) is Trait coat && genes.AspectBranchOf(coat)==path?
+                genes.AspectBranchRank(coat)/(float)AspectBranches.MaxRank:0;
+            material.SetVector("_Evolution",new Vector4(L(Branch.PlateScales),L(Branch.MirrorScales),SkinPower(AspectBranch.Caldera),SkinPower(AspectBranch.Phoenix)));
+            material.SetVector("_Climates",new Vector4(SkinPower(AspectBranch.Aurora),SkinPower(AspectBranch.Glacier),L(Branch.WarningRings),L(Branch.ToxicStripes)));
             material.SetVector("_Enchantment",new Vector4(L(Trait.Runic),L(Trait.CrystalSkin),L(Trait.Dusting),0));
             material.SetVector("_Pigments",new Vector4(L(Trait.Verdant),L(Trait.Melanism),L(Trait.Amber),0));
             material.SetVector("_Wild",new Vector4(L(Branch.Patchwork),L(Branch.JewelPlumes),L(Branch.BluntMuzzle),L(Branch.RidgeArmor)));
@@ -557,7 +618,9 @@ namespace Wildform
         {
             Vector4 Motif(Modifier scale,Modifier shift,Modifier hue)
                 =>new(1/genes.Scale(scale),genes[shift]*.047f,genes[hue]*(5*Deg2Rad),0);
-            target.SetVector("_AffinityEdit",Motif(Modifier.AffinityScale,Modifier.AffinityShift,Modifier.AffinityHue));
+            var dye=Motif(Modifier.AffinityScale,Modifier.AffinityShift,Modifier.AffinityHue);
+            dye.w=genes.Equipped(Slot.Skin) is Trait skin?1+(int)skin:0;
+            target.SetVector("_AffinityEdit",dye);
             target.SetVector("_FrostingEdit",Motif(Modifier.FrostingScale,Modifier.FrostingShift,Modifier.FrostingHue));
             target.SetVector("_WarningEdit",Motif(Modifier.WarningScale,Modifier.WarningShift,Modifier.WarningHue));
             target.SetVector("_StarEdit",Motif(Modifier.StarScale,Modifier.StarShift,Modifier.StarHue));

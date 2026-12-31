@@ -32,7 +32,8 @@ namespace Wildform
             return profile switch {
                 EarProfile.Round or EarProfile.Fan=>Conchs(row,rank,profile==EarProfile.Fan),
                 EarProfile.Long or EarProfile.Tufted=>Spires(row,rank,profile==EarProfile.Tufted),
-                EarProfile.Split or EarProfile.Leaf=>Sprays(row,rank,profile==EarProfile.Split),
+                EarProfile.Split=>sprayGrowth[row][rank],
+                EarProfile.Pointed when family==Aspect.Bloom=>leafGrowth[row-6][rank],
                 _=>pinnaGrowth[row][rank<5?rank:profile==EarProfile.Frilled?7:profile==EarProfile.Lateral?6:5]
             };
         }

@@ -15,6 +15,9 @@ namespace Wildform
             float rank=L(part);
             int stage=genes.AspectBranchOf(part)==AspectBranch.Aurora?genes.AspectBranchRank(part):0;
             bool locks=part==Trait.Mane && genes[part]==5;
+            // On an unfurled collar the trailing row becomes the curved
+            // undersides of the outer leaves, rooted directly at the nape.
+            if(locks && style.Family==Aspect.Bloom && style.Path==AspectBranch.None && style.Stage>=3)return;
             bool plume=style.Stage>=3 && stage==0 && style.Family!=Aspect.Bloom &&
                 (style.Family!=Aspect.Frost || style.Path==AspectBranch.Snowfall) &&
                 style.Path is not (AspectBranch.Eclipse or AspectBranch.Daybreak);
@@ -26,6 +29,10 @@ namespace Wildform
             float flow=genes[Modifier.HairFlow]/16f;
             float volume=Sqrt(genes.Scale(Modifier.HairVolume));
             var poll=pivots[head];
+            // The long temple locks are built after the skull is fitted.
+            // Start them at the same parting as the underlying cheek hair.
+            if(locks && mantleParting is float seam)
+                poll.z=Max(poll.z,Skull(new Vector3(0,this.lift,seam)).z);
             float top=Reshape(Surface(.14f,PI*.5f)).y;
             float crest=Max(.21f,Reshape(Surface(Occiput,PI*.5f)).y-poll.y);
             float wide=Max(.17f,Abs(Reshape(Surface(Occiput,0)).x-poll.x));

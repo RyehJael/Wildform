@@ -72,8 +72,9 @@ namespace Wildform.EditorTools
             {
                 if (!ok) throw new InvalidOperationException(message);
             }
-            var traits = (Trait[])Enum.GetValues(typeof(Trait));
-            Check(traits.Length == Catalogue.Items.Length && Catalogue.Groups.Length==Catalogue.Pages.Length && Catalogue.Groups.Sum(g=>g.Length)==traits.Length, "Missing trait data");
+            var ids = (Trait[])Enum.GetValues(typeof(Trait));
+            var traits=ids.Where(t=>Catalogue.Get(t).Slot!=Slot.Affinity).ToArray();
+            Check(ids.Length == Catalogue.Items.Length && Catalogue.Groups.Length==Catalogue.Pages.Length && Catalogue.Groups.Sum(g=>g.Length)==traits.Length, "Missing trait data");
             Check(Catalogue.Groups.SelectMany(group=>group).Distinct().Count()==traits.Length,"Incomplete category layout");
             Check(Genome.TryDecode("101000000100000000000000000000",out var legacy) && legacy.Has(Trait.Ears),"Legacy save");
             Check(Genome.TryDecode(new string('0',83)+"5",out var earlier) && earlier[Trait.Countershade]==5,"84 trait save");
@@ -141,18 +142,19 @@ namespace Wildform.EditorTools
             }
             foreach(var part in Catalogue.Groups.SelectMany(group=>group))
             {
+                if(Catalogue.Get(part).Slot==Slot.Skin)CheckPathArt(part+"Paths");
                 if(part!=Trait.CranialBlade && Catalogue.Get(part).Slot is not (Slot.Mouth or Slot.Feet))continue;
                 CheckPathArt(part+"Paths");
                 foreach(var option in Branches.For(part))CheckPathArt(option.Id+"Paths");
             }
             foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
-                "PointedEarPaths","LeafEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
+                "PointedEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
                 "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
                 "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
                 "FlipperFinPaths","PaddleFinPaths","FrillFinPaths","MantleFinPaths",
                 "VeiledFinPaths","ForkedTailPaths",
                 "SpinesPaths","CrystalSpinesPaths","QuillRowsPaths","QuillsPaths","DorsalFinPaths","WhaleDorsalPaths",
-                "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","FungalPlatesPaths","SailPaths","VeilFinsPaths",
+                "PlatesPaths","KitePlatesPaths","RidgeArmorPaths","SailPaths","VeilFinsPaths",
                 "ShellPaths","ThornShellPaths","ScuteShellPaths","SeaShellPaths","SeaThornShellPaths","SeaScuteShellPaths",
                 "TailPaths","TaperTailPaths","SpadeTailPaths","SpiritTailsPaths","PlumeTailPaths",
                 "SilkenTailPaths","TuftTailPaths","CrescentTailPaths","FanTailPaths","FlukeTailPaths"})
@@ -161,6 +163,7 @@ namespace Wildform.EditorTools
             Check(variations && variations.width*WildformGame.VariationRows*4==variations.height*WildformGame.VariationColumns*5,
                 "Variation portraits need to be rendered.");
             CheckExamples();
+            SkinAspectValidation.CheckSaves();
             BranchValidation.CheckRules();
             AspectValidation.Rules();
             AspectBranchValidation.Rules();
@@ -169,7 +172,7 @@ namespace Wildform.EditorTools
             ShapeValidation.Rules();
             AttachmentSlotValidation.Run();
             var path = new Lineage();
-            foreach (var trait in new[]{Trait.Horn,Trait.Tail,Trait.Horn,Trait.Fire,Trait.Length,Trait.Fangs})
+            foreach (var trait in new[]{Trait.Horn,Trait.Tail,Trait.Horn,Trait.Hide,Trait.Length,Trait.Fangs})
                 path.Record(path.Current.With(trait,path.Current[trait]+1));
             Check(path.Current[Trait.Horn]==2 && path.Current.Growth==6,"Example path");
             path.Record(path.Current.With(Trait.Trunk,1));
@@ -204,6 +207,8 @@ namespace Wildform.EditorTools
             Validate();
             ShapeValidation.Replay();
             ShapeValidation.Stages();
+            SkinAspectValidation.Check();
+            TailSkinValidation.Check();
             ShellValidation.Run();
             ShapeValidation.Models();
             BranchValidation.CheckModels();
@@ -252,7 +257,13 @@ namespace Wildform.EditorTools
                 foreach(string file in new[]{"Designs.txt","Gallery.jpg","Aurelith.jpg","Aspects.jpg","Crowns.jpg","Colors.jpg","Segments.jpg",
                     "Blade-Crest-Stages.jpg","Blade-Aspects.jpg","Hatchet-Aspects.jpg","Twin-Aspects.jpg",
                     "Blade-Growth.jpg","Hatchet-Growth.jpg","Twin-Growth.jpg","Crest-Garden.jpg",
-                    "Puffer-Spines.jpg",
+                    "Puffer-Spines.jpg","Vespertine.jpg","Vespertine-Views.jpg","Vespertine-Stages.jpg","Vespertine-Layers.jpg",
+                    "Velisca.jpg","Velisca-Views.jpg","Velisca-Stages.jpg",
+                    "Nereth.jpg","Nereth-Views.jpg","Nereth-Stages.jpg","Nereth-Layers.jpg","Nereth-Detail.jpg",
+                    "Vaulith.jpg","Vaulith-Views.jpg","Vaulith-Stages.jpg",
+                    "Tail-Skins.jpg","Tail-Styles.jpg","Bloom.jpg","Ears-Stages.jpg","Plates-Stages.jpg",
+                    "Skin-Contours.jpg","Fur-skin.jpg","Scales-skin.jpg","Feathers-skin.jpg","Sleek-skin.jpg",
+                    "Hide-skin.jpg","Chromatophores-skin.jpg","Pebbled-skin.jpg","CrystalSkin-skin.jpg",
                     "Thaloryn - Fire.wildform","Thaloryn-Comparison.jpg",
                     "ShellStages.png","ShellViews.png","ShellAspects.jpg","BackAspects.jpg","SideAspects.jpg","EarAspects.jpg","FanEarAspects.jpg",
                     "FeatheredRest.jpg","FeatheredFlight.jpg","MembraneRest.jpg","MembraneFlight.jpg","VeinedRest.jpg","VeinedFlight.jpg",

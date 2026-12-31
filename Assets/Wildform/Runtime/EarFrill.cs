@@ -144,6 +144,177 @@ namespace Wildform
                     t=>Mix(art.Ink,edge,Ease(.05f,.84f,t)),Bind,Finish.Enamel,32,8,Vector3.forward);
                 DetailRange(start,Detail.Helix,6f*j/gaps,drift);
             }
+
+            if(art.Path==AspectBranch.Orchard)UnfurlFrill(first,s,seat,joint,size,art);
+        }
+
+        // The pleated web gathers into a spotted throat as its three broad
+        // lobes open. Each lip has its own midrib and follows a different
+        // curve through space so air remains between the unfurled ribbons.
+        void UnfurlFrill(int first,int s,Vector3 seat,int joint,float size,SurfaceArt art)
+        {
+            float p=art.Power;
+            float gather=Ease(.03f,.81f,p);
+            float turn=Ease(.36f,1,p);
+            float bloom=Ease(.1f,.82f,p);
+            float spread=size*(.87f+.75f*p);
+            var cream=Hex(0xfff4dc);
+            var blush=Hex(0xffd6da);
+            var rose=Hex(0xd6698b);
+            var red=Hex(0x93244a);
+            var plum=Hex(0x300727);
+            for(int i=first;i<mesh.Count;i++)
+            {
+                var d=mesh.Position(i)-seat;
+                d.x*=1-.79f*gather;
+                d.y*=1-.76f*gather;
+                d.z*=1-.68f*gather;
+                mesh.SetPosition(i,seat+d);
+                mesh.Tint(i,Mix(red,cream,Ease(-.13f,.083f,d.y)),.85f*gather);
+            }
+
+            // Preserve the plane of the fan beyond the skull. In particular
+            // a narrow forehead should not pinch the returning loops flat.
+            var frame=hasProfile?Skull(seat):BodyMap(seat);
+            float space=Clamp01((frame.y-.16f)/(spread*genes.Scale(Modifier.EarWidth)));
+            float reach=1+.012f*s;
+            const int rows=92,sides=56;
+            for(int lobe=0;lobe<3;lobe++)
+            {
+                float phase=lobe*2.1f+s*.24f;
+                float fan=lobe==0?.87f:lobe==1?.12f:-.55f;
+                var bud=new Vector3(Cos(fan),Sin(fan),.23f)*(.98f-.098f*lobe);
+                // The upper blade unwinds from a tight crook, the middle
+                // hooks back into the gap, the last sweeps down and behind.
+                Vector3 Arc(float t)
+                {
+                    var hinge=lobe switch {
+                        0=>new Vector3(.677f,.496f+.071f*s,.169f),
+                        1=>new Vector3(.782f,.045f-.044f*s,-.093f),
+                        _=>new Vector3(.37f,-.169f,.602f)
+                    };
+                    var stem=lobe switch {
+                        0=>new Vector3(.322f,.295f,.057f),
+                        1=>new Vector3(.306f,.133f,-.123f),
+                        _=>new Vector3(.216f,.041f,.323f)
+                    };
+                    var tangent=lobe switch {
+                        0=>new Vector3(.089f,.274f,.105f),
+                        1=>new Vector3(.233f,.13f,.089f),
+                        _=>new Vector3(.151f,.036f,.201f)
+                    };
+                    var end=lobe switch {
+                        0=>new Vector3(.948f,.493f+.071f*s,.098f),
+                        1=>new Vector3(1.128f,.167f,.173f),
+                        _=>new Vector3(.545f,-.63f,1.027f)
+                    };
+                    var curl=lobe switch {
+                        0=>new Vector3(-.085f,.009f,-.093f),
+                        1=>new Vector3(-.05f,-.064f,.069f),
+                        _=>new Vector3(-.16f,-.294f,.227f)
+                    };
+                    Vector3 curve;
+                    if(t<=.56f)curve=Curve(Vector3.zero,stem,hinge-tangent,hinge,t/.56f);
+                    else if(lobe==2)curve=Curve(hinge,hinge+.786f*tangent,end-curl,end,(t-.56f)/.44f);
+                    else
+                    {
+                        // Roll the edge up over a second fold. The narrow
+                        // ends return towards their own base like a scroll.
+                        var crest=lobe==0?new Vector3(.884f,.73f+.071f*s,.268f):new Vector3(1.031f,.344f,.036f);
+                        var tip=lobe==0?new Vector3(.149f,-.029f,-.046f):new Vector3(.117f,.015f,.028f);
+                        curve=t<=.81f?Curve(hinge,hinge+.446f*tangent,crest-tip,crest,(t-.56f)/.25f)
+                            :Curve(crest,crest+.76f*tip,end-curl,end,(t-.81f)/.19f);
+                    }
+                    var line=Vector3.Lerp(bud*t,curve,Lerp(gather,turn,Ease(.43f,.95f,t)));
+                    line.x*=reach;
+                    if(line.y<0)line.y*=space;
+                    return line;
+                }
+
+                int start=mesh.Count;
+                Skin Bind(float t)=>new Skin(head,joint,Ease(.011f,.24f,t));
+                for(int i=0;i<=rows;i++)
+                {
+                    int at=mesh.Count;
+                    float t=i/(float)rows;
+                    var center=Arc(t)*spread;
+                    center.x-=size*.104f*(1-Ease(0,.28f,t));
+                    var axis=(Arc(Min(1,t+.004f))-Arc(Max(0,t-.004f))).normalized;
+                    var across=Vector3.Cross(Vector3.forward,axis).normalized;
+                    float roll=.26f*Cos(6*t+phase)+bloom*((lobe==1?-1:1)*2.28f*t+
+                        .69f*Sin(11*t+phase)-.25f);
+                    across=across*Cos(roll)+Vector3.Cross(axis,across)*Sin(roll);
+                    var face=Vector3.Cross(axis,across);
+                    float body=Pow(Max(0,Sin(PI*t)),.74f);
+                    float flare=Ease(.063f,.356f,t)*Ease(.694f,.398f,t);
+                    float span=size*(.23f+.074f*flare)*body*(1-.56f*t)*(.61f+.39f*bloom);
+                    if(lobe==2)span*=.82f;
+                    var bind=Bind(t);
+                    for(int j=0;j<sides;j++)
+                    {
+                        float u=Cos(Tau*j/sides),v=Sin(Tau*j/sides),x=Abs(u);
+                        float lip=Ease(.78f,.99f,x);
+                        float rim=Sin(27*t+phase+1.93f*u);
+                        float vein=Ease(.102f,.009f,x);
+                        float branch=Abs(Sin(12.3f*x-4.35f*t+.43f*Sin(6*t+2*u)));
+                        float lace=Ease(.46f,.02f,branch);
+                        float emboss=.14f*vein+.053f*lace+.16f*lip*rim;
+                        float cupping=.49f*x*x-.18f+.18f*Cos(7*t+5*u+phase);
+                        float depth=cupping+emboss+v*(.087f+.056f*vein);
+                        var d=center+Max(.0003f,span)*(across*(u*(1+.116f*lip*rim))+face*depth);
+                        d.x*=s;
+
+                        // Red vessels radiate from the throat and converge
+                        // again along the narrow wine-coloured returning lip.
+                        float fleck=Sin(72*t+1.6f*Sin(5*u+phase)+phase)*Cos(13*u+21*t+.24f*Sin(35*t));
+                        float spots=Ease(.28f,.65f,fleck)*Ease(.42f,.25f,t);
+                        var ivory=Mix(cream,blush,.24f+.63f*body+.09f*rim);
+                        var petal=Mix(ivory,rose,.17f*lip+.31f*lace);
+                        petal=Mix(petal,red,.43f*vein);
+                        petal=Mix(petal,plum,spots);
+                        petal=Mix(petal,Mix(plum,red,x*.34f),Ease(.48f,.77f,t+.064f*u));
+                        var colour=Mix(art.Paint(.39f+.36f*t),petal,bloom);
+                        mesh.Point(seat+d,colour,bind,Finish.Petal,u,v,t);
+                    }
+                    if(i>0)mesh.Band(at-sides,sides,s<0);
+                    if(i==0 || i==rows)mesh.Pole(at,sides,new Vector3(axis.x*s,axis.y,axis.z)*(i==0?-1:1));
+                }
+                DetailRange(start,Detail.Pinna,phase,spread*.087f);
+
+                // A petal exposes both faces as it rolls. Trace the veins
+                // along the actual folded surface with the same hinge and
+                // ripple as the tissue so they stay flush while listening.
+                Vector3 Tissue(float t,float u,int side)
+                {
+                    float index=Acos(u)*sides/Tau;
+                    if(side<0)index=sides-index;
+                    int k=(int)index,j=Min(rows-1,(int)(t*rows));
+                    int a=start+j*sides+k;
+                    return Vector3.Lerp(Vector3.Lerp(mesh.Position(a),mesh.Position(a+1),index-k),
+                        Vector3.Lerp(mesh.Position(a+sides),mesh.Position(a+sides+1),index-k),t*rows-j);
+                }
+                for(int side=-1;side<=1;side+=2)
+                {
+                    void Nerve(float from,float to,float angle)
+                    {
+                        float gauge=(angle==0?.0084f:.0052f)*size*bloom;
+                        int mark=mesh.Count;
+                        float Along(float k)=>Lerp(from,to,k);
+                        mesh.Tube(k=>Tissue(Along(k),angle*k*(1.71f-.71f*k),side),
+                            k=>Vector2.one*(gauge*(1-k*k)),
+                            k=>Mix(plum,red,.78f*k),k=>Bind(Along(k)),Finish.Petal,angle==0?65:26,5);
+                        DetailRange(mark,Detail.Pinna,phase,spread*.087f,from,to);
+                    }
+                    Nerve(.045f,.806f,0);
+                    for(int vein=0;vein<3;vein++)
+                    {
+                        float baseT=.091f+vein*.131f;
+                        Nerve(baseT,baseT+.316f,.91f);
+                        Nerve(baseT+.056f,baseT+.319f,-.85f);
+                    }
+                }
+            }
+            Mount(first,seat,Quaternion.identity,Vector3.one,joint);
         }
     }
 }

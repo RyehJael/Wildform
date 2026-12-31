@@ -13,6 +13,9 @@ namespace Wildform
         {
             var art=new SurfaceArt(genes,Trait.Plates);
             float kite=L(Branch.KitePlates), ridge=L(Branch.RidgeArmor);
+            // The first two Bloom stages use the ordinary budding scutes.
+            // As their seams split, the outer files unfold over the flanks.
+            if(FloweringRidge)return; // Fitted with other flank attachments.
             float end=HasSlot(Slot.Tail)?TailJoin():rear-.206f;
             bool poll=hasProfile && !HasSlot(Slot.Ears) && !HasSlot(Slot.Crown);
             float start=poll?Occiput:.121f;

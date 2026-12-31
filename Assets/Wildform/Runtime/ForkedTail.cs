@@ -28,6 +28,16 @@ namespace Wildform
                 var mount=new Vector4(Lerp(z,hinge,Ease(.78f,.925f,t)),0,0,Ease(.57f,.84f,t));
                 for(int j=0;j<BodySides;j++)waveVertices[first+j]=mount;
             }
+            // A kelp blade can sweep back over several joints. Keep the
+            // blade on its own ring as the travelling wave passes beneath it.
+            if(kelpSockets!=null)
+                foreach(var (first,end,source) in kelpSockets)
+                {
+                    var mount=waveVertices[source];
+                    mount.x=Lerp(mesh.Position(source).z,mount.x,mount.w);
+                    mount.w=1;
+                    for(int j=first;j<end;j++)waveVertices[j]=mount;
+                }
         }
 
         void BuildForkedTail(float join,int sides)
@@ -40,6 +50,7 @@ namespace Wildform
             tailExtension=Max(0,tailReach-reach);
             TailRings=60+RoundToInt(6*tailExtension);
             var art=tailArt;
+            float kelp=art.Path==AspectBranch.Orchard?art.Power:0;
             float span=(.47f+1.68f*rank)*Pow(genes.Scale(Modifier.TailSpread),.91f);
             // A very short tail still needs room to open behind the hips.
             float length=tailReach+Min(.77f,.126f*span)+Max(0,rear-join-.365f);
@@ -79,11 +90,12 @@ namespace Wildform
             var basePoint=Stalk(.925f);
             int fork=Joint("Fluke hinge",basePoint,tail[^1],true);
             float radius=Clamp(.074f+.101f*rank+.031f*span,.099f,.34f);
+            if(kelp>0)radius=Lerp(radius,.021f+.014f*rank+.004f*span,kelp);
             var from=new Vector3[sides];
             var start=new Vector3[sides];
             var radial=new Vector2[sides];
-            var tint=new Color[sides];
             tailStart=mesh.Count;
+            TailStock();
             float lever=Min(.337f,.21f*length);
             for(int j=0;j<sides;j++)
             {
@@ -93,7 +105,6 @@ namespace Wildform
                 var tangent=(p-Fit(Surface(join-.006f,a)))*(lever/.006f);
                 tangent.z=0;
                 start[j]=p+Vector3.forward*lever+Vector3.ClampMagnitude(tangent,.38f*(p-seat).magnitude);
-                tint[j]=BodyCoat(join,a,CoatAt(join,a));
             }
             float girth=Clamp(.51f*(from[0]-from[sides/2]).magnitude,radius,1.48f);
             float blend=Clamp(3*lever/length,.16f,.58f);
@@ -104,6 +115,7 @@ namespace Wildform
                 // Carry the shape of the lobes through the stock without
                 // changing the shared body ring or squeezing the hinge.
                 if(art.Strength>0)tap*=Lerp(1,art.Width(t),Ease(0,.32f,t)*Ease(.97f,.79f,t));
+                if(kelp>0)tap=Lerp(tap,Lerp(girth,radius,Pow(t,.59f)),kelp);
                 tap*=1-.92f*Ease(.96f,1,t);
                 return new Vector2(1,.93f)*tap;
             }
@@ -126,25 +138,25 @@ namespace Wildform
                         var last=end-(next.Point(d)-end)*(blend/.012f);
                         p=Curve(from[j],start[j],last,end,t/blend);
                     }
-                    var dye=Mix(tint[j],Colors.Base,.84f*Ease(.04f,.86f,t));
-                    float line=Pow(Abs(d.x),7);
-                    dye=Mix(dye,Colors.Ink,(.29f+.35f*line)*Ease(.16f,.91f,t));
                     if(art.Strength>0)
                     {
-                        float flute=art.Flute(t,Tau*j/sides);
-                        float rib=.118f*flute*art.Strength*Ease(.03f,.39f,t)*Ease(1,.87f,t);
-                        p+=(section.Point(d)-section.Point(Vector2.zero))*rib;
-                        float stop=.31f+.35f*t+.147f*d.y+.16f*flute;
-                        float coverage=art.Strength*Ease(.61f-.58f*art.Strength,1-.67f*art.Strength,t);
-                        dye=Mix(dye,art.Paint(stop),Max(art.RootDye(t),coverage));
+                        float phase=Tau*j/sides;
+                        float flute=.118f*art.Flute(t,phase)*art.Strength*Ease(.03f,.39f,t)*Ease(1,.87f,t);
+                        // The vine twists and swells under each pair of buds.
+                        // Its skin, including any braid or luminous pores,
+                        // comes from exactly the same sample as the trunk.
+                        if(kelp>0)
+                        {
+                            float roll=.091f*Cos(3*phase-10*t)+.071f*Pow(.5f+.5f*Cos(41*t),4);
+                            flute=Lerp(flute,roll*Ease(1,.93f,t),kelp*Ease(0,.15f,t));
+                        }
+                        p+=(section.Point(d)-section.Point(Vector2.zero))*flute;
                     }
-                    mesh.Point(Bind(p),dye,skin,Finish.Coat,d.x,d.y,t);
+                    mesh.Point(Bind(p),Colors.Base,skin,Finish.Coat,d.x,d.y,t);
                 }
                 mesh.Band(ring-sides,sides);
                 if(i==TailRings)mesh.Pole(ring,sides,section.Axis);
             }
-            if(art.Family!=Aspect.None)
-                DetailRange(tailStart,Detail.TailDock);
 
             foilRays=new int[2*ForkLinks+1];
             foilRays[0]=fork;
@@ -152,9 +164,11 @@ namespace Wildform
             {
                 int first=mesh.Count;
                 var curl=genes[side>0?Modifier.PortCurl:Modifier.StarboardCurl];
-                ForkVane(art,basePoint,side,span,mature,curl/16f);
+                if(kelp>0)KelpVane(art,basePoint,side,span,mature,curl/16f);
+                else ForkVane(art,basePoint,side,span,mature,curl/16f);
                 RecordBud(Trait.ForkedTail,first,basePoint);
             }
+            if(kelp>0)KelpTrain(art,rank,length);
             // The dock already follows the fitted meridians. Preserve the
             // cross-section of the flukes on narrow or flattened builds.
             mountedJoints??=new();

@@ -108,6 +108,11 @@ namespace Wildform
                 return seat+AspectBill(art,new Vector3(widthBase*w*Cos(angle)*(lower?(flat?.97f:.898f):1),
                     seam+heightBase*h*y-gap,-z),t,angle,lower);
             }
+            if(art.Path==AspectBranch.Orchard && !hooked && !probing && !flat)
+            {
+                OrchidBill(art,seat,BillPoint);
+                return;
+            }
             const int sides=40,rows=48;
             for(int layer=0;layer<2;layer++)
             {
@@ -180,6 +185,11 @@ namespace Wildform
         // the cranium. No plug or second sphere is needed at the muzzle root.
         void NasalDetails()
         {
+            if(OrchardSnout)
+            {
+                KelpMuzzle();
+                return;
+            }
             int first=mesh.Count;
             bool canine=Has(Trait.Snout) && bluntRank==0, reptile=Has(Branch.ArmoredJaw);
             bool equine=!canine && !reptile;

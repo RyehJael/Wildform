@@ -261,10 +261,15 @@ namespace Wildform
             if (differences==0 || differences>2) return;
             var delta=new Vector3[mesh.Count];
             // Same topology on consecutive ranks allows an exact vertex morph.
+            // Fixed follicles and ring indices survive a change of skin
+            // Aspect. A new cut of fur or a woven root network can reorder
+            // vertices and must still use its own growth sequence.
+            bool skinEdit=differences==1 && change is Trait coat && Catalogue.Get(coat).Slot==Slot.Skin &&
+                !RootedHide && !previous.RootedHide && genes.SameBasePart(before,coat);
             bool same=previous.model.vertexCount==mesh.Count && previous.trunkRings==trunkRings &&
-                (!change.HasValue || before.AspectOf(change.Value)==genes.AspectOf(change.Value)) &&
+                (skinEdit || (!change.HasValue || before.AspectOf(change.Value)==genes.AspectOf(change.Value)) &&
                 (profileEdit || differences==1 && change.HasValue && before.Has(change.Value) &&
-                    Has(change.Value) && change.Value!=Trait.Fur && before.Path(change.Value)==genes.Path(change.Value));
+                    Has(change.Value) && change.Value!=Trait.Fur && before.Path(change.Value)==genes.Path(change.Value)));
             bool matchFold=same;
             if(same)
             {

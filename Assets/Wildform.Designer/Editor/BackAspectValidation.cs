@@ -37,7 +37,6 @@ namespace Wildform.EditorTools
             Spines when variant.HasValue=>Quaternion.Euler(29,-49,0),
             Quills=>Quaternion.Euler(22,-54,0),
             Plates when variant==Branch.RidgeArmor=>Quaternion.Euler(38,-48,0),
-            Plates when variant==Branch.FungalPlates=>Quaternion.Euler(19,-46,0),
             Plates=>Quaternion.Euler(24,-58,0),
             Sail or VeilFins or DorsalFin=>Quaternion.Euler(11,-67,0),
             Mane=>Quaternion.Euler(12,-31,0),

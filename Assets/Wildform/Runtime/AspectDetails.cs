@@ -17,7 +17,7 @@ namespace Wildform
             Mane, ManeVeil, ManeLight, Vine, Glacier, Rime, Shadow,
             Quill, Patagium, Lobe, LobeGlass, FlightLine, FlightSilk,
             TailDock, TailLock, TailPlume, TailFiber, TailFoil, TailRay, TailRidge, TailBlade, TailScale, TailDust, Crown, Shell, ShellFilm, ShellPlate, Lava, Tempest,
-            Back, BackEdge, BackFilm, Side, SideEdge, SideFilm, Pinna, Helix, EarFilm, TideFilm }
+            Back, BackEdge, BackFilm, Side, SideEdge, SideFilm, Pinna, Helix, EarFilm, TideFilm, Cuticle, Bark }
         readonly List<(int start,int end,Detail type,float phase,float sway,float from,float to)> details=new();
         Material veil;
         float Power(Trait part)=>genes.AspectRank(part)/(float)Catalogue.MaxRank;
@@ -59,8 +59,7 @@ namespace Wildform
             if(details.Count==0 && surfaceSamples==null &&
                 !model.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord6))return;
             var field=new Vector4[mesh.Count];
-            // A single equipped tail owns all its surfaces. Leave the
-            // shared ring with the torso and the first dock bands solid.
+            // A translucent tail can grow around an opaque, living stock.
             bool aurora=tailArt.Path==AspectBranch.Aurora;
             // A single mesh may carry several crowns. Only the Aurora
             // owner sends its outer surfaces to the transparent pass.
@@ -72,6 +71,11 @@ namespace Wildform
                 glass|=Translucent(type) || type==Detail.Crown && start<end && Polar(start);
                 for(int i=start;i<end;i++)
                     field[i]=new Vector4((int)type,Lerp(from,to,Abs(mesh.Parameters(i).w)),phase,sway);
+            }
+            if(tailStart>0)
+            {
+                ClearStockMaterial(stock,field);
+                if(brushes!=null)foreach(var brush in brushes)ClearStockMaterial(brush,field);
             }
             if(surfaceSamples!=null)
             {

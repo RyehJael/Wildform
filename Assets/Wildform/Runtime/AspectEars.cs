@@ -5,12 +5,12 @@ namespace Wildform
 {
     // Derive the ear from its socket and the shape of the skull. No
     // extra setting or save field is needed. Also used by EarSurface.
-    public enum EarProfile { None, Pointed, Leaf, Split, Lateral, Round, Fan, Long, Frilled, Tufted }
+    // Shader profile 2 is the leafy form of Bloom on Pointed ears.
+    public enum EarProfile { None, Pointed, Split=3, Lateral, Round, Fan, Long, Frilled, Tufted }
 
     public sealed partial class Genome
     {
         public EarProfile FittedEar(Trait part)=>part switch {
-            Trait.Ears when this[Branch.LeafEars]>0=>EarProfile.Leaf,
             Trait.Ears when this[Branch.SplitEars]>0=>EarProfile.Split,
             Trait.Ears when this[Branch.HornBuds]>0 || this[Branch.BluntMuzzle]>0=>EarProfile.Lateral,
             Trait.Ears=>EarProfile.Pointed, Trait.RoundEars=>EarProfile.Round,
@@ -25,8 +25,9 @@ namespace Wildform
         EarProfile earProfile;
         SurfaceArt earArt;
 
+        bool LeafPinna=>earProfile==EarProfile.Pointed && earArt.Family==Aspect.Bloom;
         Vector4 EarStyle()=>earProfile==EarProfile.None?Vector4.zero:
-            new Vector4((int)earProfile,earArt.Strength,earArt.Power,1+(int)genes.Equipped(Slot.Ears).Value);
+            new Vector4(LeafPinna?2:(int)earProfile,earArt.Strength,earArt.Power,1+(int)genes.Equipped(Slot.Ears).Value);
 
         void AspectEar(int s,int index,Vector3 seat,int joint,Trait part,bool crown)
         {
@@ -44,11 +45,14 @@ namespace Wildform
                 case EarProfile.Round:
                     SculptRound(s,seat,joint,rank,crown,earArt);
                     break;
+                case EarProfile.Long when earArt.Path==AspectBranch.Orchard:
+                    KelpPinna(s,seat,joint,rank,earArt);
+                    break;
                 case EarProfile.Long:
                 case EarProfile.Tufted:
                     SculptSpire(s,seat,joint,rank,earProfile==EarProfile.Tufted,crown,earArt);
                     break;
-                case EarProfile.Leaf:
+                case EarProfile.Pointed when LeafPinna:
                 case EarProfile.Split:
                     SculptSpray(s,seat,joint,rank,earProfile==EarProfile.Split,crown,earArt);
                     break;
@@ -67,7 +71,7 @@ namespace Wildform
         {
             float tempo=earProfile switch {
                 EarProfile.Fan=>.69f, EarProfile.Lateral=>.79f, EarProfile.Round=>1.2f,
-                EarProfile.Long=>.85f, EarProfile.Leaf=>.94f, EarProfile.Frilled=>1.13f,
+                EarProfile.Long=>.85f, EarProfile.Pointed when LeafPinna=>.94f, EarProfile.Frilled=>1.13f,
                 EarProfile.Tufted=>1.18f, EarProfile.Split=>1.07f,_=>1
             };
             float time=age*tempo;
@@ -106,7 +110,7 @@ namespace Wildform
             var angles=earProfile switch {
                 EarProfile.Lateral=>new Vector3(3,11,6),EarProfile.Round=>new Vector3(5,10,4),
                 EarProfile.Long=>new Vector3(9,7,5),EarProfile.Fan=>new Vector3(4,9,3),
-                EarProfile.Tufted=>new Vector3(6,7,8),EarProfile.Leaf=>new Vector3(7,5,6),
+                EarProfile.Tufted=>new Vector3(6,7,8),EarProfile.Pointed when LeafPinna=>new Vector3(7,5,6),
                 EarProfile.Split=>new Vector3(5,10,6),EarProfile.Frilled=>new Vector3(4,7,6),
                 _=>new Vector3(7,6,8)
             };

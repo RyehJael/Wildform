@@ -129,10 +129,10 @@ namespace Wildform
             int shaft=TailRings;
             const int blade=52;
             TailRings+=blade;
+            this.stock=new Stock(tailStart-sides,sides,TailRings,shaft);
             var from=new Vector3[sides];
             var tangent=new Vector3[sides];
             var direction=new Vector2[sides];
-            var underside=new Color[sides];
             for(int j=0;j<sides;j++)
             {
                 float angle=Tau*j/sides;
@@ -143,7 +143,6 @@ namespace Wildform
                 // Limit the lever on very long stocks so the joining curve
                 // cannot overshoot the center of a narrow pelvis.
                 tangent[j]=p+Vector3.ClampMagnitude(run,.427f*(p-seat).magnitude)+Vector3.forward*(stock/3);
-                underside[j]=BodyCoat(seat.z,angle,CoatAt(seat.z,angle));
             }
             for(int ring=1;ring<=TailRings;ring++)
             {
@@ -168,7 +167,6 @@ namespace Wildform
                         p=Curve(from[j],tangent[j],control,root,t);
                         float keel=.035f*Sin(PI*t)*t*Pow(Abs(d.y),8);
                         p.y+=d.y*keel;
-                        coat=Mix(underside[j],coat,Ease(0,.718f,t));
                         if(designed)
                         {
                             // Ease into the dorsal keel without changing
@@ -179,7 +177,6 @@ namespace Wildform
                             float lift=flex*(.282f*ridge.Fold+.161f*ridge.Sweep);
                             p.x+=d.x*waist*lift;
                             p.y+=d.y*depth*(lift+flex*.184f*power*d.y*d.y);
-                            coat=Mix(coat,ridge.Color,grip*(.65f+.35f*t));
                             station=t;
                         }
                     }
@@ -239,9 +236,9 @@ namespace Wildform
                     mesh.Point(p,coat,skin,Finish.Coat,across,d.y,station);
                 }
                 mesh.Band(start-sides,sides);
-                // The first five rings blend ownership with the body.
-                if(designed)
-                    DetailRange(start,ring<=shaft?Detail.TailDock:Detail.TailFoil,.5f,.056f*scale*power*u);
+                // The flukes meet the skin-covered stock at the hinge.
+                if(designed && ring>shaft)
+                    DetailRange(start,Detail.TailFoil,.5f,.056f*scale*power*u);
             }
             if(art.Path==AspectBranch.Aurora)
                 for(int j=0;j<12;j++)

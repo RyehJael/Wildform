@@ -267,7 +267,7 @@ namespace Wildform.EditorTools
                     Check(new DesignStep(part,info.Id,by));
             }
             foreach(string bad in new[]{null,"","0P0","+P","-P00","-P109","-P999","+A1.0","+A1.7",
-                "+B0.0","-B1.13","+B12.1","+B1.01","+B2.","+B1","+S999","+M12.2","+M0.","+M0.000","+M8.999","+Z2","-P0 ","+M1.2.3","-M1.9999999"})
+                "+B0.0","-B1.13","+B15.1","+B1.01","+B2.","+B1","+S999","+M12.2","+M0.","+M0.000","+M8.999","+Z2","-P0 ","+M1.2.3","-M1.9999999"})
                 Require(!DesignStep.TryDecode(bad,out _),"invalid token "+bad);
             var history=new Lineage();
             var mirror=history.Current;
@@ -403,6 +403,62 @@ namespace Wildform.EditorTools
                 CompareStages(CranialBlade,style.Id.ToString(),rank=>crest.With(style.Id,rank));
             CheckSwimmerNeck(Form.All.Single(f=>f.Name=="Shark"));
             CheckSwimmerNeck(Variations.All.Single(f=>f.Name=="Dolphin"));
+            // The flowering ridge is fitted after the legs. Its scutes must
+            // still grow with the base stage even at full Orchard strength.
+            var garden=Variations.All.Single(f=>f.Name=="Vespertine").Genome;
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row).Where(part=>garden.Has(part)))
+                Require(Modifiers.For(part).Count<=3,"Vespertine details on "+part);
+            CompareStages(Plates,"Orchard ridge",rank=>garden.With(Plates,rank));
+
+            var orchid=Variations.All.Single(f=>f.Name=="Velisca").Genome;
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row).Where(part=>orchid.Has(part)))
+                Require(Modifiers.For(part).Count<=3,"Velisca details on "+part);
+            foreach(var edit in new Genome().StepsTo(orchid))
+                if(edit.Kind==EditKind.Shape)
+                    Require(Modifiers.For(edit.Part).Any(d=>d.Id==edit.Modifier),"Velisca hidden detail "+edit.Modifier);
+            // Each orchid surface must respond both to its host's stage
+            // and to the five steps of unfurling on the Orchard path.
+            foreach(var part in new[]{Beak,Barbels,FrilledEars,GillFrills})
+            {
+                CompareStages(part,"Orchard "+part,rank=>orchid.With(part,rank));
+                CompareStages(part,part+" unfurling",rank=>orchid.WithAspectBranch(part,AspectBranch.Orchard,rank));
+            }
+            var kelp=Variations.All.Single(f=>f.Name=="Nereth").Genome;
+            Require(kelp.Swims && !kelp.CanFly && !kelp.AtSocket(Slot.Legs).HasValue,"Nereth swimming rig");
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row).Where(part=>kelp.Has(part)))
+                Require(Modifiers.For(part).Count<=3,"Nereth details on "+part);
+            foreach(var edit in new Genome().StepsTo(kelp))
+                if(edit.Kind==EditKind.Shape)
+                    Require(Modifiers.For(edit.Part).Any(d=>d.Id==edit.Modifier),"Nereth hidden detail "+edit.Modifier);
+            foreach(var part in new[]{Snout,LongEars,VeiledFins,ForkedTail})
+            {
+                CompareStages(part,"Kelp "+part,rank=>kelp.With(part,rank));
+                CompareStages(part,part+" Orchard",rank=>kelp.WithAspectBranch(part,AspectBranch.Orchard,rank));
+            }
+            CompareStages(Barbels,"Dew strands",rank=>kelp.With(Barbels,rank));
+            CompareStages(Barbels,"Dew growth",rank=>kelp.WithAspect(Barbels,Aspect.Bloom,rank));
+
+            var ray=Variations.All.Single(f=>f.Name=="Vaulith").Genome;
+            Require(ray.CanFly && !ray.AtSocket(Slot.Legs).HasValue && !ray.AtSocket(Slot.Feet).HasValue &&
+                ray[Branch.RayBody]>0 && ray[TailPairs]==1 && ray[EyePairs]==3,"Vaulith anatomy");
+            foreach(var edit in new Genome().StepsTo(ray))
+                if(edit.Kind==EditKind.Shape)
+                    Require(Modifiers.Supports(edit.Part,edit.Modifier) &&
+                        edit.Modifier is not (CoatHue or IrisHue or Saturation or Lightness),
+                        "Vaulith hidden detail or pigment "+edit.Modifier);
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row).Where(part=>ray.Has(part)))
+            {
+                Require(Modifiers.For(part).Count<=3,"Vaulith details on "+part);
+                // Skin has no separate attachment. Sample its embossed torso rings.
+                var region=part==Sleek?Streamlined:part;
+                CompareStages(region,"Vaulith "+part,rank=>ray.With(part,rank));
+                if(!Aspects.Supports(part))continue;
+                Require(ray.AspectOf(part)==Aspect.Storm && ray.AspectBranchOf(part)==AspectBranch.Lightning,
+                    "Vaulith local Storm on "+part);
+                CompareStages(region,part+" Lightning",rank=>ray.WithAspectBranch(part,AspectBranch.Lightning,rank));
+            }
+            CompareStages(Streamlined,"Ray body",rank=>ray.With(Branch.RayBody,rank));
+            CompareStages(WedgeHead,"Jackal head",rank=>ray.With(Branch.JackalHead,rank));
             Debug.Log($"Wildform base stage shapes passed. {count} transitions, {corresponding} normalized comparisons, "+
                 $"{count-corresponding} changes in vertex count.");
         }

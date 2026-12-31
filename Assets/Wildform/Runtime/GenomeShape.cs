@@ -75,8 +75,12 @@ namespace Wildform
             if(id==Modifier.BodyLength && Has(Trait.Length))return Trait.Length;
             if(id==Modifier.BodyThickness && Has(Trait.Bulk))return Trait.Bulk;
             Slot slot=Modifiers.SlotFor(id);
+            // Old surface edits travel with the skin effect. Unenchanted
+            // skins never reserve these bytes in a compact shape record.
+            if(slot==Slot.Affinity && Equipped(Slot.Skin) is Trait skin && AspectRank(skin)>0)
+                return skin;
             if(AtSocket(slot) is Trait fitted &&
-                (archive?Modifiers.WireSupports(fitted,id):Modifiers.Supports(fitted,id)))return fitted;
+                (archive?Modifiers.WireSupports(fitted,id):Modifiers.ReplaySupports(fitted,id)))return fitted;
             if(slot==Slot.Free && Modifiers.FreeOwner(id) is Trait trait && Has(trait))return trait;
             if(SharedFrame(id))
             {
@@ -111,7 +115,7 @@ namespace Wildform
         {
             if(!Has(part))return this;
             Genome changed=null;
-            foreach(var info in Modifiers.For(part))
+            foreach(var info in Modifiers.ReplayFor(part))
                 if(HasChanges(info.Id))
                     (changed??=Copy()).shape[(int)info.Id]=0;
             changed?.ReconcileShape(null);
@@ -131,7 +135,7 @@ namespace Wildform
                 var id=(Modifier)i;
                 // Preserve trunk dimensions when changing the frame. Other
                 // part-specific controls leave with their sockets.
-                if((replaced is Trait old && Modifiers.Supports(old,id) &&
+                if((replaced is Trait old && Modifiers.ReplaySupports(old,id) &&
                     !SharedFrame(id)) ||
                     !CanAdjust(id) || Absolute(id) && Default(id)==shape[i]-1)shape[i]=0;
             }
@@ -140,7 +144,7 @@ namespace Wildform
         bool SameShape(Genome other,Trait part)
         {
             if(!Has(part))return true;
-            foreach(var info in Modifiers.For(part))
+            foreach(var info in Modifiers.ReplayFor(part))
                 if(shape[(int)info.Id]!=other.shape[(int)info.Id])return false;
             return true;
         }

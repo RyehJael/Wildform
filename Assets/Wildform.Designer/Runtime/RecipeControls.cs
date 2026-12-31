@@ -58,7 +58,7 @@ namespace Wildform
                             g.AspectRank(part)==target.AspectRank(part)));
                     if(target.AspectBranchRank(part)>0 || g.AspectBranchRank(part)>0)
                         Checklist.Add(new RecipeItem(part,EditKind.AspectBranch,g.SameAspect(target,part)));
-                    foreach(var option in Modifiers.For(part))
+                    foreach(var option in Modifiers.ReplayFor(part))
                     {
                         var id=option.Id;
                         if(target.Owner(id)!=part || !target.HasChanges(id) && !(g.Has(part) && g.HasChanges(id)))continue;

@@ -209,6 +209,16 @@ namespace Wildform
             return Vector2.Lerp(natural,infused,growth)*taper;
         }
 
+        int[] HornRig(HornForm form,int side,Func<float,Vector3> axis)
+        {
+            var joints=new int[4];
+            joints[0]=head;
+            for(int i=1;i<joints.Length;i++)
+                joints[i]=Joint("Horn "+side+"."+i,axis(.08f+.31f*(i-1)),joints[i-1]);
+            (hornFlexors??=new()).Add((form,side,joints));
+            return joints;
+        }
+
         void CarveHorn(HornForm form,Func<float,Vector3> shaft,float width,float length,int side)
         {
             var art=new CrownArt(genes,form==HornForm.Swept?Trait.SweptHorns:Trait.Horn);
@@ -227,11 +237,7 @@ namespace Wildform
                 if(form==HornForm.Swept && HasSlot(Slot.Back))d.z*=.64f;
                 return shaft(t)+d*(flex*length);
             }
-            var joints=new int[4];
-            joints[0]=head;
-            for(int i=1;i<joints.Length;i++)
-                joints[i]=Joint("Horn "+side+"."+i,Axis(.08f+.31f*(i-1)),joints[i-1]);
-            (hornFlexors??=new()).Add((form,side,joints));
+            var joints=HornRig(form,side,Axis);
             Skin Bind(float t)=>Chain(joints,Ease(.061f,.294f,t)*t);
             Vector2 Section(float t)=>HornSection(form,art,t)*width;
             var natural=form==HornForm.Swept?Mix(Colors.Ink,Mouth,.43f):

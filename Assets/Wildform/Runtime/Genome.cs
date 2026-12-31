@@ -63,7 +63,7 @@ namespace Wildform
         public static int PartRows => (PartCount+PartColumns-1)/PartColumns;
         public static Trait PartAt(int tile) => (Trait)(tile<18?tile:tile+12);
         public static int TileFor(Trait trait) => (int)trait<18?(int)trait:(int)trait<30?-1:(int)trait-12;
-        public static readonly string[] Pages = { "Body", "Head", "Neck", "Eyes", "Ears", "Mouth", "Crown", "Legs", "Feet", "Tails", "Sides", "Back", "Skin", "Markings", "Affinity", "Traits" };
+        public static readonly string[] Pages = { "Body", "Head", "Neck", "Eyes", "Ears", "Mouth", "Crown", "Legs", "Feet", "Tails", "Sides", "Back", "Skin", "Markings", "Traits" };
         // Menu layout is independent of save IDs.
         public static readonly Trait[][] Groups = {
             new[] { Trait.Length, Trait.Bulk, Trait.Lithe, Trait.Upright, Trait.Sinuous, Trait.Streamlined, Trait.Mantled, Trait.Segmented, Trait.DiscBody, Trait.PuffBody },
@@ -80,7 +80,6 @@ namespace Wildform
             new[] { Trait.Spines, Trait.Shell, Trait.DorsalFin, Trait.Plates, Trait.Mane, Trait.Sail, Trait.FlowMane, Trait.VeilFins, Trait.Quills },
             new[] { Trait.Fur, Trait.Scales, Trait.Feathers, Trait.Pebbled, Trait.Sleek, Trait.Hide, Trait.Chromatophores, Trait.CrystalSkin },
             new[] { Trait.Stripes, Trait.Spots, Trait.Rosettes, Trait.Bands, Trait.Mask, Trait.Countershade, Trait.Runic, Trait.Dusting },
-            new[] { Trait.Fire, Trait.Frost, Trait.Bloom, Trait.Storm, Trait.Moon, Trait.Sun },
             new[] { Trait.Insulation, Trait.Poison, Trait.Nocturnal, Trait.Heatproof, Trait.Regrowth, Trait.Amphibious, Trait.Verdant, Trait.Melanism, Trait.Amber }
         };
         // Browser pages group related parts. Only two choices using the same
@@ -95,7 +94,11 @@ namespace Wildform
         };
 
         public static int PageOf(Trait part) => Array.FindIndex(Groups,page=>Array.IndexOf(page,part)>=0);
-        public static int RowOf(Trait part) => Array.IndexOf(Groups[PageOf(part)],part);
+        public static int RowOf(Trait part)
+        {
+            int page=PageOf(part);
+            return page<0?-1:Array.IndexOf(Groups[page],part);
+        }
         public static readonly Mutation[] Items = {
             new("Horn", Slot.Crown, "Gore", ActionType.Charge, "Lower a straight horn and charge."),
             new("Antlers", Slot.Crown, "Crown rush", ActionType.Charge, "Sweep forward with a branching crown."),
@@ -125,7 +128,7 @@ namespace Wildform
             new("Moon", Slot.Affinity, "Moonlight", ActionType.Pulse, "Call forth a halo of starlight."),
             new("Sun", Slot.Affinity, "Solar flare", ActionType.Pulse, "Radiate a flash of golden light."),
 
-            new("Cold resistance", Slot.Free, "Insulate", ActionType.Guard, "Trap warmth under a frost-tipped coat."),
+            new("Cold resistance", Slot.Free, "Insulate", ActionType.Guard, "Trap warmth under a pale, dense coat."),
             new("Poisonous", Slot.Free, "Toxic skin", ActionType.Pulse, "Warning colors signal toxic skin."),
             new("Nocturnal", Slot.Free, "Night sight", ActionType.Listen, "Blend into the dark with a dusky coat."),
             new("Heat resistance", Slot.Free, "Heat sink", ActionType.Guard, "Copper seams carry heat away."),
@@ -167,7 +170,7 @@ namespace Wildform
             new("Spirit tails", Slot.Tail, "Spirit fan", ActionType.Lash, "Unfurl up to nine flowing tails."),
             new("Tapered tail", Slot.Tail, "Constrict", ActionType.Lash, "Sweep a long tail to a fine point."),
             new("Crescent tail", Slot.Tail, "Propel", ActionType.Lash, "Thrust with a vertical, forked fin."),
-            new("Train of plumes", Slot.Tail, "Sun trail", ActionType.Lash, "Trail a train of bright curling feathers."),
+            new("Train of plumes", Slot.Tail, "Plume sweep", ActionType.Lash, "Trail a train of bright curling feathers."),
             new("Spade tail", Slot.Tail, "Tail strike", ActionType.Lash, "Swing a long tail with a bladed tip."),
             new("Membrane wings", Slot.Sides, "Downbeat", ActionType.Glide, "Stretch wing membranes over long ribs."),
             new("Blade fins", Slot.Sides, "Bank", ActionType.Glide, "Turn with a pair of swept fins."),
@@ -349,9 +352,11 @@ namespace Wildform
 
         public bool SameAspect(Genome other,Trait part) => aspects[(int)part]==other.aspects[(int)part];
 
-        public bool SamePart(Genome other,Trait part)
+        public bool SamePart(Genome other,Trait part)=>SameAspect(other,part) && SameBasePart(other,part);
+
+        internal bool SameBasePart(Genome other,Trait part)
         {
-            if(this[part]!=other[part] || aspects[(int)part]!=other.aspects[(int)part])return false;
+            if(this[part]!=other[part])return false;
             if(!SameShape(other,part))return false;
             foreach(var option in Branches.For(part))
                 if(this[option.Id]!=other[option.Id])return false;
@@ -449,7 +454,7 @@ namespace Wildform
         public Genome With(Branch id,int rank)
         {
             var path=Branches.Get(id);
-            if(path==null)return this;
+            if(path==null)return WithLegacyPath(id,rank);
             var parent=path.Parent;
             rank=Mathf.Clamp(rank,0,Catalogue.MaxRank);
             if(!Has(parent) || this[id]==rank)return this;
@@ -463,6 +468,14 @@ namespace Wildform
         public Genome With(Trait part, int rank)
         {
             rank = Mathf.Clamp(rank, 0, Catalogue.MaxRank);
+            // Old runtime callers can still apply a saved affinity edit.
+            if(Catalogue.Get(part).Slot==Slot.Affinity)
+            {
+                var skin=Equipped(Slot.Skin)??Trait.Sleek;
+                var element=LegacyElement(part);
+                if(rank==0 && LegacyRank(part)==0)return this;
+                return Equip(skin).WithAspect(skin,element,rank);
+            }
             if (this[part] == rank) return this;
             var next=Copy();
             var other=Conflict(part);
@@ -501,7 +514,10 @@ namespace Wildform
         // in the journal. Append new paths after those reserved positions.
         public static int SaveIndex(Trait part) =>
             part<Trait.ButtonSnout?(int)part:part==Trait.ButtonSnout?110:(int)part+3;
-        public static int SaveIndex(Branch path) => (int)path+(path<Branch.FungalPlates?0:2);
+        // Style slots 68 and 69 were the first plant paths. The former
+        // fungal style was the first ID after this gap (ID 68, slot 70).
+        const int PlantPathGap=68;
+        public static int SaveIndex(Branch path) => (int)path+((int)path<PlantPathGap?0:2);
         public static int SavedParts => Catalogue.Items.Length+3;
         // Keep imported WF1 designs byte-identical when no new sockets are in use.
         static int ReefParts => SaveIndex(Trait.Barbels);
@@ -520,11 +536,31 @@ namespace Wildform
         // its original parent until the entire record has been validated.
         const int RetiredCrestStyle=67;
         const int RetiredWingStyle=73;
-        static Trait StyleParent(int index)=>index switch {
-            RetiredCrestStyle=>Trait.CranialBlade,
-            RetiredWingStyle=>Trait.MothWings,
-            _=>Branches.Get((Branch)index).Parent
+        // These styles used to force an element even when their owner
+        // carried a different Aspect. Their original IDs are never reused.
+        static readonly (int id,Trait part,Aspect element)[] retiredElements={
+            (19,Trait.PlumeTail,Aspect.Fire),
+            (28,Trait.Ears,Aspect.Bloom),
+            (31,Trait.Wings,Aspect.Sun),
+            (68,Trait.Plates,Aspect.Bloom),
+            (69,Trait.TuftTail,Aspect.Fire),
+            (70,Trait.TuftTail,Aspect.Frost),
+            (74,Trait.Talons,Aspect.Fire),
+            (75,Trait.Hooves,Aspect.Storm)
         };
+        static Trait StyleParent(int index)
+        {
+            var path=Branches.Get((Branch)index);
+            if(path!=null)return path.Parent;
+            foreach(var entry in retiredElements)
+                if(entry.id==index)return entry.part;
+            return index switch {
+                RetiredCrestStyle=>Trait.CranialBlade,
+                RetiredWingStyle=>Trait.MothWings,
+                42 or 43=>Trait.Fire,44 or 45=>Trait.Frost,
+                _=>throw new ArgumentOutOfRangeException(nameof(index))
+            };
+        }
 
         // 'V' is outside the old alphabet. For a branching design, store a
         // pair of digits per eligible installed part, in permanent part order.
@@ -532,9 +568,11 @@ namespace Wildform
         string EncodeEffects(int width)
         {
             if(AspectCount==0)return "";
-            // Extended designs always pack effects, including unbranched ones.
+            // W adds the equipped skin to the packed list. V and the full
+            // positional layout keep their original byte-for-byte meaning.
+            bool skinEffect=Equipped(Slot.Skin) is Trait skin && AspectRank(skin)>0;
             // This keeps even a fully adjusted creature within the 512-byte envelope.
-            if(width==ReefParts && !Array.Exists(aspects,b=>b>CoreEffects))
+            if(!skinEffect && width==ReefParts && !Array.Exists(aspects,b=>b>CoreEffects))
             {
                 var plain=new char[width];
                 Array.Fill(plain,'0');
@@ -542,10 +580,11 @@ namespace Wildform
                     if(aspects[i]!=0)plain[SaveIndex((Trait)i)]=Alphabet[aspects[i]];
                 return new string(plain);
             }
-            var packed=new System.Text.StringBuilder("V");
+            var packed=new System.Text.StringBuilder(skinEffect?"W":"V");
             for(int i=0;i<aspects.Length;i++)
             {
-                if(ranks[i]==0 || !Aspects.WireSupports((Trait)i))continue;
+                if(ranks[i]==0 || !(Aspects.WireSupports((Trait)i) ||
+                    skinEffect && Catalogue.Get((Trait)i).Slot==Slot.Skin))continue;
                 packed.Append(Alphabet[aspects[i]/Alphabet.Length]);
                 packed.Append(Alphabet[aspects[i]%Alphabet.Length]);
             }
@@ -555,10 +594,12 @@ namespace Wildform
         bool ReadEffects(string codes)
         {
             int at=1;
+            bool skinEffect=codes[0]=='W';
             bool branched=false;
             for(int i=0;i<aspects.Length;i++)
             {
-                if(ranks[i]==0 || !Aspects.WireSupports((Trait)i))continue;
+                if(ranks[i]==0 || !(Aspects.WireSupports((Trait)i) ||
+                    skinEffect && Catalogue.Get((Trait)i).Slot==Slot.Skin))continue;
                 if(at+2>codes.Length)return false;
                 int high=Alphabet.IndexOf(codes[at++]),low=Alphabet.IndexOf(codes[at++]);
                 int code=high*Alphabet.Length+low;
@@ -566,6 +607,8 @@ namespace Wildform
                 branched|=code>CoreEffects;
                 aspects[i]=(byte)code;
             }
+            if(skinEffect)return at==codes.Length && Equipped(Slot.Skin) is Trait skin && AspectRank(skin)>0 &&
+                !Equipped(Slot.Affinity).HasValue;
             return (branched || PartWidth!=ReefParts) && at==codes.Length;
         }
 
@@ -665,23 +708,25 @@ namespace Wildform
             }
             if(fields.Length>=2)
             {
+                // Include retired siblings in the same exclusivity check as
+                // live styles, before projecting any of them into Aspects.
+                var styled=new bool[next.ranks.Length];
                 for(int i=0;i<fields[1].Length;i++)
                 {
                     int rank=fields[1][i]-'0';
                     if(rank<0 || rank>Catalogue.MaxRank)return false;
                     if(rank==0)continue;
-                    if(i==68 || i==69)
+                    if(i==PlantPathGap || i==PlantPathGap+1)
                     {
                         if(fields[0][111]!='5' || blossom!=0)return false;
                         blossom=rank;
-                        night=i==69;
+                        night=i==PlantPathGap+1;
                         continue;
                     }
-                    int index=i<68?i:i-2;
+                    int index=i<PlantPathGap?i:i-2;
                     var parent=StyleParent(index);
-                    if(!next.Has(parent) || !modern && fields[0][SaveIndex(parent)]!='5' || next.Path(parent)!=null)return false;
-                    // Path() cannot see a retired sibling in the same save.
-                    if(parent==Trait.CranialBlade && next.specializations[RetiredCrestStyle]!=0)return false;
+                    if(!next.Has(parent) || !modern && fields[0][SaveIndex(parent)]!='5' || styled[(int)parent])return false;
+                    styled[(int)parent]=true;
                     next.specializations[index]=(byte)rank;
                 }
             }
@@ -703,7 +748,7 @@ namespace Wildform
                 }
                 if(!extended)return false;
             }
-            if(fields.Length>=3 && fields[2].StartsWith("V",StringComparison.Ordinal))
+            if(fields.Length>=3 && fields[2].Length>0 && fields[2][0] is 'V' or 'W')
             {
                 if(!CompleteWidth(length) || !next.ReadEffects(fields[2]))return false;
             }
@@ -771,6 +816,15 @@ namespace Wildform
                 if(next.aspects[i]!=0 && !Aspects.Supports((Trait)i))next.aspects[i]=0;
             next.specializations[RetiredWingStyle]=0;
             next.specializations[RetiredCrestStyle]=0;
+            foreach(var (id,part,element) in retiredElements)
+            {
+                int stage=next.specializations[id];
+                if(stage==0)continue;
+                next.specializations[id]=0;
+                // Explicit Aspects and their paths always take precedence.
+                if(next.AspectOf(part)==Aspect.None)next=next.WithAspect(part,element,stage);
+            }
+            if(next.Equipped(Slot.Affinity) is Trait old)next.MigrateAffinity(old);
             if(modern)next.MigrateShape();
             genome=next.Measure();
             return true;
@@ -785,8 +839,14 @@ namespace Wildform
         {
             var result = new Genome();
             void Add(Trait trait) => result = result.With(trait, random.Next(1, 6));
+            // Keep the original seeded draw between Markings and Traits.
+            // Apply it to the skin, including its old style roll below.
             foreach (var group in Catalogue.Groups)
-                if (random.Next(100)<58) Add(group[random.Next(group.Length)]);
+            {
+                if(!varyShape && group[0]==Trait.Insulation && random.Next(100)<58)
+                    Add(Trait.Fire+random.Next(Aspects.All.Length));
+                if(random.Next(100)<58)Add(group[random.Next(group.Length)]);
+            }
             if(varyShape && !result.Equipped(Slot.Build).HasValue)
             {
                 var bodies=Catalogue.Groups[0];
@@ -796,7 +856,22 @@ namespace Wildform
             foreach(var group in Catalogue.Groups)
                 foreach(var part in group)
                 {
+                    if(!varyShape && part==Trait.Insulation && result.SkinAspect is Aspect.Fire or Aspect.Frost &&
+                        result.Equipped(Slot.Skin) is Trait coat && result.AspectRank(coat)==5 && random.Next(3)!=0)
+                    {
+                        int offset=result.SkinAspect==Aspect.Fire?0:2;
+                        result=result.With(Branch.Magma+offset+random.Next(2),random.Next(1,6));
+                    }
                     var paths=Branches.For(part);
+                    // The tuft lost its entire style menu. In seeded worlds
+                    // consume the old style and rank rolls so later parts
+                    // still draw from the same position in the sequence.
+                    if(!varyShape && part==Trait.TuftTail && paths.Length==0 &&
+                        result[part]==Catalogue.MaxRank && random.Next(3)!=0)
+                    {
+                        random.Next(2);
+                        random.Next(1,6);
+                    }
                     if(paths.Length>0 && (varyShape?result.Has(part) && random.Next(4)==0:
                         result[part]==Catalogue.MaxRank && random.Next(3)!=0))
                         result=result.With(paths[random.Next(paths.Length)].Id,random.Next(1,6));

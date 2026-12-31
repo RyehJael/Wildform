@@ -1,6 +1,6 @@
 # Wildform field guide
 
-Press **F** to open **Forms**. Press it again to switch between **Realistic** and **Mythical**. This guide covers 25 forms. The [eight additional recipes](Examples/README.md) show their exact settings and steps. To rebuild a form below by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
+Press **F** to open **Forms**. Press it again to switch between **Realistic** and **Mythical**. This guide covers 25 forms. The [twelve additional recipes](Examples/README.md) show their exact settings and steps. To rebuild a form below by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
 Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 
@@ -46,8 +46,7 @@ Membrane wings pivot above the forelegs. Follow the long fingers from the wrist 
 | Tails | Spade tail **5** |
 | Sides | Membrane wings **5** |
 | Back | Spines **4** |
-| Skin | Scales **4** |
-| Affinity | Fire **4** |
+| Skin | Scales **4** with Fire Aspect **4** |
 
 ## Elephant
 
@@ -83,10 +82,9 @@ At **Walk**, follow the head as the talons step through. At **Fly**, watch the l
 | Crown | Plume crest **5** |
 | Legs | Stilt legs **3** |
 | Feet | Talons **4** |
-| Tails | Train of plumes **5** → Flame train **5** |
+| Tails | Train of plumes **5** with Fire Aspect **5** |
 | Sides | Feather wings **5** |
-| Skin | Feathers **5** |
-| Affinity | Fire **5** |
+| Skin | Feathers **5** with Fire Aspect **5** |
 
 ## Snake
 
@@ -384,8 +382,7 @@ Select **Swim** or **Burst** and watch the wave travel from the shoulders to the
 | Tails | Tapered tail **5** at **1.7×** |
 | Sides | Blade fins **5** |
 | Back | Flowing mane **5** |
-| Skin | Scales **4** |
-| Affinity | Frost **4** |
+| Skin | Scales **4** with Frost Aspect **4** |
 | Traits | Amphibious **3** |
 
 ## Sauropod
@@ -470,7 +467,7 @@ Try Frost on the flukes, Bloom on the flippers and Sun on the dorsal fin. Turn t
 
 ## Specializations
 
-The 95 paths are available across 48 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
+The 83 styles are available across 45 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
 
 | Fitted part | Choose one path |
 | --- | --- |
@@ -493,20 +490,18 @@ The 95 paths are available across 48 upgrades. Arrows in the recipes show which 
 | Tusks | Curled tusks · Blade tusks |
 | Feelers | Fan feelers · Beacon feelers · Clubbed feelers |
 | Tapered tail | Stinger · Rattle |
-| Train of plumes | Eye fan · Flame train |
+| Train of plumes | Eye fan |
 | Paws | Snow paws · Gripping paws |
-| Hooves | Split hooves · Feathered fetlocks · Thunder hooves |
+| Hooves | Split hooves · Feathered fetlocks |
 | Tentacles | Sucker rows · Barbed arms · Webbed arms |
 | Jointed legs | Armored legs · Blade legs |
-| Pointed ears | Leaf ears · Split ears |
-| Feather wings | Soaring wings · Sunburst wings · Hover wings |
+| Pointed ears | Split ears |
+| Feather wings | Soaring wings · Hover wings |
 | Veined wings | Eyespot wings · Ribbon wings · Mosaic wings |
 | Shell | Thorn shell · Plated shell |
 | Spines | Crystal spines · Quill rows |
 | Fur | Shaggy coat · Quill coat |
 | Scales | Mirror scales · Plate scales |
-| Fire | Magma veins · Ember flecks |
-| Frost | Aurora · Rime |
 | Poisonous | Warning rings · Venom bands |
 | Nocturnal | Star field · Light organs |
 | Tall neck | Towering neck |
@@ -515,12 +510,11 @@ The 95 paths are available across 48 upgrades. Arrows in the recipes show which 
 | Slender legs | Long stride |
 | Spring legs | Sprawling legs · Big cat stride · Knuckle walk |
 | Pillar legs | Raised haunches |
-| Talons | Perching feet · Sunfire talons |
-| Ridge plates | Kite plates · Ridge armor · Fungal plates |
+| Talons | Perching feet |
+| Ridge plates | Kite plates · Ridge armor |
 | Feathers | Jewel plumage |
 | Spots | Reticulated coat |
 | Blade crest | Hatchet crest · Twin crest |
-| Tufted tail | Flaming tail · Frost tail |
 | Membrane wings | Sail wings |
 
 You can choose a path on each eligible upgrade independently. For example, a heavy tail can grow a paired array of spikes while the same creature develops palmate antlers. If you switch to the elongated tail, the antlers stay intact.
@@ -532,13 +526,15 @@ For a hooded snake, load **Snake**, raise **Slender neck** from four to five and
 
 ## Elemental combinations
 
-- Give a **Tufted tail** five ranks, then choose **Flaming tail** or **Frost tail**. The tip has its own color even if the body has a different affinity.
-- Try **Fungal plates** on **Ridge plates**. Combine them with **Geode hide** and **Runic bands** for a luminous stone creature.
-- Pair a **Blade crest** carrying the **Storm** Aspect with **Thunder hooves** on **Hooves**. For a fire theme, try **Sunfire talons** on **Talons** and add **Sun** to a crest.
+- Fit a **Tufted tail**, open **Aspects** and choose **Fire** or **Frost**. The skin still covers the shaft. Changing the tail’s Aspect reshapes the brush.
+- Add **Bloom** to **Pointed ears** for veined leaves or to **Ridge plates** for gilled shelves. At Bloom 5, try **Orchard** for petals or **Briar** for hooked thorns. [Compare all six shapes](Examples/Bloom.jpg).
+- Give **Hooves** and a **Blade crest** the **Storm** Aspect. Try **Fire** on **Talons** and **Sun** on **Feather wings**.
+
+Older designs keep the rank of each retired elemental style as an Aspect on the same part. A previously selected Aspect and its path take precedence. The Phoenix preset uses Fire separately on its feathers and plume train.
 
 ## Local aspects
 
-Select an equipped part in **Ears**, **Mouth**, **Crown**, **Feet**, **Tails**, **Sides** or **Back** and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
+Select an equipped part in **Ears**, **Mouth**, **Crown**, **Feet**, **Tails**, **Sides**, **Back** or **Skin** and press **V**, or hold **RT** and press **A**. Use the Aspects tab to browse targets. All six effects have five ranks, available from the first rank of the part. The original ability remains available.
 
 At **Aspect stage 5**, two paths appear below the six elements. Press **+** on one to begin at stage 1. Both paths have five steps. Picking the other path replaces the first. Lowering the path to zero keeps its parent at 5. Lowering the parent to 4 clears the path. You can undo either change.
 
@@ -564,6 +560,25 @@ These examples show the paths on a horn. On the [Lion’s mane](Examples/Mane.jp
 
 For a close look, load **Crocodile** and choose **Thick tail** in Aspects. Follow **Frost** along the plate rows. At rank V, compare **Glacier** with **Snowfall**. The ice facets sharpen under Glacier, while Snowfall rounds the folded ridges. Orbit to the side and watch how each row moves with the tail.
 
+### Skin Aspects
+
+Choose a skin and press **V**. Each of the eight skins has a different way to grow the six Aspects and their twelve paths. That gives 90 stages per skin and 720 across the full set. An existing skin style, such as Shaggy coat, stays equipped while you change its Aspect.
+
+Watch the outline from the side as you raise an Aspect to tier 5. The small folds you see at first open into larger shapes across the shoulders, ribs and hips. Choosing a path gradually reshapes those folds. Try the same design with the back slot empty to see the full outline.
+
+| Skin gallery | Try this |
+| --- | --- |
+| [Fur](Examples/Fur-skin.jpg) | Raise Bloom until the undercoat resembles moss. Follow Orchard to see rose tones spread along the locks, or Briar to see the tips curve into hooks. |
+| [Scales](Examples/Scales-skin.jpg) | Look for the central fold of each scale. Follow Bloom into Orchard to see the rim of each scale curl and turn pink. |
+| [Feathers](Examples/Feathers-skin.jpg) | On **Phoenix**, compare the sweep of Fire → Phoenix with the low, cracked plates of Caldera. |
+| [Pebbled skin](Examples/Pebbled-skin.jpg) | Look at the raised bumps in profile. Frost draws them into prisms. Glacier raises interlocking ridges and Snowfall rounds the caps. |
+| [Sleek skin](Examples/Sleek-skin.jpg) | Turn the animal sideways. Follow Fire into Caldera to see a glassy rim curl around each molten fold. |
+| [Thick hide](Examples/Hide-skin.jpg) | Follow Bloom from thin roots to woven bark. Choose Orchard to flower between the roots or Briar to grow hooked runners. |
+| [Color cells](Examples/Chromatophores-skin.jpg) | Start with Storm. Watch the colored folds curl around each other under Tempest or split into conducting ridges under Lightning. |
+| [Geode hide](Examples/CrystalSkin-skin.jpg) | Start with Frost. Glacier joins the angular facets into raised shelves. Snowfall softens the edges. |
+
+See [eight Skin Aspects in motion](Examples/Skin-Contours.jpg) on different forms. For a closer look at how Skin works with attachments, open [Vespertine](Examples/README.md#vespertine). **Thick hide 5 → Bloom 5** grows the roots on the torso and legs. **Ridge armor → Bloom → Orchard** carries the arch of orchids and **Raking claws → Bloom** shapes the toes. Try removing the plates and claws, then lower Bloom on the hide. Use **Z** to reverse each step.
+
 ### Tail Aspects
 
 Follow a full progression on **Kitsune**, **Phoenix**, **Unicorn** or **Lion**. In Moon, light first catches the ends of each brush, feather or lock. At stage five, Aurora sends bands of color through the strands and Eclipse curls their dark edges inward. Switch to **Briar** under Bloom to see woody grain form along the same curves.
@@ -572,4 +587,4 @@ Try the same choices on **Shark**, **Angelfish** and **Blue Whale**. Watch the f
 
 On **Elephant**, try **Bloom** on the **Tapered tail** and **Fan ears** together. Choose **Orchard** on the ears and watch how the petals move as the elephant listens.
 
-A single creature can wear all six on different parts. Removing the last rank of an aspect preserves the part. Removing the part also removes its aspect. Whole-body affinities, inherited colors and level-five paths are independent choices.
+A single creature can wear all six on different parts. Removing the last rank of an aspect preserves the part. Removing the part also removes its aspect. Changing the skin's Aspect leaves the choices on other parts intact.
