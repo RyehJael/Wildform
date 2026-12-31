@@ -15,13 +15,13 @@ namespace Wildform
             var art=new SurfaceArt(genes,Trait.Beak);
             float hook=L(Branch.HookedBeak),probe=L(Branch.ProbingBeak),bill=L(Branch.Bill);
             bool hooked=hook>0, probing=probe>0, flat=bill>0;
-            float length=nose*(hooked?.644f+.118f*hook:probing?.862f+.913f*probe:
+            float length=nose*(hooked?.644f+.118f*hook:
                 flat?.771f+.215f*bill:.318f+.36f*rank);
-            float widthBase=width*(hooked?.382f+.071f*hook:probing?.297f-.089f*probe:
+            float widthBase=width*(hooked?.382f+.071f*hook:
                 flat?.404f+.158f*bill:.204f+.164f*rank);
             float heightBase=height*(hooked?(Has(Trait.RaptorFeet)?.54f:.417f)*(.828f+.172f*hook):
-                probing?.229f-.082f*probe:flat?.208f-.047f*bill:.172f+.159f*rank);
-            float fine=probing ? Max(L(Trait.FineHead),L(Branch.HoverWings)) : 0;
+                flat?.208f-.047f*bill:.172f+.159f*rank);
+            float fine=probing ? Max(L(Trait.FineHead),L(Branch.HoverWings))*probe : 0;
             float cutter=hooked||flat||probing ? 0 : fineJaw;
             if(cutter>0)
             {
@@ -29,17 +29,20 @@ namespace Wildform
                 heightBase*=1+.789f*cutter;
                 widthBase*=1+.903f*cutter;
             }
-            if(fine>0)
+            // The style stretches the existing seed bill in five steps.
+            // At every step a young bill keeps a short, broad cutting edge.
+            float juvenile=1-rank;
+            if(probing)
             {
-                length*=1+.137f*fine;
-                heightBase*=1-.142f*fine;
-                widthBase*=1-.153f*fine;
+                length=Lerp(nose*1.775f*(1-.52f*juvenile),length,1-probe)*(1+.137f*fine);
+                heightBase=Lerp(height*.147f*(1+.31f*juvenile),heightBase,1-probe)*(1-.142f*fine);
+                widthBase=Lerp(width*(.297f-.089f*probe)*(1+.24f*juvenile),widthBase,1-probe)*(1-.153f*fine);
             }
             if(Has(Trait.ManyEyes))widthBase*=.795f;
             if(Has(Trait.ManyEyes)||Has(Trait.FacetEyes)||Has(Trait.MysticEyes))heightBase*=.674f;
             if(flat && Has(Trait.Tusks))widthBase=Min(widthBase,width*.462f);
-            float mature=hooked||probing||flat||cutter>0?0:Ease(.2f,1,rank);
-            float lowerLength=hooked?.895f-.079f*hook:probing?.978f:flat?.964f:.919f;
+            float mature=hooked||flat||cutter>0?0:Ease(.2f,1,rank)*(1-probe);
+            float lowerLength=hooked?.895f-.079f*hook:probing?Lerp(.978f,.919f,1-probe):flat?.964f:.919f;
             var seat=Cheek(0,-.17f,-.184f);
             Color amber=Mix(Hex(0xe9891b),Gold,.293f);
             Color cere=Mix(Gold,Hex(0xffde6d),.417f);
@@ -71,15 +74,6 @@ namespace Wildform
                     h=Pow(1-t,.562f)*(1+.303f*Sin(PI*t));
                     seam=.078f*Sin(PI*t)-(lower?.112f:.186f+.182f*hook)*bend*bend;
                 }
-                else if(probing)
-                {
-                    // The thick base narrows sharply into a fine, decurved tip.
-                    float shaft=1-(.563f+.181f*probe-.152f*fine)*Ease(.031f,.501f,t);
-                    w=shaft*Pow(1-t,.398f);
-                    h=shaft*Pow(1-t,.34f);
-                    seam=.042f*Sin(PI*u)-(.041f+.243f*probe)*u*u*u;
-                    seam=Lerp(seam,.014f*u,fine);
-                }
                 else if(flat)
                 {
                     // A flared paddle with a blunt elliptical leading edge.
@@ -101,6 +95,14 @@ namespace Wildform
                     float ridge=Pow(Max(0,-Sin(angle)),11);
                     h*=1+mature*(.417f*ridge+.114f)*Sin(PI*t);
                     seam+=mature*(.047f*Sin(PI*u)-.091f*u*u*u);
+                    if(probing)
+                    {
+                        float shaft=1-(.563f+.181f*probe-.152f*fine)*Ease(.031f,.501f+.38f*juvenile,t);
+                        w=Lerp(shaft*Pow(1-t,.398f),w,1-probe);
+                        h=Lerp(shaft*Pow(1-t,.34f),h,1-probe);
+                        float arc=.042f*Sin(PI*u)-(.041f+.243f*probe)*u*u*u;
+                        seam=Lerp(Lerp(arc,.014f*u,fine),seam,1-probe);
+                    }
                 }
                 float side=Sin(angle), top=Max(0,-side), baseEdge=Max(0,side);
                 float y=lower ? .032f*top-(flat?.677f:.503f)*baseEdge : .986f*top-.055f*baseEdge;
@@ -129,7 +131,7 @@ namespace Wildform
                         // The bill's terminal nail follows the narrowing
                         // edge, with one consistent pigment at the pole.
                         float dark=hooked?.942f*Ease(.707f,.97f,t):
-                            probing?.875f*Ease(.198f,.655f,t):
+                            probing?Lerp(.875f*Ease(.198f,.655f,t),.436f*Ease(.736f,1,t),1-probe):
                             flat?.607f*Ease(.888f,.993f,t-.449f*Cos(a)*Cos(a)*(1-Pow(t,5.7f))):
                             .436f*Ease(.736f,1,t);
                         if(flat)edge*=1-Ease(.902f,1,t);

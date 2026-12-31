@@ -151,7 +151,7 @@ namespace Wildform
             Make("Vaulith",null,21,32,g=>g
                 .With(Streamlined,2).With(Branch.RayBody,3).With(WedgeHead,5).With(FlushNeck,5)
                 .With(Branch.JackalHead,5)
-                .With(ManyEyes,2).With(SweptHorns,5).With(BatWings,5).With(GillFrills,5)
+                .With(ManyEyes,2).With(SweptHorns,5).With(BatWings,5).With(Branch.CrescentWings,5).With(GillFrills,5)
                 .With(SpiritTails,5).With(Sleek,5)
                 .With(BodyLength,-4).With(HeadWidth,16).With(HeadHeight,9).With(HeadLength,6)
                 .With(NeckLength,-7).With(NeckWidth,3).With(EyeSpacing,5).With(EyeSize,1)
@@ -161,7 +161,26 @@ namespace Wildform
                 .WithAspect(SweptHorns,Aspect.Storm,5).WithAspectBranch(SweptHorns,AspectBranch.Lightning,5)
                 .WithAspect(BatWings,Aspect.Storm,5).WithAspectBranch(BatWings,AspectBranch.Lightning,5)
                 .WithAspect(GillFrills,Aspect.Storm,5).WithAspectBranch(GillFrills,AspectBranch.Lightning,5)
-                .WithAspect(SpiritTails,Aspect.Storm,5).WithAspectBranch(SpiritTails,AspectBranch.Lightning,5)).Mythical()
+                .WithAspect(SpiritTails,Aspect.Storm,5).WithAspectBranch(SpiritTails,AspectBranch.Lightning,5)).Mythical(),
+
+            Make("Iskella",null,60,-4,g=>g
+                .With(Upright,3).With(FineHead,5).With(ArchNeck,5).With(Branch.SwanNeck,5)
+                .With(KeenEyes,4).With(Beak,5).With(Branch.ProbingBeak,5).With(PlumeCrest,5)
+                .With(Stilts,5).With(Talons,5).With(PlumeTail,5).With(Wings,5).With(Feathers,5)
+                .With(BodyLength,4).With(BodyThickness,-3).With(Posture,1)
+                .With(HeadLength,3).With(HeadWidth,-1).With(NeckLength,1).With(NeckWidth,-8).With(NeckRise,3)
+                .With(EyeSize,3).With(EyeOpening,1).With(EyeTilt,1)
+                .With(MuzzleLength,5).With(MuzzleWidth,10).With(MuzzleCurve,7)
+                .With(CrestPairs,1).With(CrownLength,5).With(CrownSpread,8)
+                .With(LegHeight,36).With(LegThickness,-8).With(Stance,10)
+                .With(FootLength,12).With(FootWidth,10).With(FootHeight,1)
+                .With(TailLength,18).With(TailSpread,-7).With(TailCurve,-7)
+                .With(Wingspan,-1).With(WingWidth,3).With(WingSweep,5)
+                .WithAspect(PlumeCrest,Aspect.Frost,5).WithAspectBranch(PlumeCrest,AspectBranch.Snowfall,5)
+                .WithAspect(Talons,Aspect.Frost,5).WithAspectBranch(Talons,AspectBranch.Snowfall,5)
+                .WithAspect(PlumeTail,Aspect.Frost,5).WithAspectBranch(PlumeTail,AspectBranch.Snowfall,5)
+                .WithAspect(Wings,Aspect.Frost,5).WithAspectBranch(Wings,AspectBranch.Snowfall,5)
+                .WithAspect(Feathers,Aspect.Frost,5).WithAspectBranch(Feathers,AspectBranch.Snowfall,5)).Mythical()
         };
     }
 }

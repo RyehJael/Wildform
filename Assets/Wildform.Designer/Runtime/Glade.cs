@@ -119,7 +119,7 @@ namespace Wildform
             else if(genes.Has(Trait.Mantled) && genes.Has(Trait.ArmCrown))turn=49;
             else if(genes.Has(Trait.Sinuous) && !genes.Equipped(Slot.Legs).HasValue)turn=52;
             bool overhead=genes.Has(Trait.Sinuous) || genes.Has(Trait.Mantled) || genes.AspectRank(Trait.Shell)>0
-                || genes[Branch.MosaicWings]>0 || genes[Branch.SailWings]>0;
+                || genes[Branch.MosaicWings]>0 || genes[Branch.SailWings]>0 || genes[Branch.CrescentWings]>0;
             angle=overhead?Min(65,Form.ElevationFor(genes)):13;
             // Long, low frames and spread veined wings read best from above,
             // even after saving and reloading a custom build.

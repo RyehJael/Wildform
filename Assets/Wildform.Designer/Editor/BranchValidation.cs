@@ -18,9 +18,10 @@ namespace Wildform.EditorTools
             var icons=Resources.Load<Texture2D>("Wildform/Paths");
             Check(icons && icons.width*Branches.Rows==icons.height*Branches.Columns,
                 "Expected a 2D specialization sheet with square tiles. Render the catalogue portraits.");
-            Check(Branches.All.Length==83 && Branches.All.Length+4==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
+            Check(Branches.All.Length==84 && Branches.All.Length+4==Enum.GetValues(typeof(Branch)).Length,"Missing branch definition");
             CheckElementalStyles();
             CheckVeinedWings();
+            CheckCrescentWings();
             CheckBladeCrests();
             var oldSave=new Genome().With(Trait.Tail,5).With(Branch.SpikedTail,4);
             var oldFields=oldSave.Encode().Split('~');
@@ -145,6 +146,28 @@ namespace Wildform.EditorTools
                 Check(history.Current.Matches(smaller),label+" redo");
             }
             Debug.Log($"Wildform branching passed. {Branches.All.Length} paths, all ranks, dependencies, conflicts and saves.");
+        }
+
+        static void CheckCrescentWings()
+        {
+            const Trait wings=Trait.BatWings;
+            Check(Genome.SaveIndex(Branch.CrescentWings)==99,"Crescent wing style index");
+            var plain=new Genome().With(wings,5);
+            var crescent=plain.With(Branch.CrescentWings,5);
+            var token=CreatureCode.Encode(crescent);
+            Check(token.Split('~')[1]==new string('0',99)+"5" && CreatureCode.TryDecode(token,out var loaded)
+                && loaded.Matches(crescent),"100-slot Crescent wings");
+            var fingers=plain.WithAspect(wings,Aspect.Storm,5).WithAspectBranch(wings,AspectBranch.Lightning,5);
+            Check(CreatureCode.TryDecode(CreatureCode.Encode(fingers),out var web) && web.Matches(fingers),
+                "New Lightning membrane kept its fingers");
+            var ray=Variations.All.Single(f=>f.Name=="Vaulith").Genome;
+            var old=CreatureCode.Encode(ray).Split('~');
+            old[1]=old[1].Substring(0,89);
+            Check(CreatureCode.TryDecode(string.Join("~",old),out var migrated) && migrated.Matches(ray),
+                "Original Vaulith kept its crescent membrane");
+            var storm=ray.WithAspectBranch(wings,AspectBranch.Lightning,0);
+            Check(storm.AspectOf(wings)==Aspect.Storm && storm[Branch.CrescentWings]==5 &&
+                storm.WithAspect(wings,Aspect.None,0)[Branch.CrescentWings]==5,"Crescent outline survives discharge");
         }
 
         static void CheckBladeCrests()

@@ -1,6 +1,6 @@
 # Wildform field guide
 
-Press **F** to open **Forms**. Press it again to switch between **Realistic** and **Mythical**. This guide covers 25 forms. The [twelve additional recipes](Examples/README.md) show their exact settings and steps. To rebuild a form below by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
+Press **F** to open **Forms**. Press it again to switch between **Realistic** and **Mythical**. This guide covers 25 forms. The [thirteen additional recipes](Examples/README.md) show their exact settings and steps. To rebuild a form below by hand, start from the blank creature and set the ranks shown below. Leave unlisted rows at zero. An arrow identifies the style for that part. Fit the part, set its base stage and choose **Styles**. You can add a style at any stage.
 
 Press **I** to see the same recipes in the designer. Browse with **A / D**. Use **W / S** to change pages within a recipe. Choose **Find next edit** or click a row to open the part. Use **Apply one step** or **Space** inside the recipe to make a single change. A check marks each completed target.
 
@@ -32,6 +32,12 @@ Choose **Walk**, then **Run**. Watch from the side for the two airborne moments,
 ## Dragon
 
 Membrane wings pivot above the forelegs. Follow the long fingers from the wrist to the scalloped edge. Switch from **Walk** to **Fly** to see the elbow lead the wrist through the power stroke.
+
+For Vaulith’s continuous web, open **Membrane wings → Styles** and raise **Crescent wings**. Each stage softens the ribs and hooks the tips farther back. Try clearing Lightning, then Storm. The veins fade while the broad curve stays in place.
+
+For [Iskella](Examples/README.md#iskella), try lowering **Snowfall** on **Feather wings** during flight. The ice branches recede along each quill and the feather vanes fill in. Clear **Frost** to see the natural wings. Try the same sequence on **Train of plumes** to lift the long streamers back into a fan. The S-shaped neck and upturned bill come from **Swan neck** and **Probing beak** and stay in place throughout.
+
+Press **V** on the wings to try a different [Crescent wing outline](Examples/Crescent-Wings.jpg). The first column shows the mature Aspect. The next two show its branches. Look along the trailing edge to see how Fire splits into pinions or flat shelves of basalt, and how Bloom opens into petals or hooked thorns.
 
 | Category | Upgrade and rank |
 | --- | --- |
@@ -467,7 +473,7 @@ Try Frost on the flukes, Bloom on the flippers and Sun on the dorsal fin. Turn t
 
 ## Specializations
 
-The 83 styles are available across 45 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
+The 84 styles are available across 45 upgrades. Arrows in the recipes show which style to choose. Open **Styles** with **T** or controller **Y** on a fitted part. Choose **Apply style** for a stage-three example or use plus to start at one. Each style can grow to five independently of its parent.
 
 | Fitted part | Choose one path |
 | --- | --- |
@@ -515,7 +521,7 @@ The 83 styles are available across 45 upgrades. Arrows in the recipes show which
 | Feathers | Jewel plumage |
 | Spots | Reticulated coat |
 | Blade crest | Hatchet crest · Twin crest |
-| Membrane wings | Sail wings |
+| Membrane wings | Sail wings, Crescent wings |
 
 You can choose a path on each eligible upgrade independently. For example, a heavy tail can grow a paired array of spikes while the same creature develops palmate antlers. If you switch to the elongated tail, the antlers stay intact.
 

@@ -132,6 +132,7 @@ namespace Wildform
             float size=limb.size;
             var center=limb.ankle-Vector3.up*(.87f*size);
             var inverse=Quaternion.Inverse(turn);
+            bool frost=part==Trait.Talons && art.Path==AspectBranch.Snowfall;
             bool hook=part==Trait.Claws || part==Trait.Talons || part==Trait.RaptorFeet && !limb.hind;
             float reach=hook?2.74f:part==Trait.WebFeet?2.32f:part is Trait.Hooves or Trait.WideFeet?1.39f:1.91f;
             for(int i=limb.soleFirst;i<mesh.Count;i++)
@@ -149,6 +150,7 @@ namespace Wildform
                 float amount=art.Strength*(1-socket)*(.54f+.46f*edge);
                 var q=Vector3.Scale(p,cut.Scale);
                 q.x+=limb.side*cut.Sweep*toe;
+                if(frost)q=Vector3.Lerp(q,p,art.Power);
                 q.y=Lerp(p.y,q.y,Ease(.012f,.41f,p.y));
                 p=Vector3.Lerp(p,q,amount);
                 mesh.SetPosition(i,center+turn*p*size);
@@ -156,6 +158,16 @@ namespace Wildform
                 float gleam=finish==Finish.Enamel || finish==Finish.Luminous?.17f:finish==Finish.Velvet?-.11f:0;
                 float light=Lerp(.26f,cut.Light,edge)+gleam;
                 var dye=art.Paint(light);
+                if(frost)
+                {
+                    // Dark scales at the ankle give way to a pale frost
+                    // sheath, with the lightest edging along its fringe.
+                    float ice=Ease(.35f,1.94f,radius+.14f*Sin(17*radius+a));
+                    var soft=Mix(Hex(0x101d36),Hex(0xc1d8f2),ice);
+                    if(finish==Finish.Feather || finish==Finish.Enamel)
+                        soft=Mix(soft,art.Light,finish==Finish.Feather?.78f:.23f+.19f*ice);
+                    dye=Mix(dye,soft,art.Power);
+                }
                 if(part==Trait.Claws && art.Family==Aspect.Bloom)
                 {
                     var bark=finish==Finish.Enamel?Mix(Hex(0xad6e32),Hex(0xffdda0),toe):

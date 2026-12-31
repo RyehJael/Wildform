@@ -104,6 +104,7 @@ namespace Wildform
         FlukeTail = 94,
         HatchetCrest = 95,
         TwinCrest = 96,
+        CrescentWings = 97,
     }
 
     public sealed class BranchInfo
@@ -209,6 +210,7 @@ namespace Wildform
             new(Branch.FlukeTail,Trait.CrescentTail,"Whale flukes","Power stroke",ActionType.Lash,"Spread two wide, horizontal tail lobes."),
             new(Branch.HatchetCrest,Trait.CranialBlade,"Hatchet crest","Brow lift",ActionType.Listen,"Raise a broad hatchet blade with a slender spur behind it."),
             new(Branch.TwinCrest,Trait.CranialBlade,"Twin crest","Paired display",ActionType.Guard,"Arch two thin crests over the eyes with a channel between them."),
+            new(Branch.CrescentWings,Trait.BatWings,"Crescent wings","Bank",ActionType.Glide,"Join the fingers into one broad membrane with hooked tips."),
         };
         static readonly Dictionary<Trait,BranchInfo[]> byParent=All.GroupBy(x=>x.Parent)
             .ToDictionary(x=>x.Key,x=>x.ToArray());

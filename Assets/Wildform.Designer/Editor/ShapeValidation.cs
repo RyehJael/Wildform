@@ -189,6 +189,7 @@ namespace Wildform.EditorTools
             // Test both widths with the full, unpacked Aspect field.
             var crested=Fill(dense.Equip(CranialBlade).With(Branch.TwinCrest,5));
             Envelope(crested);
+            Envelope(Fill(dense.Equip(BatWings).With(Branch.CrescentWings,5)));
             Rebuild(blank,crested);
             dense=Fill(dense);
             int plainSize=Envelope(dense);
@@ -390,6 +391,28 @@ namespace Wildform.EditorTools
                     previous=points;
                 }
             }
+            var crane=Variations.All.Single(f=>f.Name=="Iskella").Genome;
+            Require(crane.CanFly && crane[LegPairs]==1 && crane.Has(Stilts) && crane.Has(Talons)
+                && crane[Branch.SwanNeck]==5 && crane[Branch.ProbingBeak]==5,"Iskella anatomy");
+            foreach(var edit in new Genome().StepsTo(crane))
+                if(edit.Kind==EditKind.Shape)
+                    Require(Modifiers.For(edit.Part).Any(m=>m.Id==edit.Modifier) &&
+                        edit.Modifier is not (CoatHue or IrisHue or Saturation or Lightness),
+                        "Iskella hidden detail or pigment "+edit.Modifier);
+            foreach(var part in Catalogue.Groups.SelectMany(row=>row).Where(p=>crane.Has(p)))
+            {
+                Require(Modifiers.For(part).Count<=3,"Iskella details on "+part);
+                var region=part==Feathers?Upright:part;
+                CompareStages(region,"Iskella "+part,rank=>crane.With(part,rank));
+                if(part is not (Wings or PlumeCrest or Feathers or PlumeTail or Talons))continue;
+                Require(crane.AspectOf(part)==Aspect.Frost && crane.AspectBranchOf(part)==AspectBranch.Snowfall,
+                    "Iskella local Frost on "+part);
+                var ice=crane.WithAspectBranch(part,AspectBranch.Snowfall,0);
+                CompareStages(region,"Iskella Frost "+part,rank=>ice.WithAspect(part,Aspect.Frost,rank));
+                CompareStages(region,"Iskella Snowfall "+part,rank=>crane.WithAspectBranch(part,AspectBranch.Snowfall,rank));
+            }
+            CompareStages(ArchNeck,"Swan neck",rank=>crane.With(Branch.SwanNeck,rank));
+            CompareStages(Beak,"Probing beak",rank=>crane.With(Branch.ProbingBeak,rank));
             foreach(var part in Catalogue.Groups.SelectMany(row=>row))
             {
                 if(!HasStageGeometry(part))continue;
@@ -459,8 +482,46 @@ namespace Wildform.EditorTools
             }
             CompareStages(Streamlined,"Ray body",rank=>ray.With(Branch.RayBody,rank));
             CompareStages(WedgeHead,"Jackal head",rank=>ray.With(Branch.JackalHead,rank));
+            CompareStages(BatWings,"Crescent wings",rank=>ray.With(Branch.CrescentWings,rank));
+            CompareStages(BatWings,"Plain crescent",rank=>ray.WithAspect(BatWings,Aspect.None,0).With(Branch.CrescentWings,rank));
+            CheckStormShapes(ray);
             Debug.Log($"Wildform base stage shapes passed. {count} transitions, {corresponding} normalized comparisons, "+
                 $"{count-corresponding} changes in vertex count.");
+        }
+
+        static void CheckStormShapes(Genome ray)
+        {
+            float Height(Genome g)
+            {
+                var horns=Creature.StageGeometry(g,SweptHorns);
+                return horns.Max(p=>p.y)-horns.Min(p=>p.y);
+            }
+            float charged=Height(ray);
+            var wings=Creature.StageGeometry(ray,BatWings);
+            var storm=ray.WithAspectBranch(BatWings,AspectBranch.Lightning,0);
+            var natural=ray.WithAspect(SweptHorns,Aspect.None,0);
+            var baseStorm=ray.WithAspectBranch(SweptHorns,AspectBranch.Lightning,0);
+            var brushes=ray.WithAspectBranch(SpiritTails,AspectBranch.Lightning,0);
+            void CheckFan(Genome g)
+            {
+                var points=Creature.StageGeometry(g,SpiritTails);
+                float min=points.Min(p=>p.x),max=points.Max(p=>p.x);
+                Require(Mathf.Abs(min+max)<.08f*(max-min),"Unbalanced Spirit tails "+g.AspectBranchOf(SpiritTails));
+            }
+            Require(Height(natural)>.6f*charged,"Flattened uncharged horns");
+            for(int rank=1;rank<=Catalogue.MaxRank;rank++)
+            {
+                var g=natural.WithAspect(SweptHorns,Aspect.Storm,rank);
+                Require(Height(g)>.6f*charged,"Flattened Storm horns "+rank);
+                var web=Creature.StageGeometry(storm.WithAspect(BatWings,Aspect.Storm,rank),BatWings);
+                Require(web.Length==wings.Length && web.Zip(wings,(p,q)=>(p-q).magnitude).Max()<.3f,
+                    "Crescent outline changed under Storm "+rank);
+                CheckFan(brushes.WithAspect(SpiritTails,Aspect.Storm,rank));
+                CheckFan(brushes.WithAspectBranch(SpiritTails,AspectBranch.Tempest,rank));
+                foreach(var path in AspectBranches.For(Aspect.Storm))
+                    Require(Height(baseStorm.WithAspectBranch(SweptHorns,path.Id,rank))>.6f*charged,
+                        "Flattened "+path.Id+" horns "+rank);
+            }
         }
 
         static void CheckSwimmerNeck(Form form)

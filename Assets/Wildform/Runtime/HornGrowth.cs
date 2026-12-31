@@ -33,7 +33,7 @@ namespace Wildform
         // A lance can lean in profile, a spiral winds around its own axis,
         // fork arms make a negative space, velvet buds retain a rounded head,
         // and paired horns sweep outside the ears before they turn back.
-        static Vector3 HornBow(HornForm form,CrownArt art,float t)
+        Vector3 HornBow(HornForm form,CrownArt art,float t)
         {
             float d=t*t,b=Sin(PI*t),r=t*b,u=t*d;
             float wave=Sin(PI*2*t)*t,kink=.42f*Cos((2.85f*t+.18f)*2*PI);
@@ -153,7 +153,19 @@ namespace Wildform
                     _=>new Vector3(.018f*t,.481f*t,.183f*d)
                 }
             };
-            return rise*Vector3.Lerp(parent,path,art.At(t));
+            var bow=rise*Vector3.Lerp(parent,path,art.At(t));
+            if(form==HornForm.Swept)
+            {
+                // A flat brow gives the pair more separation at the root.
+                // Let the elemental carving follow the upright shaft rather
+                // than pulling its tip down and out over the wing socket.
+                float flat=FlatBrow;
+                bow.x*=1-.69f*flat;
+                bow.z*=1-.76f*flat;
+                if(bow.y<0)bow.y*=1-.78f*flat;
+                if(art.Family==Aspect.Storm)bow.y+=.26f*flat*d*(1-art.At(t));
+            }
+            return bow;
         }
 
         // Cross sections are shared across the two cheeks of a fork and
@@ -417,6 +429,8 @@ namespace Wildform
                 }
                 float influence=art.Grow(U(.62f))*(.48f+.52f*Ease(.27f,.9f,amount+lane*.29f));
                 float relative=length*influence*gain;
+                // Leave air between the lifted brow and the outer ridges.
+                if(swept && art.Family==Aspect.Storm)relative*=1-.33f*FlatBrow;
                 float widthScale=width*influence*(velvet?.51f:.576f)*gain;
                 Vector3 Blade(float t)
                 {

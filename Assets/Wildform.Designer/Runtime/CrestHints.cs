@@ -7,7 +7,7 @@ namespace Wildform
             // Plume crest
             new[]{
                 "Split vanes flicker above the brow","Fiery pennants spring upward","Low ember plates lift together",
-                "Ice quills flare in uneven steps","A tall prism braces the crest","Soft plumes bow over the nape",
+                "Ice quills flare in uneven steps","A tall prism braces the crest","Fine ice branches trace each quill",
                 "Folded leaves open in a wave","Broad petals fan apart in rows","Thorny stems twitch inward",
                 "A gust bends the whole fan sideways","Long vanes curl over a breaking wave","Sharp forks snap out in succession",
                 "Silver vanes curve toward each other","Pale ribbons drift over the back","Dark strands droop and curl inward",

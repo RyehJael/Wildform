@@ -438,7 +438,10 @@ namespace Wildform
                     float down=Max(.74f*MantleBell(x,.228f,.235f),.53f*MantleBell(x,.591f,.256f));
                     float cap=.451f*MantleBell(x,.832f,.175f);
                     float lace=MantleBell(v,1.73f-.175f*Cos(21*t),.392f);
-                    return Plumes(down+cap+.082f*lace,.047f,.39f*lace+.18f*down);
+                    // Low, close-set coverts on the throat open into deeper
+                    // down at the shoulder. The bare shin stays smooth.
+                    float depth=c.Limb?.12f:Lerp(1,.046f+.51f*Ease(.29f,.57f,t),c.Neck);
+                    return Plumes(depth*(down+cap+.082f*lace),.047f,depth*(.39f*lace+.18f*down));
                 }
                 case AspectBranch.Orchard:
                 {
@@ -663,9 +666,18 @@ namespace Wildform
                     else if(art.Path==AspectBranch.Snowfall)
                     {
                         float lace=NapLine(barb*length+3.95f*(1-web));
-                        rise=Lerp(rise,.08f+.064f*shaft+.074f*lace+.042f*lip,open);
-                        color=Mix(color,art.Paint(.41f+.28f*web+.27f*lace+.14f*lip),open);
-                        glint=Lerp(glint,.43f*lace,open);
+                        float barbLight=.47f*web+.26f*lace+.17f*lip+.10f*shaft;
+                        // Map the gorget along the fitted throat, independent
+                        // of neck length. The face keeps its white cap.
+                        float gorget=c.Neck*Ease(0,.037f,c.Arc)*(1-Ease(.158f,.247f,c.Arc));
+                        float shadow=c.Limb?Ease(.055f,.275f,c.Along):gorget;
+                        float blue=c.Limb?.026f+.096f*barbLight:.118f+.174f*barbLight+.057f*(1-Cos(v));
+                        float pearl=.72f+.263f*barbLight+.064f*mantle;
+                        float loft=(.08f+.064f*shaft+.074f*lace+.042f*lip)*(1-.78f*shadow);
+                        loft*=1-.68f*c.Neck*(1-Ease(.23f,.44f,c.Arc));
+                        rise=Lerp(rise,loft,open);
+                        color=Mix(color,art.Paint(Lerp(pearl,blue,shadow)),open);
+                        glint=Lerp(glint,.43f*lace*(1-.78f*shadow),open);
                     }
                     break;
                 }

@@ -35,6 +35,7 @@ namespace Wildform
                     AspectBranch.Phoenix=>(0x620c39,0xe02045,0xff9931,0xfff7bc),
                     AspectBranch.Caldera=>(0x110f1c,0x3d2935,0xef441d,0xffbe45),
                     AspectBranch.Glacier=>(0x072452,0x096998,0x58e0e3,0xecffff),
+                    AspectBranch.Snowfall when part==Trait.Feathers=>(0x141f35,0x4a658b,0xd3e1f7,0xfaffff),
                     AspectBranch.Snowfall=>(0x534778,0xaba9d6,0xe6edff,0xffffff),
                     AspectBranch.Orchard=>(0x49182a,0xc63858,0xff979b,0xffefae),
                     AspectBranch.Briar=>(0x24141a,0x693023,0xb56c35,0xf1bf79),

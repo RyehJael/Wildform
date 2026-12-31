@@ -226,8 +226,12 @@ namespace Wildform
         readonly struct TailFold
         {
             public readonly float Bend,Lift,Turn,Breadth,Stretch,Amount,Path;
-            public TailFold(TailArt art,float t,float side,float phase)
+            public TailFold(TailArt art,float t,float side,float phase,bool paired)
             {
+                // Wind bends and rolls opposite brushes in opposite directions.
+                // Lift and extension stay equal across a pair.
+                float hand=paired?side:1;
+                if(paired)side=Abs(side);
                 float p=art.Strength;
                 Amount=p*(.212f+.788f*Ease(.746f-.78f*p,1.113f-.687f*p,t));
                 Path=art.At(t);
@@ -266,9 +270,9 @@ namespace Wildform
                     _=>origin
                 };
                 float turn=t*(.36f+.64f*t+.42f*bow)*Amount;
-                Bend=Lerp(origin.Item1,final.Item1,Path)*turn;
+                Bend=hand*Lerp(origin.Item1,final.Item1,Path)*turn;
                 Lift=Lerp(origin.Item2,final.Item2,Path)*turn;
-                Turn=Lerp(origin.Item3,final.Item3,Path)*Amount;
+                Turn=hand*Lerp(origin.Item3,final.Item3,Path)*Amount;
                 Breadth=Lerp(1,Lerp(origin.Item4,final.Item4,Path),Amount);
                 Stretch=Lerp(origin.Item5,final.Item5,Path)*t*t*Amount;
             }
@@ -283,6 +287,9 @@ namespace Wildform
             bool plume=detail==Detail.TailPlume;
             bool brush=detail==Detail.TailLock;
             bool conductor=brush && art.Path==AspectBranch.Lightning;
+            bool snow=plume && display==0 && art.Path==AspectBranch.Snowfall;
+            bool paired=brush && art.Family==Aspect.Storm && !conductor;
+            if(paired)phase=Abs(phase);
             var finish=plume?Finish.Feather:brush?Finish.Coat:Finish.Hair;
             int first=mesh.Count;
             float polish=art.At(.78f);
@@ -291,7 +298,7 @@ namespace Wildform
             var advance=(path(1)-path(.926f)).normalized;
             var lateral=across.normalized;
             var wide=lateral;
-            var centers=brush?new Vector3[rings+1]:null;
+            var centers=brush || snow?new Vector3[rings+1]:null;
             var frames=brush?new TailFold[rings+1]:null;
             float sway=art.Family switch {
                 Aspect.Fire=>.036f,Aspect.Frost=>.01f,Aspect.Bloom=>.015f,
@@ -313,7 +320,7 @@ namespace Wildform
             (Vector3 center,TailFold fold) Station(int i)
             {
                 float t=i/(float)rings;
-                var fold=new TailFold(art,t,side,phase);
+                var fold=new TailFold(art,t,side,phase,paired);
                 var p=path(t);
                 var displacement=scale*(lateral*fold.Bend+Vector3.up*fold.Lift+advance*fold.Stretch);
                 // In a train the joints already follow the sculpted curve.
@@ -338,7 +345,8 @@ namespace Wildform
                 var next=i==rings?current:Station(i+1);
                 var (center,fold)=current;
                 float t=i/(float)rings;
-                if(brush){centers[i]=center;frames[i]=fold;}
+                if(brush || snow)centers[i]=center;
+                if(brush)frames[i]=fold;
                 var tangent=(next.center-last).normalized;
                 last=center;
                 current=next;
@@ -439,7 +447,8 @@ namespace Wildform
                             case AspectBranch.Snowfall:
                                 contour=1+.074f*Cos(28*t+phase);
                                 lip=.25f*split;
-                                pigmentStop=.256f+.568f*Ease(.19f,.836f,t-.16f*curl)+.146f*rim+.083f*wave;
+                                pigmentStop=snow?.56f+.15f*t+.12f*rim+.069f*wave:
+                                    .256f+.568f*Ease(.19f,.836f,t-.16f*curl)+.146f*rim+.083f*wave;
                                 break;
                             case AspectBranch.Orchard:
                                 lip=1.08f*Sin(PI*t);
@@ -536,6 +545,44 @@ namespace Wildform
             }
             if(brush)BrushStock(first,rings,sides);
             if(brush)BrushGuards(art,first,rings,sides,centers,frames,binding,width,grain,sway);
+            if(snow)SnowBarbs(art,first,rings,sides,centers,binding,width,grain,sway);
+        }
+
+        // Grow fine barbs from both edges of the feather. Each one follows
+        // the parent quill's own centerline, joints and surface clock.
+        void SnowBarbs(TailArt art,int first,int rings,int sides,Vector3[] centers,
+            Func<float,Skin> bind,float width,float grain,float sway)
+        {
+            for(int flank=0;flank<2;flank++)
+            for(int j=0;j<24;j++)
+            {
+                int start=mesh.Count;
+                int from=4+j*2+flank;
+                int to=Min(rings,from+8+(j*7+flank)%9);
+                float phase=4.71f*grain+2.39996f*j+3.7f*flank;
+                float growth=art.At(from/(float)rings);
+                float length=width*growth*(.57f+.82f*Repeat(j*.618f+grain,1));
+                int edge=first+flank*(sides/2);
+                Vector3 Path(float f)
+                {
+                    float station=Lerp(from,to,f);
+                    int k=Min(rings-1,(int)station);
+                    var axis=Vector3.Lerp(centers[k],centers[k+1],station-k);
+                    var rim=Vector3.Lerp(mesh.Position(edge+k*sides),mesh.Position(edge+(k+1)*sides),station-k);
+                    // The last ring closes to a pole. Carry its preceding
+                    // edge direction through the tip instead of flipping.
+                    var outwards=(k==rings-1?mesh.Position(edge+k*sides)-centers[k]:rim-axis).normalized;
+                    var tangent=(centers[k+1]-centers[k]).normalized;
+                    var bend=Vector3.Cross(tangent,outwards);
+                    float wave=Sin(f*PI*.86f);
+                    return Vector3.Lerp(axis,rim,.59f+.29f*growth)+length*(outwards*(wave+.48f*f)
+                        +bend*(f*.49f*Cos(phase)+wave*.31f*Sin(phase+f*4)));
+                }
+                mesh.Tube(Path,f=>new Vector2(1,.53f)*(width*growth*(.063f+.021f*Cos(phase))*
+                        Pow(1-f,.84f)),f=>art.Paint(.61f+.29f*f+.082f*Sin(phase)),
+                    f=>bind(Lerp(from,to,f)/rings),Finish.Feather,9,5);
+                DetailRange(start,Detail.TailPlume,grain,sway,from/(float)rings,to/(float)rings);
+            }
         }
 
         // Each guard grows out of the brush's own surface. Trace a meridian

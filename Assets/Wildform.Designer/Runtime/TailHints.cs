@@ -154,14 +154,14 @@ namespace Wildform
                 "Flame brushes curl upright","Two long arcs sweep skyward","Heavy curls bunch shoulder to shoulder",
                 "An open spray of rigid points","Facets lock into a high crown","Soft tips hang in a low canopy",
                 "Leaves cup around a hollow","Petals fall around an open center","Woody coils reach to either side",
-                "The brushes sweep to one side","A rolling wave breaks overhead","Gold sparks trail on fine strands",
+                "Brushes fan out on both sides","Twin crests curl inward","Gold sparks trail on fine strands",
                 "Outer tails cradle the open center","Ribbons rise and fall in waves","Tendrils reach down and curl",
                 "Rays spread in a low starburst","A broad fan opens from the center","Golden tails tumble in long arcs"
             },
             // PlumeTail
             new[]{
                 "Forked streamers flick apart","Long flames lift above the train","Dense curls hang in embers",
-                "Thin ice points flare apart","Angled facets climb in steps","Soft white plumes droop together",
+                "Thin ice points flare apart","Angled facets climb in steps","Fine plumes drift from trailing quills",
                 "Broad leaves overlap in a train","Petals arch above falling layers","Thorny branches twist apart",
                 "Swept tips turn with the gust","A wave curls under the train","Forked shafts snap apart",
                 "Silver curves cradle a gap","Light weaves through open arches","Dark threads reach and curl",

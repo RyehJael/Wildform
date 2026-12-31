@@ -1,6 +1,6 @@
 # Wildform
 
-Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body or [choose from 23 Realistic and 14 Mythical forms](#choose-a-form). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
+Build and animate procedural creatures in Unity. Wildform turns a compact set of traits into a skinned mesh, a rig and a set of gaits. Start with a blank body or [choose from 23 Realistic and 15 Mythical forms](#choose-a-form). Fit interchangeable parts, then [shape them in repeatable steps](#shape-a-creature).
 
 [![Wildform’s Realistic and Mythical forms](Documentation/Examples/Gallery.jpg)](Documentation/Examples/README.md)
 
@@ -120,7 +120,7 @@ Use **Aspects** to add an element. For example, fit a **Tufted tail** and choose
 
 Try **Frost 5** on Antlers. Choose **Glacier** for split, beveled blades or **Snowfall** for fine teeth that grow along the underside of each curve. Compare the six Aspects and their paths on [stag](Documentation/Examples/Stag-antlers.jpg), [spiked](Documentation/Examples/Spiked-antlers.jpg) and [palmate](Documentation/Examples/Palmate-antlers.jpg) antlers.
 
-See the [list of all 83 styles](Documentation/FieldGuide.md#specializations).
+See the [list of all 84 styles](Documentation/FieldGuide.md#specializations).
 
 ## Choose a form
 
@@ -171,7 +171,8 @@ Press **F** or go one category left from **Body** with **LB**. Switch between **
 | [Vespertine](Documentation/Examples/README.md#vespertine) | Blunt head 3, Arched neck 4 | Lower Orchard on Ridge armor to close the orchids along the spine. |
 | [Velisca](Documentation/Examples/README.md#velisca-the-veiled-orchid) | Petite head 3, Arched neck 4 | Turn to the front and lower Orchard on Gill frills to uncurl the paired blades. |
 | [Nereth](Documentation/Examples/README.md#nereth-the-tideweaver) | Wedge head 2, Arched neck 5 | [Compare the tail and skin](Documentation/Examples/Nereth-Layers.jpg). Clear the Forked tail’s Aspect to leave a bare, braided stem. Clear the Scales’ Aspect instead to keep the amber leaves on ordinary scales. |
-| [Vaulith](Documentation/Examples/README.md#vaulith-the-thunder-harvester) | Wedge head 5, Flush neck 5 | Press **3** to fly. Lower Lightning on Swept horns to break the arc while keeping the charged wing membranes. |
+| [Vaulith](Documentation/Examples/README.md#vaulith-the-thunder-harvester) | Wedge head 5, Flush neck 5 | Press **3** to fly. [Switch between Storm, Tempest and Lightning](Documentation/Examples/Vaulith-Aspects.jpg) while keeping the Crescent wings style. |
+| [Iskella](Documentation/Examples/README.md#iskella) | Petite head 5, Arched neck 5 | Press **3** to open the wings. Lower Snowfall on Feather wings to see ice branches turn back into quills. |
 
 ### Follow a recipe
 
@@ -183,7 +184,7 @@ Press **I** on Tiger and choose **Start from Lion**. The guide follows the edits
 
 Press **I** or choose **Recipes**. Use **A / D** to browse designs. Use **W / S** or the wheel to read longer recipes. **Find next edit** goes to the next part or setting. Click a setting to open its editor on a fitted part. **Apply one step** or **Space** advances the design by one repeatable change. Browsing leaves your design and history intact. **Exact match** means every part, style, Aspect and adjustment matches the recipe.
 
-The [field guide](Documentation/FieldGuide.md) details 25 forms. The [example library](Documentation/Examples/README.md) includes codes and step lists for the other twelve. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
+The [field guide](Documentation/FieldGuide.md) details 25 forms. The [example library](Documentation/Examples/README.md) includes codes and step lists for the other thirteen. The [recipes](Assets/Wildform/Runtime/Forms.cs) store base and path ranks, aspects, proportions and a suggested view. A hand-built match produces the same geometry, skin and rig.
 
 ## Try a first evolution
 
@@ -273,7 +274,7 @@ Adding Feather wings, Membrane wings or Veined wings makes the fast option **Fly
 
 The designer previews form, movement and action animations. Each importing game defines its own ability strength, stats, unlocks and interactions.
 
-There are 119 base upgrades in 15 categories, plus the Aspects tab. Of those upgrades, 45 offer specializations. All 83 specializations have five ranks.
+There are 119 base upgrades in 15 categories, plus the Aspects tab. Of those upgrades, 45 offer specializations. All 84 specializations have five ranks.
 
 - **Body** lets you combine Long body and Stout build with one of eight shapes. Choose a lithe frame, raised chest, sinuous body, streamlined silhouette, mantle, segmented body, disc body or puffer body.
 - **Head** and **Neck** are independent. Any of the eight skull types can join any of the six neck shapes. Try **Tall neck** with **Petite head** or **Arched neck** with **Ridged head**.
@@ -296,7 +297,7 @@ There are 119 base upgrades in 15 categories, plus the Aspects tab. Of those upg
 
 Older Leaf ears and Fungal plates become Bloom on Pointed ears and Ridge plates respectively. Older Leaf cups, Sprig tail and Flower bud entries become Fan ears, Tapered tail and Shell with Bloom. Night lily becomes Moon on Shell. A saved local Aspect takes priority. An exact copy of the old Mossbell recipe also gains Amber pigment 3 to restore the copper coat. The retired journal positions stay reserved. The previous four aura slots have become three pigment traits and one marking. Earlier auras migrate to an existing compatible part with their rank. If a save has no eligible part the aura is discarded.
 
-Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots still load. Veined wings and Blade crests with retired styles keep their base stage and any local Aspect. Current journals use 125 or 128 part slots and 89, 94, 97 or 99 path slots, including the reserved positions for retired entries. Older Affinities become Aspects on the fitted skin. Creatures without a skin receive Sleek skin at stage 3 when importing an Affinity. Whale styles need 97 slots. Hatchet crest and Twin crest use [99 slots](Documentation/Integration.md#portable-designs). Existing codes load with the current stage shapes. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
+Saves with 30, 84, 96, 105 and 119 entries still load. Saves that predate specializations retain their base ranks and begin with no path selected. Journals with 50, 65, 78 or 80 path slots still load. Veined wings and Blade crests with retired styles keep their base stage and any local Aspect. Current journals use 125 or 128 part slots and 89, 94, 97, 99 or 100 path slots, including the reserved positions for retired entries. Older Affinities become Aspects on the fitted skin. Creatures without a skin receive Sleek skin at stage 3 when importing an Affinity. Whale styles need 97 slots. Hatchet crest and Twin crest use [99 slots](Documentation/Integration.md#portable-designs). Crescent wings use 100 slots. Earlier Lightning membranes keep their crescent shape when imported. The [migration notes](Documentation/Integration.md#portable-designs) cover retired controls and the new paths. [Branches.cs](Assets/Wildform/Runtime/Branches.cs) lists the catalogue IDs, parent requirements and ability previews.
 
 | System | How the parts fit |
 | --- | --- |
@@ -326,22 +327,23 @@ Run the checks outside Play mode. See [validation notes](Documentation/Validatio
 - **Wildform → Check ear aspects** exercises all 720 stages on eight ear profiles and compares individual ear silhouettes and motion at tier five.
 - **Wildform → Check side aspects** builds 720 stages across eight fin profiles. It checks growth, share codes, paired attachments, individual fin outlines and joint movement.
 - **Wildform → Check all aspect designs** checks geometry across all five base and Aspect ranks, plus every eligible specialization. It also bakes a moving pose for each design.
+- **Wildform → Check wing aspects** tests 90 stages each on Feather wings, Membrane wings, Crescent wings and Veined wings through growth, rest and flight. **Render Crescent wing aspects** shows the [18 mature outlines](Documentation/Examples/Crescent-Wings.jpg) side by side.
 - **Wildform → Check aquatic attachments** compares the silhouettes and motion of all 270 Aspect and path stages on Barbels, Veiled fins and Forked tail.
 - **Wildform → Check part aspects** checks all 65 targets and all 25 presets with mixed local elements, then samples the three motion speeds.
 - **Wildform → Check specialization models** compares successive ranks for changes to geometry, vertex colors or shader settings and checks the skinned vertices of each path.
 - **Wildform → Check ground contact** samples 1,968 poses from the 25 starting forms, the initial blob, seven winged builds and all 49 leg and foot pairs. It also checks the entire mesh of each named form during movement and ability previews.
 - **Wildform → Check movement** advances the live rig through idle, slow, fast and back to idle. It checks footfall speed, ground support, suspension, aquatic propulsion and the wing stroke.
-- **Wildform → Validate recipe replay** tests all 37 forms and the blank design as both starts and targets. It checks the code, the selected part and the transferable edit at each step.
+- **Wildform → Validate recipe replay** tests all 38 forms and the blank design as both starts and targets. It checks the code, the selected part and the transferable edit at each step.
 - **Wildform → Check extended proportions** checks maximum dimensions, including the six together, landing, surface clearance, buoyancy, traveling bends and save compatibility.
 - **Wildform → Check serpentine flight** measures sideways and vertical movement, the delay along the spine, section lengths and the transition back to ground motion.
-- **Wildform → Check attachment clearance** tests 37 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
+- **Wildform → Check attachment clearance** tests 38 recipes, six facial adjustments at their limits, four Dragonfly feeler designs, 14 equipped Octopus and Gorilla designs and 72 mixed designs across eleven poses each, including four at full speed. Manes may brush ears, crowns, mantle fins and upper legs.
 - **Wildform → Check mane aspects** compares the solid locks through all 180 stages and paths on both manes and bakes 540 growth poses.
 - **Wildform → Check shell growth** checks the changing dimensions, belly coverage, growth transitions and saved profiles. **Render shell stages** recreates the [five stages](Documentation/Examples/ShellStages.png) and [adult views](Documentation/Examples/ShellViews.png) in `Builds/Aspects`.
 - **Wildform → Check shell aspects** checks all 540 combinations of profile, style, Aspect or path, and rank for solid coverage and distinct shapes. **Render shell aspects** shows the six Aspects and twelve paths on Ancient Tortoise and Sea Turtle, plus each rank on Mossbell.
 - **Wildform → Check part growth** checks visible pair counts, skull and neck shapes, mane coverage at ranks 1, 4 and 5, Unicorn hair length and tip movement, flight joints and geometry after manual reconstruction.
 - **Wildform → Render aspect comparisons** writes rank-five designs, examples of rank progression, a comparison of tails with the Frost Aspect, a fish comparison, body, head and neck profiles and example portraits to `Builds/Aspects`. The six columns on the Aspect sheets follow the menu order from Fire to Sun.
 - **Wildform → Render catalogue portraits** regenerates the four menu sheets. Use an editor with graphics enabled.
-- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on all 37 forms. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
+- **Wildform → Build Windows player** runs in the standalone project. It checks the growth rules, poses and body parts, then tests attachment clearance on all 38 forms. It builds `Builds/Windows/Wildform.exe` with the [quick start guide](Documentation/Quick%20start.txt), example files, step lists and the MIT and Inter licenses.
 
 To build from PowerShell in the project root with the editor closed for this checkout, run
 

@@ -400,6 +400,9 @@ namespace Wildform
             }
             Fit(Trait.Length,BodyLength,BodyThickness,Taper);
             Fit(Trait.Lithe,BodyLength,BodyThickness,Posture);
+            Fit(Trait.Upright,BodyLength,BodyThickness,Posture);
+            Fit(Trait.Stilts,LegHeight,LegThickness,Stance);
+            Fit(Trait.Wings,Wingspan,WingWidth,WingSweep);
             Fit(Trait.ArchNeck,NeckLength,NeckWidth,NeckRise);
             Fit(Trait.KeenEyes,EyeSize,EyeTilt,EyeOpening);
             Fit(Trait.Snout,MuzzleLength,MuzzleWidth,MuzzleDepth);

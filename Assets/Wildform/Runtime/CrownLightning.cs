@@ -70,7 +70,7 @@ namespace Wildform
             // still supports a tall crown, just as it does a forked horn.
             SculptAttachment(part,first,seat);
             bool mounted=hasProfile || Has(Trait.Sinuous);
-            float scale=mounted?Lerp(1,Min(skullWidth,skullHeight),.45f):1;
+            float scale=SweptHornScale;
             if(genes.AspectBranchRank(part)==AspectBranches.MaxRank)
             {
                 int rim=first+rings*sides;

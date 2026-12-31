@@ -16,12 +16,15 @@ namespace Wildform.EditorTools
         [MenuItem("Wildform/Render catalogue portraits",true)]
         static bool Available() => !EditorApplication.isPlayingOrWillChangePlaymode && DesignerBuild.EditableResources != null;
 
-        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, BladeCrests, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths, PufferSpines, SkinPaths }
+        enum Selection { All, Forms, ManePaths, TailPaths, CrownPaths, BladeCrests, ShellPaths, BackPaths, SidePaths, EarPaths, MouthAndFootPaths, PufferSpines, SkinPaths, CrescentWings }
 
         [MenuItem("Wildform/Render catalogue portraits")]
         public static void Render()=>RenderCatalogue(Selection.All);
         public static void RenderForms()=>RenderCatalogue(Selection.Forms);
         public static void RenderManePaths()=>RenderCatalogue(Selection.ManePaths);
+
+        [MenuItem("Wildform/Render Crescent wing aspects")]
+        public static void RenderCrescents()=>RenderCatalogue(Selection.CrescentWings);
 
         [MenuItem("Wildform/Render crown portraits")]
         public static void RenderCrownPaths()=>RenderCatalogue(Selection.CrownPaths);
@@ -150,6 +153,9 @@ namespace Wildform.EditorTools
                     foreach(var part in new[]{Trait.Wings,Trait.BatWings,Trait.MothWings})
                         RenderSheet(camera,parent.transform,output,false,aspectPart:part);
                 }
+                if(selection is Selection.All or Selection.ManePaths or Selection.CrescentWings)
+                    RenderSheet(camera,parent.transform,output,false,aspectPart:Trait.BatWings,variant:Branch.CrescentWings);
+                if(selection==Selection.CrescentWings)CrescentStudy(camera,parent.transform);
             }
             finally
             {
@@ -157,6 +163,77 @@ namespace Wildform.EditorTools
                 EditorSceneManager.ClosePreviewScene(scene);
             }
             AssetDatabase.Refresh();
+        }
+
+        // Show the family beside its two paths at the same point in flight.
+        static void CrescentStudy(Camera camera,Transform parent)
+        {
+            const int w=460,h=334;
+            const Trait part=Trait.BatWings;
+            var basis=new Genome().With(part,5).With(Branch.CrescentWings,5);
+            var shader=Resources.Load<Shader>("Wildform/Porcelain");
+            var posed=new Mesh{indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
+            var sheet=new Texture2D(w*3,h*Aspects.All.Length,TextureFormat.RGB24,false);
+            var target=RenderTexture.GetTemporary(w*2,h*2,24,RenderTextureFormat.ARGB32);
+            var tile=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32);
+            var title=new GameObject("Wing name");
+            SceneManager.MoveGameObjectToScene(title,parent.gameObject.scene);
+            var label=title.AddComponent<TextMesh>();
+            label.font=Resources.Load<Font>("Wildform/Inter-SemiBold");
+            label.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;
+            label.anchor=TextAnchor.MiddleCenter;
+            label.fontSize=42;
+            var rot=Quaternion.Euler(94,-9,18);
+            camera.targetTexture=target;
+            camera.aspect=w/(float)h;
+            try
+            {
+                for(int row=0;row<Aspects.All.Length;row++)
+                {
+                    var family=Aspects.All[row];
+                    var g=basis.WithAspect(part,family,5);
+                    Draw(g,family.ToString(),0,row);
+                    int col=1;
+                    foreach(var path in AspectBranches.For(family))
+                        Draw(g.WithAspectBranch(part,path.Id,5),path.Name,col++,row);
+                }
+                sheet.Apply();
+                Directory.CreateDirectory("Builds/Aspects");
+                File.WriteAllBytes("Builds/Aspects/Crescent-Wings.jpg",sheet.EncodeToJPG(97));
+            }
+            finally
+            {
+                camera.targetTexture=null;
+                RenderTexture.active=null;
+                RenderTexture.ReleaseTemporary(target);
+                RenderTexture.ReleaseTemporary(tile);
+                Object.DestroyImmediate(sheet);
+                Object.DestroyImmediate(posed);
+            }
+            void Draw(Genome design,string name,int col,int row)
+            {
+                using var animal=new Creature(parent,design,shader);
+                for(int i=0;i<WingPreviewFrame(part);i++)animal.Animate(1/30f,MotionSpeed.Fast,null,1,1);
+                animal.Root.GetComponent<SkinnedMeshRenderer>().BakeMesh(posed);
+                var span=System.Linq.Enumerable.First(animal.AttachmentRanges(),b=>b.part==part);
+                var (center,size)=IsolateAspect(animal.Model,rot,false,posed,span.first,span.end);
+                camera.backgroundColor=Tints.Hex(col==0?0x173D3D:0x112E30);
+                float height=0;
+                var vertices=posed.vertices;
+                for(int j=span.first;j<span.end;j++)
+                    height=Max(height,Abs(Vector3.Dot(vertices[j]-center,rot*Vector3.up)));
+                camera.orthographicSize=Max(size*.76f,height*1.24f);
+                float pixel=camera.orthographicSize*2/h;
+                camera.transform.SetPositionAndRotation(center-rot*(Vector3.forward*22+Vector3.up*(19*pixel)),rot);
+                label.text=name;
+                label.color=Tints.Hex(col==0?0xFFE39D:0xDCF2E9);
+                label.characterSize=5*pixel;
+                title.transform.SetPositionAndRotation(center-rot*(Vector3.forward*8+Vector3.up*(154*pixel)),rot);
+                camera.Render();
+                Graphics.Blit(target,tile);
+                RenderTexture.active=tile;
+                sheet.ReadPixels(new Rect(0,0,w,h),w*col,sheet.height-h*(row+1),false);
+            }
         }
 
         // Keep both opaque and veil materials on the chosen part while
@@ -327,7 +404,7 @@ namespace Wildform.EditorTools
                     using var c=new Creature(parent,g,shader);
                     float angle=forms?examples[i].Angle:42;
                     float elevation=forms?examples[i].Elevation:13;
-                    if(wing)
+                    if(wing || paths && g[Branch.CrescentWings]>0)
                     {
                         for(int f=0;f<WingPreviewFrame(part);f++)c.Animate(1/30f,MotionSpeed.Fast,null,1,1);
                     }
@@ -399,6 +476,7 @@ namespace Wildform.EditorTools
                     }
                     if(paths && Branches.All[i].Id==Branch.SpearBeak){size=0;angle=64;}
                     if(!forms && g.CanFly){angle=42;elevation=14;}
+                    if(paths && g[Branch.CrescentWings]>0){angle=19;elevation=42;}
                     if(!forms && part==Trait.Barbels){angle=18;elevation=22;size=0;}
                     if(!forms && part==Trait.VeiledFins){angle=37;elevation=48;size=0;}
                     if(!forms && part==Trait.ForkedTail){angle=55;elevation=24;size=0;}

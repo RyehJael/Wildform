@@ -13,7 +13,7 @@ on the right. The creature changes immediately. Open another category
 to add a head, legs, a tail, wings or markings. A check marks a fitted
 part. Click it again at any time to edit it.
 
-Press F for Forms. Switch between 23 Realistic and 14 Mythical forms
+Press F for Forms. Switch between 23 Realistic and 15 Mythical forms
 with F or controller Y. Open Mythical to find Aurelith.
 Press 1 to idle, 2 to walk or 3 to run.
 Open Mane → Aspects → Moon. Lower Aurora to shorten its light trail.
@@ -55,6 +55,13 @@ the Forked tail. The scales stay and the amber fronds disappear.
 Open Mythical → Vaulith. Press 3 to fly and turn the camera to see
 the veins on both faces of the wings. In Crown, lower Lightning on
 Swept horns by one stage to break the arc between the tips.
+On Membrane wings, clear Lightning to see the same wings with Storm.
+Press T to adjust the Crescent wings style independently of the charge.
+
+Open Mythical → Iskella. Press 2 to watch the long-legged walk or 3
+to unfold the wings. On Feather wings, press V and lower Snowfall.
+The branching ice retreats along the quills, leaving the Frost feathers.
+The crest, train, feet and coat each have their own Snowfall setting.
 
 SHAPE IT
 

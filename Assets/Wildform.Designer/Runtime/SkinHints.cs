@@ -81,7 +81,7 @@ namespace Wildform
 
             new[]{"Sharpen the plumage into ice blades.","White ribs emerge","The vanes narrow","Icy shafts rise","The tips sharpen","Blue blades overlap"},
             new[]{"Fold each feather into a prism.","Clear blue fills the base","Quills thicken","Wide facets appear","The vanes taper","Facets glint along the quills"},
-            new[]{"Trace frost lace along each vane.","Edges whiten","Vanes soften","Barbs catch frost","Fine lines spread","White lace joins the shafts"},
+            new[]{"Grow a mantle of winter plumage.","Edges whiten","Vanes soften","Barbs catch frost","Slate shadows deepen","White plumes layer over blue down"},
 
             new[]{"Grow leaf veins along the shafts.","Quills turn green","Leaf tips broaden","Margins curl","Veins spread","Leaves overlap in rows"},
             new[]{"Turn leafy vanes into soft petals.","Pink dots the green","Rose tips open","Petals curl up","Outer rims brighten","Rosy folds lift among the leaves"},

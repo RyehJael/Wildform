@@ -120,6 +120,8 @@ namespace Wildform
                     Curve(root,At(.36f,.293f,.114f),elbow,t/.45f) :
                     Curve(elbow,Vector3.Lerp(elbow,wrist,.47f)+new Vector3(-s*.176f,.091f,-.149f)*size,wrist,(t-.45f)/.55f);
                 Color baseColor=Has(Trait.RaptorFeet)?Colors.Belly:Colors.Base;
+                var art=new WingArt(genes,part);
+                float rime=!web && art.Path==AspectBranch.Snowfall?art.Power:0;
                 Vector2 Muscle(float t)
                 {
                     float deltoid=Exp(-Pow((t-.125f)/.104f,2));
@@ -128,12 +130,12 @@ namespace Wildform
                     float wristPad=Exp(-Pow((t-.973f)/.097f,2));
                     float bone=.054f+.031f*wristPad;
                     float tissue=(web?.172f:.123f)*Pow(1-t,1.609f)+.045f*elbowPad+.044f*forearm;
-                    return size*(sail?.791f:1)*new Vector2(bone+tissue+.079f*deltoid,.87f*(bone+tissue)+.054f*deltoid);
+                    float taper=1-.63f*rime*Ease(.13f,.83f,t);
+                    return size*(sail?.791f:1)*taper*new Vector2(bone+tissue+.079f*deltoid,.87f*(bone+tissue)+.054f*deltoid);
                 }
-                var art=new WingArt(genes,part);
-                if(web && !sail && art.Path==AspectBranch.Lightning)
+                if(web && Has(Branch.CrescentWings))
                 {
-                    LightningWing(i,s,z,angle,seat,size,art);
+                    CrescentWing(i,s,z,angle,seat,size,art);
                     ExtendWing(i,first);
                     Bud(part,first,seat);
                     continue;
@@ -142,7 +144,8 @@ namespace Wildform
                 {
                     var hide=Mix(baseColor,web?Colors.Ink:Colors.Accent,.694f*t);
                     if(art.Family==Aspect.None)return hide;
-                    return Mix(hide,art.Paint(.15f+.26f*t),Power(part)*Ease(.02f,.51f,t));
+                    var vein=art.Paint(.15f+.26f*t+.47f*rime);
+                    return Mix(hide,vein,Power(part)*Lerp(Ease(.02f,.51f,t),1,rime));
                 }
                 mesh.Tube(Leading,Muscle,Arm,
                     t=>WingWeight(i,t),web?Finish.Leg:Finish.Satin,37,WingArmSides,Vector3.forward);

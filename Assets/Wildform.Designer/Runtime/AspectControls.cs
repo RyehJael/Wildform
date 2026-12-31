@@ -172,9 +172,9 @@ namespace Wildform
             [AspectBranch.Glacier]=new[]{"Broad overlapping prisms",
                 "The barbs gather","Blue deepens at the shaft","Crystal planes overlap",
                 "The bevels catch light","Ice plates cover the wing"},
-            [AspectBranch.Snowfall]=new[]{"Powdery layers of down",
-                "Sharp tips soften","Vanes grow rounder","Pale down gathers",
-                "The layers overlap","White down cups the shoulder"},
+            [AspectBranch.Snowfall]=new[]{"Branching flights of frost",
+                "Frost traces each quill","Fine barbs emerge","The vanes narrow",
+                "Crystal branches fork","A fan of frost lace opens"},
             [AspectBranch.Orchard]=new[]{"A fan of cupped petals",
                 "Blush creeps over green","Cream rims the folds","Pink runs down each vane",
                 "Shoulder petals open","Rose petals overlap"},
@@ -239,6 +239,68 @@ namespace Wildform
             [AspectBranch.Starfall]=new[]{"Gold streams inside the wing",
                 "Amber fills the skin","The bays lengthen","Deep channels open",
                 "Gold lines the channels","Light flows down the folds"}
+        };
+
+        static readonly Dictionary<Aspect,string[]> crescentWings=new()
+        {
+            [Aspect.Fire]=new[]{"Swept tongues of flame",
+                "The rim glows red","Flames lick the edge","Every other flame grows long",
+                "The tips sweep back","Fire trails along the curve"},
+            [Aspect.Frost]=new[]{"A saw edge of blue icicles",
+                "Silver rims the web","Ice teeth appear","The teeth taper to points",
+                "Blue deepens in the cuts","Icicles line the arc"},
+            [Aspect.Bloom]=new[]{"Broad leaves with pointed tips",
+                "Green spreads along the rim","Small lobes unfold","The leaves spread wide",
+                "Leaf tips sharpen","A leafy canopy unfurls"},
+            [Aspect.Storm]=new[]{"Two rolling waves of violet",
+                "Violet washes the web","The rim begins to roll","Two crests rise",
+                "The trough deepens","Silver rides both waves"},
+            [Aspect.Moon]=new[]{"A long silver sickle",
+                "Pearl lights the edge","The curve draws inward","A smooth hollow opens",
+                "The hook lengthens","Silver traces the sickle"},
+            [Aspect.Sun]=new[]{"A fan of golden spears",
+                "Amber warms the web","Golden ridges rise","The ridges form points",
+                "The points stretch out","Even rays span the arc"}
+        };
+
+        static readonly Dictionary<AspectBranch,string[]> crescentPaths=new()
+        {
+            [AspectBranch.Phoenix]=new[]{"A fan of long fire pinions",
+                "Scarlet streaks the rim","Flames spread into vanes","Cuts divide the vanes",
+                "Each pinion tapers","Long gold tips fan out"},
+            [AspectBranch.Caldera]=new[]{"Split ledges of black basalt",
+                "Dark crust forms","The flames flatten","Broad ledges emerge",
+                "Deep cracks split the rim","Lava glows between slabs"},
+            [AspectBranch.Glacier]=new[]{"Three blue crystal spires",
+                "Ice teeth grow together","Three spires take shape","Stepped shoulders rise",
+                "One peak rises higher","Light catches the facets"},
+            [AspectBranch.Snowfall]=new[]{"Drifts edged in snow lace",
+                "Ice tips turn lilac","Sharp teeth soften","Rounded drifts gather",
+                "Fine flutes line the rim","White lace trims the drifts"},
+            [AspectBranch.Orchard]=new[]{"Paired cherry blossom petals",
+                "Leaves blush pink","The lobes round out","Petals open in pairs",
+                "Each petal tip splits","Pink scallops rim the arc"},
+            [AspectBranch.Briar]=new[]{"Long thorns that curl back",
+                "Leaf veins turn woody","Cuts narrow the lobes","Thorns stretch out",
+                "Sharp tips hook back","Deep clefts divide the barbs"},
+            [AspectBranch.Tempest]=new[]{"Wind curls the waves into breakers",
+                "Teal gathers on the crests","Waves grow steeper","The crests sweep back",
+                "Their lips curl over","Pale foam rims the breakers"},
+            [AspectBranch.Lightning]=new[]{"Gold veins and a zigzag edge",
+                "Current gathers on the ribs","The waves turn angular","The rim zigzags in steps",
+                "The web turns plum","Forks of gold light the web"},
+            [AspectBranch.Aurora]=new[]{"A rippling curtain of light",
+                "Teal streaks the silver","The hollow ripples","Folds drape in waves",
+                "Ribbons stretch down","Light flows along the folds"},
+            [AspectBranch.Eclipse]=new[]{"A dark disk between two arcs",
+                "The silver dims","Two hollows open","A round shadow rises",
+                "The arcs cut deeper","Violet rims the dark disk"},
+            [AspectBranch.Daybreak]=new[]{"A rising sun with a crown of rays",
+                "The web turns peach","The long rays shorten","A round crest rises",
+                "Short rays crown the crest","A golden half sun rises"},
+            [AspectBranch.Starfall]=new[]{"Falling stars on long trails",
+                "Amber pools at the tips","The rays trail back","Bright points lengthen",
+                "Tips swell into diamonds","Gold stars trail the wing"}
         };
 
         static readonly Dictionary<AspectBranch,string[]> lobePaths=new()
@@ -330,15 +392,10 @@ namespace Wildform
             BackHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             ShellHints.Stage(g,part,aspect,AspectBranch.None,rank)??CrownHints.Stage(g,part,aspect,AspectBranch.None,rank)??
             TailHints.Stage(g,part,aspect,rank)??
-            PartHint(part,aspect,rank,antlers,manes,wings)??Aspects.Stage(aspect,rank);
+            PartHint(part,aspect,rank,antlers,manes,
+                part==Trait.BatWings && g[Branch.CrescentWings]>0?crescentWings:wings)??Aspects.Stage(aspect,rank);
 
         public static string Stage(Genome g,Trait part,AspectBranchInfo path,int rank)=>
-            part==Trait.BatWings && g[Branch.SailWings]==0 && path.Id==AspectBranch.Lightning ?
-            rank switch {
-                1=>"The ribs join",2=>"The leading edge bows",3=>"Copper veins branch",
-                4=>"The narrow tips hook up",5=>"Gold forks light the whole wing",
-                _=>"Join the web into a charged crescent."
-            } :
             SkinHints.Stage(part,path.Parent,path.Id,rank)??
             BarbelHints.Stage(g,part,path.Parent,path.Id,rank)??
             (Catalogue.Get(part).Slot is Slot.Mouth or Slot.Feet && carvedPaths.TryGetValue(path.Id,out var cut)?cut[Mathf.Clamp(rank,0,5)]:null)??
@@ -348,6 +405,7 @@ namespace Wildform
             ShellHints.Stage(g,part,path.Parent,path.Id,rank)??CrownHints.Stage(g,part,path.Parent,path.Id,rank)??
             TailHints.Stage(g,part,path.Id,rank)??
             PartHint(part,path.Id,rank,antlerPaths,manePaths,part switch {
+                Trait.BatWings when g[Branch.CrescentWings]>0=>crescentPaths,
                 Trait.BatWings=>membranePaths,Trait.MothWings=>lobePaths,_=>featherPaths
             })??path.Stage(rank);
     }

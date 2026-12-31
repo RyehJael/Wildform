@@ -194,6 +194,16 @@ namespace Wildform
                 var art=new Creature.SurfaceArt(g,surface);
                 var ground=art.Paint(element==Aspect.Frost?.51f:.33f);
                 if(surface==Trait.Hide && element==Aspect.Bloom)ground=Hex(0x573222);
+                if(surface==Trait.Feathers && art.Path==AspectBranch.Snowfall)
+                {
+                    // A pale face and dark keratin frame a warm winter iris.
+                    ground=Mix(ground,art.Tip,art.Power);
+                    coat=Mix(coat,art.Light,art.Power);
+                    outline=Mix(outline,art.Ink,art.Power);
+                    pigment=Mix(pigment,art.Body,art.Power);
+                    light=Mix(light,art.Light,art.Power);
+                    iris=Mix(iris,Hex(0xe03c1a),art.Power);
+                }
                 if(surface==Trait.Sleek && art.Path==AspectBranch.Lightning)
                 {
                     coat=Mix(coat,art.Ink,art.Power);
@@ -555,7 +565,7 @@ namespace Wildform
             material.SetVector("_Evolution",new Vector4(L(Branch.PlateScales),L(Branch.MirrorScales),SkinPower(AspectBranch.Caldera),SkinPower(AspectBranch.Phoenix)));
             material.SetVector("_Climates",new Vector4(SkinPower(AspectBranch.Aurora),SkinPower(AspectBranch.Glacier),L(Branch.WarningRings),L(Branch.ToxicStripes)));
             material.SetVector("_Enchantment",new Vector4(L(Trait.Runic),L(Trait.CrystalSkin),L(Trait.Dusting),0));
-            material.SetVector("_Pigments",new Vector4(L(Trait.Verdant),L(Trait.Melanism),L(Trait.Amber),0));
+            material.SetVector("_Pigments",new Vector4(L(Trait.Verdant),L(Trait.Melanism),L(Trait.Amber),WinterDown));
             material.SetVector("_Wild",new Vector4(L(Branch.Patchwork),L(Branch.JewelPlumes),L(Branch.BluntMuzzle),L(Branch.RidgeArmor)));
             material.SetVector("_Dusk",new Vector4(L(Branch.StarField),L(Branch.LuminousLines),0,0));
             material.SetVector("_Marks",new Vector4(L(Trait.Rosettes),L(Trait.Bands),L(Trait.Mask),L(Trait.Countershade)));

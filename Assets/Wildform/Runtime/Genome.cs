@@ -530,6 +530,7 @@ namespace Wildform
         static int ReefPaths => SaveIndex(Branch.TallStance);
         static int UprightPaths => SaveIndex(Branch.Rorqual);
         static int WhalePaths => SaveIndex(Branch.HatchetCrest);
+        static int CrestPaths => SaveIndex(Branch.CrescentWings);
         static int SavedPaths => Branches.SlotCount+2;
 
         // A retired style can be the only reason for a shape field. Keep
@@ -612,7 +613,15 @@ namespace Wildform
             return (branched || PartWidth!=ReefParts) && at==codes.Length;
         }
 
-        public string Encode()
+        // Before the crescent style, Lightning always gave an unstyled
+        // membrane a continuous web. An explicit empty style slot lets a
+        // new fingered Lightning wing round-trip without inheriting that web.
+        bool ImplicitCrescent => AspectBranchOf(Trait.BatWings)==AspectBranch.Lightning &&
+            this[Branch.SailWings]==0 && this[Branch.CrescentWings]==0;
+
+        public string Encode()=>Encode(false);
+
+        string Encode(bool legacyMembrane)
         {
             // WF1 imports require a byte-for-byte round trip. Keep the original
             // field width until a design actually uses one of the newer paths.
@@ -620,9 +629,11 @@ namespace Wildform
             for(int i=specializations.Length-1;i>=(int)Branch.TallStance;i--)
             {
                 if(specializations[i]==0)continue;
-                paths=i>=(int)Branch.HatchetCrest?SavedPaths:i>=(int)Branch.Rorqual?WhalePaths:UprightPaths;
+                paths=i>=(int)Branch.CrescentWings?SavedPaths:i>=(int)Branch.HatchetCrest?CrestPaths:
+                    i>=(int)Branch.Rorqual?WhalePaths:UprightPaths;
                 break;
             }
+            if(!legacyMembrane && ImplicitCrescent)paths=SavedPaths;
             int width=PartWidth;
             int end=width+1+paths;
             // Preserve existing share codes exactly until a dimension is edited.
@@ -672,7 +683,8 @@ namespace Wildform
                 bool previous=length==105 && fields.Length==2 && (fields[1].Length==50 || fields[1].Length==65);
                 bool beforeReef=length==119 && (fields[1].Length==78 || fields[1].Length==80);
                 int paths=fields[1].Length;
-                bool current=CompleteWidth(length) && (paths==ReefPaths || paths==UprightPaths || paths==WhalePaths || paths==SavedPaths);
+                bool current=CompleteWidth(length) && (paths==ReefPaths || paths==UprightPaths || paths==WhalePaths ||
+                    paths==CrestPaths || paths==SavedPaths);
                 if(fields.Length==4 && !current)return false;
                 if(!current && !beforeReef && !previous)return false;
             }
@@ -809,7 +821,9 @@ namespace Wildform
                     if(!next.Equipped(Slot.Marking).HasValue)next=next.With(Trait.Dusting,next[Branch.MosaicWings]);
                 }
             }
-            if(requireCanonical && next.Measure().Encode()!=data)return false;
+            bool legacyMembrane=fields.Length>=3 && fields[1].Length<SavedPaths && next.ImplicitCrescent;
+            if(requireCanonical && next.Measure().Encode(legacyMembrane)!=data)return false;
+            if(legacyMembrane)next=next.With(Branch.CrescentWings,Catalogue.MaxRank);
             // Validate the original record before retiring effects. A removed
             // effect may be the only branch that required packed encoding.
             for(int i=0;i<next.aspects.Length;i++)
@@ -874,7 +888,11 @@ namespace Wildform
                     }
                     if(paths.Length>0 && (varyShape?result.Has(part) && random.Next(4)==0:
                         result[part]==Catalogue.MaxRank && random.Next(3)!=0))
-                        result=result.With(paths[random.Next(paths.Length)].Id,random.Next(1,6));
+                    {
+                        // Older seeded worlds rolled only Sail wings.
+                        int choices=!varyShape && part==Trait.BatWings?1:paths.Length;
+                        result=result.With(paths[random.Next(choices)].Id,random.Next(1,6));
+                    }
                 }
             // The original seeded generator also rolled on now-retired slots.
             // WithAspect ignores those rolls, keeping later choices in sequence.

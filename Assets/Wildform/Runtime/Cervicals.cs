@@ -191,11 +191,14 @@ namespace Wildform
                     break;
                 case Trait.ArchNeck:
                     float swan=L(Branch.SwanNeck);
-                    length=1.57f-.831f*L(Trait.EquineHead)+.584f*swan;
+                    length=1.57f-.831f*L(Trait.EquineHead)+.36f*swan;
+                    // Lift the head back over the breast as the S develops.
+                    // Short necks still need room between the chin and chest.
+                    length*=1-.50f*swan*elevate;
                     raise=1.46f+1.272f*swan;
                     relief=.338f-.148f*L(Trait.EquineHead)+.274f*EarlyGrowth(swan);
-                    arch=.2f+.05f*swan;
-                    nod=-.104f-.549f*swan;
+                    arch=.2f-.12f*swan;
+                    nod=-.104f+.26f*swan;
                     break;
                 case Trait.HeavyNeck:
                     float bull=L(Branch.BullNeck);
@@ -647,11 +650,20 @@ namespace Wildform
             }
             if(Has(Branch.SwanNeck))
             {
-                // The throat sweeps forward high on the S-curve, leaving
-                // the lower neck fuller where it rises out of the chest.
-                float swan=L(Branch.SwanNeck)*collar;
-                horizontal*=1-.186f*swan;
-                vertical*=1-.221f*swan;
+                // The lower throat extends forward, the nape curves back
+                // and the poll turns forward again. Carry the back of the
+                // collar around the bend so the upright tube keeps its depth.
+                float swan=L(Branch.SwanNeck)*Ease(.1f,1,neckRank);
+                float bend=swan*Min(1.6f,Max(0,headY-baseAxis.y)*.38f);
+                float travel=-.66f*bend*Sin(2*PI*s)*(.64f+.36f*bow);
+                float turn=swan*Ease(0,.32f,s)*Ease(1,.68f,s);
+                // Tip the middle rings back with the returning throat.
+                // Vertical sections would pinch the S at its steepest bend.
+                float back=Ease(.2f,.5f,s)*Ease(.8f,.5f,s);
+                horizontal*=1-.19f*swan*collar;
+                vertical*=constrict*(1-.13f*swan*collar);
+                return new Vector3(x+horizontal*constrict,axis+vertical*(1-(.71f+.81f*back)*turn),
+                    SpineZ(p.z)+muscle*.198f*topUnit+travel+.94f*turn*vertical);
             }
             // A pair of shallow lateral neck tendons runs from the poll
             // to the point of the shoulder, with a hollow underneath each.

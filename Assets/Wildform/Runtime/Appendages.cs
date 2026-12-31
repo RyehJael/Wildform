@@ -248,6 +248,8 @@ namespace Wildform
             if(Has(Branch.JewelPlumes))return;
             bool feather=Has(Trait.Feathers);
             bool pale=feather && Has(Trait.RaptorFeet);
+            float down=feather?WinterDown:0;
+            float stretchDown=down*CollarSpan;
             float thickness=SlotRank(Slot.Skin);
             float size=Clamp(Sqrt(skullWidth*skullHeight),.33f,1.017f);
             float length=(feather?.275f:.283f)*size*(.565f+.501f*thickness);
@@ -272,17 +274,23 @@ namespace Wildform
                 if(Has(Trait.FanEars) && z<-.18f && top>-.63f)continue;
                 if(Has(Trait.FlowMane) && top>.36f)continue;
                 if(top<-.319f && (Has(Trait.Tusks) || Has(Trait.Trunk)))continue;
+                // Stagger the same follicles down the elongated throat so
+                // narrow vanes don't leave rings of exposed skin between rows.
+                z+=stretchDown*Ease(-.50f,-.31f,z)*(.044f*Sin(11*a+row)-.049f*u);
                 var root=Reshape(Surface(z,a));
                 if(root.y<length*1.67f)continue;
-                float offset=CoatSpan(z,length*(.855f+.346f*Sample()));
+                // Snowfall combs the neck feathers in the direction of the
+                // spine and separates their fine tips from the down below.
+                float throat=down*Ease(-.43f,Occiput,z);
+                float offset=CoatSpan(z,length*(.855f+.346f*Sample())*(1+1.29f*throat));
                 var along=Reshape(Surface(z+offset,a));
                 var tangent=(Reshape(Surface(z,a+.02f))-root).normalized;
                 var normal=Vector3.Cross(tangent,along-root).normalized;
-                float h=(.712f+Sample()*.464f)*length;
+                float h=(.712f+Sample()*.464f)*length*(1-.65f*down);
                 var end=along+normal*.507f*h-Vector3.up*(h*(.481f+.234f*top));
                 var mid=Vector3.Lerp(root,end,.496f)+normal*.639f*h;
                 var start=root-normal*.073f*size;
-                float w=(feather?.146f:.093f)*size*(.796f+.422f*Sample());
+                float w=(feather?.146f:.093f)*size*(.796f+.422f*Sample())*(1-.67f*down);
                 float bib=Ease(.23f,-.485f,top);
                 Color hue=pale?Colors.Belly:Mix(Colors.Base,Colors.Belly,bib);
                 Color light=feather?Mix(hue,Colors.Glow,pale?.069f:.353f):Mix(hue,Colors.Belly,.144f);
@@ -314,6 +322,7 @@ namespace Wildform
         void Plumage()
         {
             float rank=L(Trait.Feathers);
+            float down=WinterDown;
             if (Has(Trait.Upright) && !hasProfile) BreastFeathers(rank);
             int rows=6+genes[Trait.Feathers]+RoundToInt(DetailSpan*5)+RoundToInt(5*L(Trait.Upright));
             int count=18+2*genes[Trait.Feathers];
@@ -329,16 +338,21 @@ namespace Wildform
                 var seat=Surface(z,a);
                 var axis=new Vector3(-Sin(a),Cos(a),0);
                 float length=(.231f+.139f*rank)*(.941f+.062f*Sin(a*11));
+                float fringe=down*(.68f+.32f*Sin(7*a+row*2.4f));
+                length*=1+.73f*fringe;
+                float shoulder=down*CollarSpan*(1-Ease(0,.39f,z));
+                length*=1-.56f*shoulder;
                 length*=1-.52f*L(Trait.Upright)*(1-Ease(-.143f,.259f,z));
                 length=CoatSpan(z,length*coverage);
                 var start=seat-n*.052f;
                 float mantle=mature*Ease(-.219f,.736f,Sin(a));
-                var tip=seat+n*(.079f+.055f*rank)+length*Vector3.forward*(1+.491f*mantle)+
+                var tip=seat+n*((.079f+.055f*rank)*(1-.76f*shoulder))+length*Vector3.forward*(1+.491f*mantle)+
                     axis*(.081f*mantle*Sin(a*6));
-                var mid=Vector3.Lerp(seat,tip,.446f)+n*.081f;
+                var mid=Vector3.Lerp(seat,tip,.446f)+n*(.081f*(1-.76f*shoulder));
                 int first=mesh.Count;
                 mesh.Tube(t=>Curve(start,mid,tip,t),
-                    t=>new Vector2(.143f,.032f)*Pow(Clamp01(Sin(t*PI)),.564f+.391f*mantle),
+                    t=>new Vector2(.143f,.032f)*Pow(Clamp01(Sin(t*PI)),.564f+.391f*mantle)
+                        *(1-down*(.27f+.67f*t)),
                     t=>Has(Trait.RaptorFeet)?Mix(Colors.Belly,Colors.Base,.1f+.617f*Ease(.137f,.558f,z)*t):
                             Mix(Mix(Colors.Base,Colors.Glow,.36f*Ease(.716f,.96f,t)),
                                 Colors.Ink,.356f*mantle*Rounded((t-.736f)/.086f)),_=>Backbone(z),

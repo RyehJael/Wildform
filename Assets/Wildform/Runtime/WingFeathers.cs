@@ -24,6 +24,11 @@ namespace Wildform
             float hand=Ease(.34f,.91f,u);
             float crown=Sin(PI*u);
             float alternate=(j&1)==0?1:.16f;
+            float snow=path==AspectBranch.Snowfall?branch:0;
+            // Frost parts the primary tips. As the ice advances towards the
+            // wrist the vane narrows around each quill, exposing its barbs.
+            float lace=Ease(.12f,1,snow);
+            float iceLength=cap?.94f-.78f*u:primary?.42f+.58f*alternate:.55f-.23f*u;
             float gain=power*(.23f+.77f*reach);
             // An animal without legs must still be able to draw the fan
             // over its belly in the final downstroke before landing.
@@ -41,7 +46,7 @@ namespace Wildform
                 AspectBranch.Phoenix=>.84f+alternate*.72f+.28f*ripple,
                 AspectBranch.Caldera=>.19f+.22f*ripple,
                 AspectBranch.Glacier=>.32f+alternate*.79f+.35f*crown,
-                AspectBranch.Snowfall=>.28f+.35f*crown,
+                AspectBranch.Snowfall=>.38f+.53f*crown+.24f*alternate,
                 AspectBranch.Orchard=>.55f*crown+.12f*alternate,
                 AspectBranch.Briar=>.37f+.38f*alternate,
                 AspectBranch.Tempest=>.54f+.61f*hand,
@@ -120,7 +125,7 @@ namespace Wildform
                     AspectBranch.Phoenix=>1.17f*Sin(8*t+u*PI)+.42f*ripple,
                     AspectBranch.Caldera=>.31f*ripple,
                     AspectBranch.Glacier=>.68f*alternate-.37f,
-                    AspectBranch.Snowfall=>.69f*wave*bow,
+                    AspectBranch.Snowfall=>.28f*wave*bow,
                     AspectBranch.Orchard=>1.19f*bow,
                     AspectBranch.Briar=>1.17f*Sin(5.72f*t+.33f*ripple),
                     AspectBranch.Tempest=>-1.55f*Cos(t*PI*.91f),
@@ -374,7 +379,7 @@ namespace Wildform
             for(int i=0;i<=rings;i++)
             {
                 float t=i/(float)rings;
-                Frame(t);
+                Frame(t*Lerp(1,iceLength,lace));
                 float bell=Max(.00001f,Sin(PI*t));
                 float round=Pow(bell,cap?.45f:.41f)*(1-(primary?.39f*hand:.14f)*t*t);
                 float longEdge=Pow(bell,.64f)*(1.28f-.73f*t);
@@ -441,6 +446,16 @@ namespace Wildform
                         depth+=face*crease*.68f;
                         color=Mix(color,art.Light,crease*.61f);
                     }
+                    if(snow>0)
+                    {
+                        float freeze=Ease(.06f,.95f,snow+.26f*(t-.5f)*(1-snow));
+                        float down=cap?1-Ease(.04f,.61f,u):0;
+                        float needle=(primary?.11f:.078f)*(1-.93f*t);
+                        float taper=needle+(.59f*down+.24f*(1-Ease(.01f,.35f,t)))*round;
+                        offset=Lerp(offset,taper*x,freeze);
+                        depth=Lerp(depth,taper*y*2.36f,freeze);
+                        color=Mix(color,art.Paint(.59f+.34f*t+.09f*y),freeze);
+                    }
                     Point(offset,depth,.5f+.5f*x,y,t,Mix(baseTint,color,Lerp(fill,1,change)));
                 }
                 if(i>0)mesh.Band(ring-sides,sides);
@@ -453,6 +468,56 @@ namespace Wildform
                 _=>0
             };
             DetailRange(first,Detail.Quill,u,scale*branch*reach*flex);
+
+            // Build the two orders of ice branches on the pinion itself.
+            // Evaluate the shaft, weights and folding coordinates at every
+            // station so a fork follows its parent through the entire beat.
+            if(snow>0 && primary && (j&1)==0)
+            {
+                int frostStart=mesh.Count;
+                int pairs=art.Step+2;
+                for(int twig=0;twig<2*pairs;twig++)
+                {
+                    float sign=(twig&1)==0?1:-1;
+                    float seed=phase+twig*2.4f;
+                    float start=Lerp(.81f,.15f,(twig+.5f)/(pairs*2));
+                    float size=snow*(.86f+.14f*Sin(seed))*(1-.31f*start);
+                    float stem=.27f*size;
+                    float widthAtTip=sign*(1.55f+.32f*Cos(seed))*size;
+                    Vector2 Sprig(float t)=>new(start+stem*t,widthAtTip*t*(1.72f-.72f*t));
+                    void Needle(Vector2 a,Vector2 b,int steps,float radius,bool small)
+                    {
+                        wide=across.normalized;
+                        for(int n=0;n<=steps;n++)
+                        {
+                            float q=n/(float)steps;
+                            var p=small?Vector2.Lerp(a,b,q):Sprig(q);
+                            Frame(p.x);
+                            float r=radius*(1-.98f*q);
+                            int ring=mesh.Count;
+                            const int sidesPerTwig=5;
+                            for(int k=0;k<sidesPerTwig;k++)
+                            {
+                                float theta=2*PI*k/sidesPerTwig;
+                                float x=Cos(theta),y=Sin(theta);
+                                Point(p.y+r*x,r*y*4.1f,.5f+.5f*x,y,q,
+                                    art.Paint(.62f+.24f*q+.125f*y+(small?.08f:0)));
+                            }
+                            if(n>0)mesh.Band(ring-sidesPerTwig,sidesPerTwig);
+                        }
+                    }
+                    Needle(default,default,6,.063f*size,false);
+                    for(int bud=0;bud<art.Step-1;bud++)
+                    {
+                        float t=(bud+2)/6f;
+                        var joint=Sprig(t);
+                        var tip=Sprig(t+.21f);
+                        tip.y+=sign*((bud&1)==0?.49f:-.46f)*size;
+                        Needle(joint,tip,3,.034f*size,true);
+                    }
+                }
+                DetailRange(frostStart,Detail.FlightLine,u,scale*branch*reach*flex);
+            }
 
             // Only the unspecialized elements have loose barbs. The paths
             // translate them into a cut, fold or ridge of the vane above.

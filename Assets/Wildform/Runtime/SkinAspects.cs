@@ -6,16 +6,27 @@ namespace Wildform
 {
     public sealed partial class Creature
     {
+        // The winter coat leaves dark, bare shanks below the pale breeches.
+        // Match the hard scutes and the ankle with the surrounding skin.
+        float WinterDown=>genes.AspectBranchOf(Trait.Feathers)==AspectBranch.Snowfall?
+            genes.AspectBranchRank(Trait.Feathers)/(float)AspectBranches.MaxRank:0;
+        Color LegKeratin=>Mix(Gold,Colors.Ink,WinterDown);
+
+        // Upright necks can have almost no forward extension. Include the
+        // rise above the shoulder when measuring space for the dark bib.
+        float CollarSpan=>hasProfile?Ease(.34f,1.59f,Max(reach,headY-baseAxis.y)):0;
+
         // U advances from nape to rump or shoulder to ankle. V winds around
         // the body from the spine to the belly. Every motif is sampled on
         // the animal's own rings, including the inward side of each limb.
         readonly struct CoatSite
         {
-            public readonly float U,V,Along,Arc,Plate,Mirror,Shag,Quill,Jewel;
+            public readonly float U,V,Along,Arc,Plate,Mirror,Shag,Quill,Jewel,Neck;
             public readonly bool Limb;
             public CoatSite(Creature animal,float u,float v,float along,bool limb,float z=0,float arcOffset=0)
             {
                 U=u;V=v;Along=along;Limb=limb;
+                Neck=limb?0:animal.CollarSpan;
                 float start=animal.hasProfile?Occiput:-.46f*animal.nose;
                 Arc=limb?along:z<NeckBase?.24f*InverseLerp(start,NeckBase,z):.24f+.76f*along+arcOffset;
                 Plate=animal.L(Branch.PlateScales);
@@ -248,6 +259,18 @@ namespace Wildform
             var slip=across.normalized*(side*drape*.145f*k);
             float rise=(.029f+.82f*sample.Lift)*k;
             bool feather=part==Trait.Feathers;
+            float down=feather && art.Path==AspectBranch.Snowfall?art.Power:0;
+            if(fitted && down>0)
+            {
+                rise*=1-.77f*down;
+                slip*=1-.82f*down;
+            }
+            else if(down>0)
+            {
+                float flat=down*site.Neck*(1-Ease(0,.39f,z));
+                rise*=1-.86f*flat;
+                slip*=1-.89f*flat;
+            }
             float sheen=(feather?.31f:.24f)*sample.Glint;
             // A lock rooted just before a steep incline used to disappear
             // into the next fold. Comb each ring along the rising face, then
@@ -291,6 +314,8 @@ namespace Wildform
                 mesh.Rake(i,sweep);
                 float lip=Ease(.39f,1,t);
                 var tint=Mix(Shade(sample.Dye,.68f+.37f*t),art.Light,lip*(.075f+sheen));
+                if(fitted && down>0)
+                    tint=Mix(tint,Shade(sample.Dye,.98f+.26f*t),down);
                 mesh.Tint(i,tint,Min(1,cover*1.12f));
             }
             DetailRange(first,Detail.Cuticle,phase,k*(feather?.018f:.031f));

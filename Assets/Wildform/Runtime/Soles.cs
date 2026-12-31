@@ -19,10 +19,22 @@ namespace Wildform
             if(scale==Vector3.one)return;
             var inverse=Quaternion.Inverse(rotation);
             var anchor=limb.ankle;
+            float rime=genes.AspectBranchOf(Trait.Talons)==AspectBranch.Snowfall?
+                genes.AspectBranchRank(Trait.Talons)/(float)AspectBranches.MaxRank:0;
             for(int i=limb.soleFirst;i<mesh.Count;i++)
             {
                 var local=inverse*(mesh.Position(i)-anchor);
-                mesh.SetPosition(i,anchor+rotation*Vector3.Scale(local,scale));
+                var size=scale;
+                if(rime>0)
+                {
+                    // Longer snow toes spread from the pivot without
+                    // enlarging the shank. Keep the sole plane unchanged.
+                    float radius=Sqrt(local.x*local.x+local.z*local.z)/limb.size;
+                    float weight=rime*(1-Ease(.30f,1.35f,radius));
+                    size.x=Lerp(size.x,Min(size.x,1),weight);
+                    size.z=Lerp(size.z,Min(size.z,1),weight);
+                }
+                mesh.SetPosition(i,anchor+rotation*Vector3.Scale(local,size));
             }
         }
 
@@ -76,11 +88,12 @@ namespace Wildform
             bool broad=shoe==Trait.WideFeet || !shoe.HasValue && leg==Trait.Pillars;
             bool talon=shoe==Trait.Talons, claw=shoe==Trait.Claws, web=shoe==Trait.WebFeet;
             float perch=talon?L(Branch.PerchingFeet):0;
+            float rime=owner==Trait.Talons && art.Path==AspectBranch.Snowfall?art.Power:0;
             float ankle=ankleRadius>0 ? Clamp(ankleRadius/r,.18f,1.25f) :
                 leg==Trait.Stilts || leg==Trait.Crawler ? .36f : leg==Trait.Pillars ? .93f : .7f;
             var origin=anchor-Vector3.up*(.87f*r);
             Vector3 At(Vector3 p) => origin+orientation*p*r;
-            var amber=Mix(Gold,Colors.Ink,.24f);
+            var amber=Mix(LegKeratin,Colors.Ink,.24f);
             if(perch>0)amber=Mix(amber,Colors.Ink,.67f*perch);
             var skin=talon ? amber : paw && Has(Trait.Fur)?Mix(Colors.Base,Colors.Ink,.67f):
                 claw?Mix(Colors.Base,Colors.Ink,.343f):broad?Mix(Colors.Base,Colors.Ink,.079f):Colors.Base;
@@ -306,6 +319,14 @@ namespace Wildform
             float girth=Max(ankle*1.036f,broad?1.07f:paw?.985f+.221f*snow-.093f*grip:hoof?.899f:talon||web?.705f:.865f);
             float front=Max(ankle*1.045f,broad?1.235f:paw?1.26f:hoof?1.021f:talon||web?.978f:1.13f);
             float heel=Max(ankle*1.055f,broad?1.015f:hoof?.857f:talon||web?.688f:.874f);
+            if(rime>0)
+            {
+                // Open the toes out from a narrower palm without changing
+                // the ankle socket or the height of the supporting heel.
+                girth=Lerp(girth,Max(.34f,ankle),rime);
+                front=Lerp(front,Max(.44f,ankle),rime);
+                heel=Lerp(heel,Max(.37f,ankle),rime);
+            }
             var upper=Mix(skin,ankleTint,.49f);
             float seam=ankle*1.036f;
             float Tend(float width,float t) => Lerp(width,seam,t);
@@ -443,11 +464,12 @@ namespace Wildform
                 new Vector3(i*(claw?.261f:.151f),0,-.212f);
             Vector3 End(int i)
             {
-                if(i==2) return new Vector3(0,0,1.042f+.342f*perch);
+                if(i==2) return new Vector3(0,0,1.042f+.342f*perch+.55f*rime);
                 float length=web?2.299f:talon?2.221f:1.856f;
                 float delta=web?.584f:talon?.425f:.282f;
                 delta*=.334f+1.037f*mature;
-                return new Vector3(i*(web?1.512f:talon?1.133f:1.079f)*(.752f+.332f*mature),0,Abs(i)*delta-length);
+                return new Vector3(i*(web?1.512f:talon?1.133f+.32f*rime:1.079f)*(.752f+.332f*mature),
+                    0,Abs(i)*delta-length-.17f*rime);
             }
             Vector3 Digit(int i,float t) => Vector3.Lerp(Base(i),End(i),t);
             if(web)
@@ -496,6 +518,7 @@ namespace Wildform
                 var axis=(End(i)-Base(i)).normalized;
                 var across=orientation*Vector3.Cross(axis,Vector3.up);
                 float width=web?.194f:talon?.262f-.059f*perch:.398f;
+                width*=1-.49f*rime;
                 float Bulk(float t) => 1-.238f*t+.137f*Sin(PI*t);
                 float Thick(float t)
                 {
@@ -512,11 +535,29 @@ namespace Wildform
                 Color Pigment(float t)
                 {
                     float plate=talon ? .35f*Pow(Max(0,Sin(29*t)),.68f) : 0;
-                    return Mix(skin,talon?Gold:light,.34f*t+plate);
+                    return Mix(skin,talon?LegKeratin:light,.34f*t+plate);
                 }
                 mesh.Tube(Toe,t=>new Vector2(1,.9f)*(Thick(t)*r),Pigment,_=>joint,
                     Finish.Foot,20,12,across);
                 if(web)continue;
+
+                if(rime>0)
+                {
+                    // Short, wind-combed ice needles grow from the flanks
+                    // of each digit, high enough to clear the contact pad.
+                    int count=(spur?3:5)+genes.AspectBranchRank(Trait.Talons);
+                    for(int side=-1;side<=1;side+=2)
+                    for(int j=0;j<count;j++)
+                    {
+                        float t=.16f+.69f*(j+(side>0?.37f:0))/count;
+                        var basePoint=Toe(t)+across*(side*.65f*Thick(t)*r);
+                        float length=rime*r*(.145f+.084f*Sin(2.39f*j+i)+.047f*t);
+                        var needle=basePoint+length*(across*side+orientation*axis*.68f+Vector3.up*.53f);
+                        mesh.Tube(u=>Vector3.Lerp(basePoint,needle,u),
+                            u=>Vector2.one*(r*rime*.054f*(1-u)),u=>Mix(art.Tip,art.Light,u),
+                            _=>joint,Finish.Feather,3,5,Vector3.up);
+                    }
+                }
 
                 // The horny sheath grows from inside the last knuckle, arches
                 // upward and then hooks down into a narrow point.
@@ -537,7 +578,7 @@ namespace Wildform
                         var lift=Toe(u)+Vector3.up*(r*width*.775f);
                         var rot=Quaternion.LookRotation(orientation*axis)*Quaternion.Euler(-21,0,0);
                         mesh.Oval(lift,r*width*new Vector3(.947f,.439f,.76f),
-                            talon?Gold:Mix(skin,Bone,.413f),joint,Finish.Enamel,rot,13,8,shadow);
+                            talon?LegKeratin:Mix(skin,Bone,.413f),joint,Finish.Enamel,rot,13,8,shadow);
                     }
                 }
                 var baseColor=talon?Hex(0x39231e):Mix(Bone,Colors.Ink,.634f);
@@ -550,6 +591,11 @@ namespace Wildform
                     var lift=(cut.Scale.y-.65f)*r*art.Strength;
                     high+=Vector3.up*lift*(talon?.74f:.48f);
                     hook+=Vector3.up*lift*.39f+across*(r*cut.Sweep*art.Strength*footSide);
+                    if(rime>0)
+                    {
+                        high=Vector3.Lerp(high,Vector3.Lerp(root,tip,.41f)+Vector3.up*(.083f*r),rime);
+                        hook=Vector3.Lerp(hook,Vector3.Lerp(root,tip,.73f)+Vector3.up*(.053f*r),rime);
+                    }
                 }
                 mesh.Tube(t=>Curve(root,high,hook,tip,t),
                     t=>new Vector2(.77f,1)*(r*width*.738f*Pow(1-t,.91f)),

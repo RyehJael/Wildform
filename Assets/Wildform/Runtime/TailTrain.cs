@@ -39,15 +39,20 @@ namespace Wildform
             // The lower locks of a trailing train can droop only as far as
             // the raised dock allows. Turn surplus droop backwards.
             Vector3 target=seat+length*reach*arc;
+            // The extra length of a hanging plume falls with the quill.
+            // On a low frame the floor instead directs it into the wake.
+            float train=!brush && !display && art.Path==AspectBranch.Snowfall?art.At(t):0;
+            target.y-=.74f*train*tailExtension*t*(1-.21f*Abs(side));
             float drop=Max(0,seat.y-target.y);
             if(drop>0)
             {
                 float clearance=Max(.09f,seat.y-.23f);
                 float permitted=clearance*drop/(clearance+drop);
+                if(train>0)permitted=Lerp(permitted,clearance*(1-Exp(-drop/clearance)),train);
                 target.z+=.72f*(drop-permitted);
                 target.y=seat.y-permitted;
             }
-            target.z+=tailExtension*t*(covert?.756f:1);
+            target.z+=tailExtension*t*(covert?.756f:1-train*(.38f+.21f*Abs(side)));
             return Vector3.Lerp(natural,target,TrainGrowth(art,t));
         }
 
@@ -79,10 +84,11 @@ namespace Wildform
                 Aspect.Bloom=>new Vector3(.69f*s*t+.42f*x*curl,
                     (.49f+.51f*a+.14f*pair)*t+.29f*curl,
                     (.83f+.26f*a)*t+.115f*t*Sin(phase)),
-                // A breaking wave, all the outer locks blown in one direction.
-                Aspect.Storm=>new Vector3(1.17f*s*t+.96f*t*t-.39f*curl,
-                    t*(.51f+.56f*a-.42f*s)+.34f*curl+.14f*t*drift,
-                    t*(1.33f-.51f*s-.19f*bend)),
+                // The central brush carries the dock. Keep it on the spine
+                // and let the wind fan the outer pairs out in matching waves.
+                Aspect.Storm=>new Vector3(s*(1.18f*t-.105f*bend),
+                    t*(.57f+.39f*a+.11f*pair)+.13f*curl-.094f*e*bend,
+                    t*(1.17f+.15f*a+.11f*pair)+.063f*e*bend),
                 // Two upswept arms, with a deep notch above the middle tail.
                 Aspect.Moon=>new Vector3(1.06f*s*t+.49f*x*curl-.23f*s*tip*tip,
                     t*(.52f+.92f*e)+.116f*t*Sin(phase)-.22f*e*curl,
@@ -116,10 +122,10 @@ namespace Wildform
                 AspectBranch.Briar=>new Vector3((1.01f*s+.15f*Sin(8*t+phase))*t+.21f*x*curl,
                     (.45f+.66f*a+.2f*pair)*t+.21f*curl+t*lift,
                     1.24f*t+.12f*t*Sin(9*t+phase)+.17f*e*t),
-                // A coiling mass of air folds back towards the windward side.
-                AspectBranch.Tempest=>new Vector3(1.12f*s*t-.42f*s*hook-.71f*t+.83f*curl,
-                    t*(.84f+.62f*s+.24f*a)+.24f*curl+.29f*t*wave,
-                    1.23f*t-.39f*t*s+.16f*t*Cos(7*t+s*3)),
+                // Twin breakers curl back in over a longer central wake.
+                AspectBranch.Tempest=>new Vector3(s*(t*(1.25f+.47f*curl)-.43f*hook),
+                    t*(.67f+.24f*e+.12f*pair)+e*(.18f*curl+.29f*hook),
+                    t*(1.36f-.36f*e+.07f*pair)+.13f*bend),
                 // Draw the fan out into trailing conductors. Stagger the
                 // lengths and crests so the sparks separate in profile too.
                 AspectBranch.Lightning=>new Vector3(
@@ -195,9 +201,11 @@ namespace Wildform
                 AspectBranch.Glacier=>new Vector3(.92f*s*t+.18f*s*hinge,
                     t*(.32f+.16f*central-.21f*e),
                     t*(1.03f+.22f*pair-.41f*e)+.12f*s*s*curl),
-                AspectBranch.Snowfall=>new Vector3(.52f*s*t+.17f*s*curl,
-                    .24f*curl-.23f*tip+.14f*t*pair,
-                    t*(.91f-.13f*e+.12f*central)),
+                // The rigid frost lances soften into a trailing fan. The
+                // short outer feathers peel away from the two long layers.
+                AspectBranch.Snowfall=>new Vector3(s*(.36f*t+.115f*curl+.067f*wave),
+                    t*(-1.42f+.71f*e-.16f*belt)+.1f*wave+.115f*t*Sin(9*t+3*e),
+                    t*(.92f-.19f*e-.14f*belt+.18f*central)+.078f*wave+.12f*curl),
                 // Alternate an upright cup of petals with a longer ring
                 // folding over the lip. Their tips fall at different heights.
                 AspectBranch.Orchard=>new Vector3(1.08f*s*t+.22f*s*curl-.34f*s*hinge,
@@ -256,6 +264,8 @@ namespace Wildform
                 AspectBranch.Phoenix=>new Vector2(flame*(1.13f-.26f*t),.71f),
                 AspectBranch.Caldera=>new Vector2(1.24f*cloud*fir,1.11f),
                 AspectBranch.Glacier=>new Vector2(Min(.5f+2.82f*t,Min(1.22f,3.1f*point)),1.03f),
+                AspectBranch.Snowfall when !brush && !display=>new Vector2(
+                    leaf*(.49f-.29f*t+.056f*split),.79f),
                 AspectBranch.Snowfall=>new Vector2(cloud*(1.14f+.16f*t),1.07f),
                 AspectBranch.Orchard=>new Vector2(cloud*(.83f+.97f*Max(0,heart)),.62f),
                 AspectBranch.Briar=>new Vector2(.64f*leaf,.82f),

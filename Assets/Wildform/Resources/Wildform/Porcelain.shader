@@ -443,7 +443,9 @@ Shader "Wildform/Porcelain"
                 float rank=_Vision.y;
                 if(_Vision.x==1)
                     pupil = length((uv-float2(0,.06))*float2(2.2+2.6*rank,.96));
-                if(_Vision.x==2) iris=lerp(iris,float3(1,.61,.065),.53+.4*rank);
+                // Let the Snowfall feather palette show through the gold
+                // of a keen eye as the winter coat develops.
+                if(_Vision.x==2) iris=lerp(iris,float3(1,.61,.065),(.53+.4*rank)*(1-_Pigments.w));
                 if(_Structure.x>0 && _Vision.x==2)
                 {
                     pupil=length(uv*float2(.953,1.613));
@@ -476,6 +478,12 @@ Shader "Wildform/Porcelain"
                 }
                 c *= .26+.77*saturate(.26-uv.y);
                 c += float3(.109,.137,.19)*smoothstep(.07,.78,uv.y);
+                if(_Vision.x==2 && _Pigments.w>0)
+                {
+                    float ring=smoothstep(.34,.48,d)*(1-smoothstep(.76,.94,d));
+                    float grain=.91-.33*uv.y+.083*sin(46*atan2(uv.y,uv.x)+4*d);
+                    c=lerp(c,iris*grain,ring*_Pigments.w);
+                }
                 if(_Vision.x==6)
                 {
                     // Small satellite lenses need a wider visible iris.

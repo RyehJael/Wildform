@@ -94,7 +94,7 @@ namespace Wildform
         public static float ElevationFor(Genome genes) =>
             10+genes.Level(Sinuous)*28+genes.Level(Mantled)*21+genes[Branch.Sprawl]*1.7f+
             genes[Branch.MosaicWings]*5.6f+genes.AspectRank(Shell)+genes[Branch.SailWings]*2.2f+
-            genes[Branch.WebbedArms]*2.25f+genes[Branch.Rorqual]*3.4f;
+            genes[Branch.WebbedArms]*2.25f+genes[Branch.Rorqual]*3.4f+genes[Branch.CrescentWings]*4.4f;
         public float Elevation => elevation??ElevationFor(Genome);
 
         public static readonly Form[] All = {

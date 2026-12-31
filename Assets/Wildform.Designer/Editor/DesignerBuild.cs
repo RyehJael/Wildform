@@ -147,7 +147,7 @@ namespace Wildform.EditorTools
                 CheckPathArt(part+"Paths");
                 foreach(var option in Branches.For(part))CheckPathArt(option.Id+"Paths");
             }
-            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths",
+            foreach(var sheet in new[]{"AntlerPaths","ManePaths","FlowManePaths","CrescentWingsPaths",
                 "PointedEarPaths","SplitEarPaths","LateralEarPaths","RoundEarPaths",
                 "FanEarPaths","LongEarPaths","FrilledEarPaths","TuftedEarPaths",
                 "FanFinPaths","PufferFanFinPaths","DiscFanFinPaths","BladeFinPaths",
@@ -260,7 +260,9 @@ namespace Wildform.EditorTools
                     "Puffer-Spines.jpg","Vespertine.jpg","Vespertine-Views.jpg","Vespertine-Stages.jpg","Vespertine-Layers.jpg",
                     "Velisca.jpg","Velisca-Views.jpg","Velisca-Stages.jpg",
                     "Nereth.jpg","Nereth-Views.jpg","Nereth-Stages.jpg","Nereth-Layers.jpg","Nereth-Detail.jpg",
-                    "Vaulith.jpg","Vaulith-Views.jpg","Vaulith-Stages.jpg",
+                    "Vaulith.jpg","Vaulith-Views.jpg","Vaulith-Stages.jpg","Vaulith-Aspects.jpg","Vaulith-Ranks.jpg",
+                    "Crescent-Wings.jpg","Vaulith-Wings.jpg",
+                    "Iskella.jpg","Iskella-Views.jpg","Iskella-Stages.jpg","Iskella-Details.jpg",
                     "Tail-Skins.jpg","Tail-Styles.jpg","Bloom.jpg","Ears-Stages.jpg","Plates-Stages.jpg",
                     "Skin-Contours.jpg","Fur-skin.jpg","Scales-skin.jpg","Feathers-skin.jpg","Sleek-skin.jpg",
                     "Hide-skin.jpg","Chromatophores-skin.jpg","Pebbled-skin.jpg","CrystalSkin-skin.jpg",

@@ -22,6 +22,7 @@ namespace Wildform
             float pitch=.53f*j, offset=Sin(pitch);
             float s=art.Strength;
             bool outer=j>=5;
+            bool snow=art.Path==AspectBranch.Snowfall;
             // The calamus stays in the original slot. The outer row is a
             // shorter counterfan, even when the user adds more pairs.
             Vector3 Form(float t)
@@ -45,7 +46,11 @@ namespace Wildform
                     AspectBranch.Phoenix=>P(1.44f*sweep+.163f*lick,t*(1.83f-.841f*edge)-.102f*bow,.911f*u+.11f*lick),
                     AspectBranch.Caldera=>P(.87f*sweep,t*(.91f-.36f*edge+.072f*offset),.67f*t),
                     AspectBranch.Glacier=>P(lane*.61f*u,t*(1.71f-.71f*edge-.17f*offset),.52f*t),
-                    AspectBranch.Snowfall=>P(lane*1.03f*t,1.54f*t-.977f*end-.222f*edge*t,1.167f*u),
+                    // The icy vane thins into its shaft and sweeps aft.
+                    // Keep each row offset so the side plumes frame the center.
+                    AspectBranch.Snowfall=>P(lane*(.69f*t+.48f*u),
+                        (1.38f-.69f*edge)*t+.253f*bow+.085f*end,
+                        (.57f+.78f*edge)*t+.55f*u-.103f*bow),
                     AspectBranch.Orchard=>P(1.64f*sweep,t*(1.04f-.48f*edge)+.214f*bow,.73f*u-.146f*bow),
                     AspectBranch.Briar=>P(1.17f*inward+.111f*side*zig,t*(1.17f+.317f*offset),.81f*u+.12f*zig),
                     AspectBranch.Tempest=>P(1.21f*bow-.69f*u+.427f*lane*t,t*(1.33f-.422f*lane),.816f*t+.136f*lick),
@@ -90,7 +95,7 @@ namespace Wildform
                     AspectBranch.Phoenix=>b*(.892f+.213f*Sin(14*t+pitch)+.83f*pearl),
                     AspectBranch.Caldera=>Min(1,7*f)*(.73f+1.17f*t-.31f*tooth),
                     AspectBranch.Glacier=>Min(1,3.7f*f)*(.712f+.97f*t),
-                    AspectBranch.Snowfall=>Sqrt(f)*(.519f+2.33f*pearl+.74f*b),
+                    AspectBranch.Snowfall=>Pow(f,.82f)*(.42f+.069f*b),
                     AspectBranch.Orchard=>Pow(f,.312f)*(.218f+2.03f*pearl+1.04f*b),
                     AspectBranch.Briar=>Pow(f,.66f)*(.774f+1.64f*tooth),
                     AspectBranch.Tempest=>Sqrt(f)*(.411f+.74f*b+.326f*Sin(t*13+pitch)),
@@ -104,6 +109,7 @@ namespace Wildform
                 float weight=art.Grow(t);
                 float breadth=Lerp(vane,Lerp(parent,path,art.At(t)),weight);
                 float spine=Pow(f,.751f)*(.26f+weight*(art.Family==Aspect.Frost?.341f:.026f));
+                if(snow)spine=Lerp(spine,.366f*Pow(f,.81f),art.At(t));
                 // A rounded foot keeps even a fine wisp growing from a
                 // sheath. Thick terminal plates begin on a narrower stem.
                 float root=Ease(.047f,.283f,t);
@@ -117,6 +123,7 @@ namespace Wildform
                 float sheen=.127f+.436f*t+.22f*rib+.19f*Pow(x,7)+.083f*thread;
                 float ring=Pow((t-.72f)/.166f,2)+Pow(x/.762f,2);
                 var dye=art.Paint(sheen);
+                if(snow)dye=Mix(dye,art.Paint(.74f+.18f*t+.072f*rib),art.At(t));
                 float retain=art.Family is Aspect.Sun or Aspect.Bloom?.624f:.11f;
                 dye=Mix(dye,art.Ink,retain*Ease(1.29f,.91f,ring));
                 dye=Mix(dye,art.Light,retain*Ease(.75f,.4f,ring));
@@ -125,6 +132,45 @@ namespace Wildform
             int first=mesh.Count;
             mesh.Tube(Form,Size,t=>Pigment(t,0),Bind,Finish.Feather,65,18,Vector3.right,0,Pigment);
             DetailRange(first,Detail.Crown,Repeat(j*.416f,1),.032f*s);
+
+            if(snow)
+            {
+                // Split off barbs progressively from tip to base. Each
+                // offshoot inherits the exact skin weights at its junction.
+                int barbs=outer?4:6;
+                for(int i=0;i<barbs;i++)
+                {
+                    float a=.84f-.102f*i+.014f*Cos(3*j+i);
+                    float open=Ease(.025f+.1f*i,.61f+.074f*i,art.Power);
+                    if(open<=0)continue;
+                    float sign=(i%2==0?1:-1);
+                    var root=Form(a);
+                    var axis=(Form(a+.01f)-Form(a-.01f)).normalized;
+                    var across=Vector3.Cross(axis,Vector3.right).normalized;
+                    var lateral=Vector3.Cross(across,axis);
+                    var spread=across*sign+lateral*(.49f*Sin(pitch+2.37f*i)+.27f*lane);
+                    float reach=length*open*(.17f+.031f*i);
+                    float radius=w*open*(.094f+.012f*i);
+                    Vector3 Barb(float u)=>root+reach*u*(axis*(.72f+.19f*u)+spread*(.74f-.28f*u));
+                    int start=mesh.Count;
+                    var bind=Bind(a);
+                    mesh.Tube(Barb,u=>Vector2.one*(radius*Pow(1-u,.77f)),
+                        u=>art.Paint(.76f+.24f*u),_=>bind,Finish.Feather,9,7);
+                    for(int k=0;k<3;k++)
+                    {
+                        float splitGrowth=Ease(.33f+.079f*k,.75f+.118f*k,art.Power);
+                        if(splitGrowth<=0)continue;
+                        float station=.36f+.19f*k;
+                        var node=Barb(station);
+                        var ray=axis+(k==1?-spread*.44f:spread*1.26f)+lateral*(.31f*Cos(j+i+k));
+                        mesh.Tube(u=>node+u*reach*splitGrowth*(.29f-.035f*k)*ray,
+                            u=>Vector2.one*(.48f*radius*splitGrowth*(1-u)),
+                            u=>art.Paint(.83f+.17f*u),_=>bind,Finish.Feather,4,5);
+                    }
+                    DetailRange(start,Detail.Crown,Repeat(pitch+i*.42f,1),.019f,a,1);
+                }
+                return;
+            }
 
             // Peel the edges of the web away into separate barbs. The split
             // starts in the shaft and tracks exactly the same joint blend.

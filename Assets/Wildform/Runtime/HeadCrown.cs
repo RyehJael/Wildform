@@ -28,10 +28,16 @@ namespace Wildform
             }
         }
 
+        // As the brow flattens, let the skull set the distance between
+        // sockets without flattening the shafts or the joints inside them.
+        float FlatBrow => hasProfile?Ease(1.4f,2.1f,skullWidth/Max(.001f,skullHeight)):0;
+        float SweptHornScale => hasProfile || Has(Trait.Sinuous)?Lerp(1,Min(skullWidth,skullHeight),.45f):1;
+
         void SweptHorn(int s)
         {
-            int first=mesh.Count;
+            int first=mesh.Count,firstJoint=pivots.Count;
             float strength=L(Trait.SweptHorns);
+            float flat=FlatBrow;
             bool pinnae=HasSlot(Slot.Ears);
             var socket=Surface(-(pinnae?.479f:.319f)*nose,PI*.5f-s*(pinnae?.254f:.338f));
             var root=socket-new Vector3(s*.053f,.099f,0);
@@ -43,10 +49,21 @@ namespace Wildform
             float age=Ease(.2f,1,strength);
             // The hook starts high above the ear socket. The horns bow
             // apart at the shoulder, then turn inward at their ivory tips.
-            Vector3 Tip(float t)=>Curve(root,
-                root+new Vector3(s*span*.42f,h*(.312f+.34f*age),.18f-.243f*age),
-                root+new Vector3(s*span*(.563f+1.363f*age),h*.483f,bend*h*(.556f+.254f*age)),
-                root+new Vector3(s*span*(1-.246f*age),h*.933f,bend*h*(1+.18f*age)),t);
+            var shoulder=root+new Vector3(s*span*.42f,h*(.312f+.34f*age),.18f-.243f*age);
+            var sweep=root+new Vector3(s*span*(.563f+1.363f*age),h*.483f,bend*h*(.556f+.254f*age));
+            var point=root+new Vector3(s*span*(1-.246f*age),h*.933f,bend*h*(1+.18f*age));
+            if(flat>0)
+            {
+                // Raise the curve out of a low forehead before turning
+                // back. Keep the hook in front of the shoulder on a ray.
+                var seat=socket+new Vector3(s*.018f,-1.47f*thickness,0);
+                float reach=s*(pinnae?.68f:1)*(.64f+.36f*age);
+                root=Vector3.Lerp(root,seat,flat);
+                shoulder=Vector3.Lerp(shoulder,seat+h*new Vector3(.47f*reach,.56f,.03f),flat);
+                sweep=Vector3.Lerp(sweep,seat+h*new Vector3(.85f*reach,1.19f,.14f),flat);
+                point=Vector3.Lerp(point,seat+h*new Vector3((.47f-.315f*age)*reach,1.42f,.25f*bend),flat);
+            }
+            Vector3 Tip(float t)=>Curve(root,shoulder,sweep,point,t);
             if(genes.AspectBranchOf(Trait.SweptHorns)==AspectBranch.Lightning)
             {
                 ConductorHorn(s,socket,Tip,thickness,h,age);
@@ -76,7 +93,20 @@ namespace Wildform
                 mesh.Oval(socket,new Vector3(thickness*1.19f,.079f,thickness*1.144f),
                     Mix(Colors.Base,Colors.Ink,.24f),head,Finish.Satin,
                     Quaternion.Euler(-24,0,-s*19),23,13);
-            Bud(Trait.SweptHorns,first,socket);
+            SculptAttachment(Trait.SweptHorns,first,socket);
+            if(flat>0)
+            {
+                float scale=SweptHornScale;
+                if(flat<1)
+                {
+                    // Blend the original cranial fit into the rigid frame
+                    // continuously as head width and height are edited.
+                    var origin=Skull(socket);
+                    ShapeRange(first,mesh.Count,p=>Vector3.Lerp(socket+(Skull(p)-origin)/scale,p,flat));
+                }
+                Mount(first,socket,Quaternion.identity,Vector3.one*scale,firstJoint);
+            }
+            RecordBud(Trait.SweptHorns,first,socket);
         }
 
         void Crest()

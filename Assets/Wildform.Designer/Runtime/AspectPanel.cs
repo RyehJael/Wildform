@@ -72,6 +72,7 @@ namespace Wildform
                 Trait.Mane=>ManeIcons,
                 Trait.FlowMane=>FlowManeIcons,
                 Trait.Wings=>FeatherIcons,
+                Trait.BatWings when game.Displayed[Branch.CrescentWings]>0=>AnatomyIcon(part),
                 Trait.BatWings=>MembraneIcons,
                 Trait.MothWings=>LobeIcons,
                 Trait.Fins or Trait.BladeFins or Trait.GillFrills or Trait.MantleFins or Trait.VeiledFins=>FinIcon(part),

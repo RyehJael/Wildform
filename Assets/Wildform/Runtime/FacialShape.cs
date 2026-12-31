@@ -62,6 +62,7 @@ namespace Wildform
                 axis=Vector3.back;
             if(part==Trait.Fangs)axis=Vector3.down;
             float extent=Sqrt(range);
+            float probe=part==Trait.Beak && curve>0?L(Branch.ProbingBeak):0;
             float side=Sign(socket.x);
             bool wideEar=width>1 && part is (Trait.Ears or Trait.TuftEars or Trait.LongEars);
             float outward=wideEar && Has(Trait.Horn)?.96f:.61f;
@@ -91,7 +92,14 @@ namespace Wildform
                     shape.x*=Lerp(1,genes.Scale(spreadId),taper);
                     shape.z+=.035f*curve*extent*length*u*u;
                 }
-                else shape.y+=.033f*curve*extent*length*u*u;
+                else
+                {
+                    // On a fine probe the positive curve first dips, then
+                    // turns up at the nail. Both jaws share the same seam.
+                    float rise=u*u;
+                    if(probe>0)rise=Lerp(rise,1.47f*rise*rise*u-1.13f*u,probe);
+                    shape.y+=.033f*curve*extent*length*rise;
+                }
                 return socket+shape;
             }
             ShapeRange(first,mesh.Count,Map);

@@ -515,7 +515,7 @@ namespace Wildform
                 calf*=Sqrt(Ease(0,.234f,t));
                 return new Vector2(calf,calf*(1+.046f*(1-Ease(.32f,.66f,t))));
             }
-            Color finish=Perching?Mix(Colors.Ink,Gold,.207f):tall?Mix(Gold,Colors.Ink,.25f):Mix(Colors.Base,Colors.Ink,.27f);
+            Color finish=Perching?Mix(Colors.Ink,LegKeratin,.207f):tall?Mix(LegKeratin,Colors.Ink,.25f):Mix(Colors.Base,Colors.Ink,.27f);
             int first=mesh.Count;
             const int rings=44, sides=24;
             for(int j=0;j<=rings;j++)
@@ -525,7 +525,7 @@ namespace Wildform
                 Vector2 r=Profile(t);
                 float band=tall && t>.65f?Pow(.5f+.5f*Cos(2*PI*(t-.707f)/.058f),4):0;
                 r*=1+(.024f+.184f*mature)*band;
-                Color color=Mix(Mix(Colors.Base,finish,Ease(tall?.31f:.47f,.74f,t)),Gold,.48f*band);
+                Color color=Mix(Mix(Colors.Base,finish,Ease(tall?.31f:.47f,.74f,t)),LegKeratin,.48f*band);
                 var skin=LinkSkin(l,t);
                 int from=mesh.Count;
                 for(int k=0;k<sides;k++)
@@ -699,7 +699,7 @@ namespace Wildform
             float depth=l.root.y-l.ankle.y;
             float length=Min(l.radius*(1.184f+.272f*count),depth*.264f);
             if(length<.014f)return;
-            var cuticle=Mix(Colors.Base,bird?Gold:Colors.Ink,bird?.729f:.25f);
+            var cuticle=Mix(Colors.Base,bird?LegKeratin:Colors.Ink,bird?.729f:.25f);
             for(int j=0;j<count;j++)
             {
                 float f=(j+.5f)/count;
@@ -748,7 +748,7 @@ namespace Wildform
                     var dim=column?new Vector3(.676f,.348f,.214f):new Vector3(.526f,.368f,.192f);
                     var turn=Quaternion.LookRotation(n,Vector3.up)*Quaternion.Euler(23,0,0);
                     mesh.Oval(p-n*(l.radius*.058f),dim*Min(q,l.radius),cuticle,bind,
-                        bird?Finish.Enamel:Finish.Leg,turn,15,9,bird?Gold:Colors.Base);
+                        bird?Finish.Enamel:Finish.Leg,turn,15,9,bird?LegKeratin:Colors.Base);
                 }
             }
         }

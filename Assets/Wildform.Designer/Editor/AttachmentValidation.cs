@@ -177,6 +177,41 @@ namespace Wildform.EditorTools
                 {
                     var recipe=Form.RecipeAt(index);
                     Check(recipe.Genome,recipe.Name);
+                    if(recipe.Genome.AspectBranchOf(Trait.Wings)==AspectBranch.Snowfall)
+                    {
+                        var bare=recipe.Genome;
+                        var frost=recipe.Genome;
+                        foreach(var part in new[]{Trait.PlumeCrest,Trait.Wings,Trait.Talons,Trait.PlumeTail,Trait.Feathers})
+                        {
+                            bare=bare.WithAspect(part,Aspect.None,0);
+                            frost=frost.WithAspectBranch(part,AspectBranch.Snowfall,0);
+                        }
+                        Check(bare,recipe.Name+" plain");
+                        Check(frost,recipe.Name+" Frost");
+                        // As the train descends, the trailing toes pass on
+                        // either side. Check the arc between both extremes.
+                        for(int rank=0;rank<Catalogue.MaxRank;rank++)
+                            Check(recipe.Genome.WithAspectBranch(Trait.PlumeTail,AspectBranch.Snowfall,rank),
+                                recipe.Name+" Snowfall train "+rank);
+                    }
+                    if(recipe.Genome[Branch.CrescentWings]>0)
+                    {
+                        // These three sockets share the wing's swept volume.
+                        // Exercise the crown and tail when their charge clears.
+                        var plain=recipe.Genome;
+                        var storm=recipe.Genome;
+                        var tempest=recipe.Genome;
+                        foreach(var part in new[]{Trait.BatWings,Trait.SweptHorns,Trait.SpiritTails})
+                        {
+                            plain=plain.WithAspect(part,Aspect.None,0);
+                            storm=storm.WithAspectBranch(part,AspectBranch.Lightning,0);
+                            tempest=tempest.WithAspectBranch(part,AspectBranch.Tempest,5);
+                        }
+                        Check(plain,recipe.Name+" plain");
+                        Check(storm,recipe.Name+" Storm");
+                        Check(tempest,recipe.Name+" Tempest");
+                        Check(recipe.Genome.WithAspectBranch(Trait.SweptHorns,AspectBranch.Lightning,1),recipe.Name+" first charge");
+                    }
                     if(recipe.Genome.Has(Trait.Quills))
                         for(int rank=1;rank<=Catalogue.MaxRank;rank++)
                             if(rank!=recipe.Genome[Trait.Quills])

@@ -19,7 +19,18 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 | Mythical | [Vespertine](Vespertine.wildform) | Blank | [210](Steps/Vespertine.txt) | Lower Orchard on the back and leave the bud on the tail intact. |
 | Mythical | [Velisca](Velisca.wildform) | Blank | [219](Steps/Velisca.txt) | Lower Orchard on Gill frills to uncurl the scythes. |
 | Mythical | [Nereth](Nereth.wildform) | Blank | [203](Steps/Nereth.txt) | Lower Orchard on Veiled fins and leave the kelp along the tail intact. |
-| Mythical | [Vaulith](Vaulith.wildform) | Blank | [166](Steps/Vaulith.txt) | Lower Lightning on Swept horns by one stage to break the arc. |
+| Mythical | [Vaulith](Vaulith.wildform) | Blank | [171](Steps/Vaulith.txt) | Clear Lightning and watch the Crescent wings hold their shape. |
+| Mythical | [Iskella](Iskella.wildform) | Blank | [297](Steps/Iskella.txt) | Press **3** to spread the wings, then lower Snowfall on the quills. |
+
+## Iskella
+
+![Iskella in Wildform](Iskella.jpg)
+
+Choose **Forms → Mythical → Iskella**. Press **2** to watch her walk on Stilt legs or **3** to open the wings. The [different views](Iskella-Views.jpg) show the curved Probing beak, branching crest, trailing plumes and frosted toes.
+
+The Swan neck and Probing beak keep their shape when the snow melts. **Frost → Snowfall** grows independently on Feathers, Plume crest, Feather wings, Train of plumes and Talons. On the wings, Frost sharpens the feather tips. Snowfall then narrows each vane, revealing the shaft and growing fine ice branches from it.
+
+The [growth sheet](Iskella-Stages.jpg) reads from left to right. The first row grows the Swan neck, Probing beak and five plain parts. The next two show Frost and Snowfall on mature parts. The [close-ups](Iskella-Details.jpg) show the natural silhouette, then the five Snowfall stages on the crest, wing, train and talons. To rebuild Iskella, press **I** and choose **Start from → Blank**.
 
 ## Vaulith, the Thunder Harvester
 
@@ -27,7 +38,11 @@ Each name links to a complete `.wildform` file. Open it in a text editor and cop
 
 Choose **Forms → Mythical → Vaulith** and press **3** to fly. Look underneath the wings to see the overlapping gill plates. The [six views](Vaulith-Views.jpg) include the folded wings and a close-up of the crown.
 
-Vaulith uses a Ray body, a Jackal head and three pairs of eyes. Swept horns, Membrane wings, Gill frills, Spirit tails and Sleek skin each carry **Storm → Lightning**. Clear the Aspect on one part to see its natural shape. Try changing the wings while the horns still carry a charge.
+Vaulith uses a Ray body, a Jackal head and three pairs of eyes. Swept horns, Membrane wings, Gill frills, Spirit tails and Sleek skin each carry **Storm → Lightning**. Open **Membrane wings → Styles → Crescent wings** to change the curve of the wings independently of the charge.
+
+Compare the [18 Crescent wing outlines](Crescent-Wings.jpg) or [see them on Vaulith in flight](Vaulith-Wings.jpg). Each row starts with an Aspect at stage five, followed by its two branches. Try **Frost → Glacier** to see a fine saw edge grow into three large spires. Switch to **Snowfall** for rounded drifts and a finely fluted edge.
+
+In the [Aspect comparison](Vaulith-Aspects.jpg), the horns, wings and tails change together. From left to right they show no Aspect, Storm, Tempest and Lightning. The rows show the crown, the wings in flight and the tails from above and from the side. The [growth comparison](Vaulith-Ranks.jpg) shows stages one through five of Crescent wings, Tempest tails and Lightning horns.
 
 Read the [stage comparison](Vaulith-Stages.jpg) from left to right. The first row grows the five plain parts together. The second grows Storm on the mature parts. The third grows Lightning, and the last shows how the prongs fork and finally connect. To replay the [recipe](Steps/Vaulith.txt), press **I**, choose **Start from → Blank** and press **Space** to advance one step.
 

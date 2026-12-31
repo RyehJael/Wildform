@@ -73,7 +73,7 @@ namespace Wildform.EditorTools
                             "Crocodile","Butterfly","Pterodactyl","Lion","Angelfish","Pufferfish","Sauropod",
                             "Octopus","Gorilla","Blue Whale","Tiger","Dolphin","Dragonfly","Ancient Tortoise","Sea Turtle"}:
                         new[]{"Kitsune","Dragon","Phoenix","Unicorn","Griffin","Mossbell","Water Dragon",
-                            "River Drake","Aurelith","Thaloryn","Vespertine","Velisca","Nereth","Vaulith"};
+                            "River Drake","Aurelith","Thaloryn","Vespertine","Velisca","Nereth","Vaulith","Iskella"};
                     Require(ids.Select(i=>Form.RecipeAt(i).Name).SequenceEqual(names),"form categories");
                     for(int i=0;i<ids.Length;i++)
                     {
